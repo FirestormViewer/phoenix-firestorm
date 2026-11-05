@@ -6553,8 +6553,12 @@ bool LLViewerWindow::rawSnapshot(LLImageRaw *raw, S32 image_width, S32 image_hei
 
     S32 output_buffer_offset_y = 0;
 
-    F32 depth_conversion_factor_1 = (LLViewerCamera::getInstance()->getFar() + LLViewerCamera::getInstance()->getNear()) / (2.f * LLViewerCamera::getInstance()->getFar() * LLViewerCamera::getInstance()->getNear());
-    F32 depth_conversion_factor_2 = (LLViewerCamera::getInstance()->getFar() - LLViewerCamera::getInstance()->getNear()) / (2.f * LLViewerCamera::getInstance()->getFar() * LLViewerCamera::getInstance()->getNear());
+    // <Kitely> The distance from the camera is 1 / (factor_1 - d * factor_2), where d is the value
+    // in the depth buffer, from 0 to 1. It's the perspective projection solved for the distance,
+    // with 2d - 1 as the normalized device coordinate.
+    F32 depth_conversion_factor_1 = 1.f / LLViewerCamera::getInstance()->getNear();
+    F32 depth_conversion_factor_2 = (LLViewerCamera::getInstance()->getFar() - LLViewerCamera::getInstance()->getNear()) / (LLViewerCamera::getInstance()->getFar() * LLViewerCamera::getInstance()->getNear());
+    // </Kitely>
 
     // Subimages are in fact partial rendering of the final view. This happens when the final view is bigger than the screen.
     // In most common cases, scale_factor is 1 and there's no more than 1 iteration on x and y
