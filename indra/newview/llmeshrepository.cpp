@@ -2481,6 +2481,15 @@ EMeshProcessingResult LLMeshRepoThread::headerReceived(const LLVolumeParams& mes
                         LLMeshRepository::sLODProcessing++;
                     }
                 }
+                // <Kitely> The object asked for this LOD earlier. We only got the mesh's header
+                // now, and it shows that the LOD doesn't exist. So now we can report it as
+                // unavailable. This makes the object switch to a LOD that the mesh *does* have.
+                else if (pending_lods[i] > 0)
+                {
+                    LLMutexLock lock(mLoadedMutex);
+                    mUnavailableQ.push_back(LODRequest(mesh_params, i));
+                }
+                // </Kitely>
             }
         }
     }
