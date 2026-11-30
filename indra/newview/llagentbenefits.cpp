@@ -198,7 +198,11 @@ S32 LLAgentBenefits::getCreateGroupCost() const
 {
     // <FS:Ansariel> OpenSim legacy economy
     //return m_create_group_cost;
-    return LLGridManager::instance().isInSecondLife() ? m_create_group_cost : 0;
+    // <Kitely> Show the real price in OpenSim, too. (It's  -1 until the data arrives; that's why we need to use llmax.)
+    //return LLGridManager::instance().isInSecondLife() ? m_create_group_cost : 0;
+    return LLGridManager::instance().isInSecondLife()
+        ? m_create_group_cost : llmax(0, LLGlobalEconomy::instance().getPriceGroupCreate());
+    // </Kitely>
     // </FS:Ansariel>
 }
 
