@@ -8469,6 +8469,115 @@
     <key>Value</key>
     <integer>0</integer>
   </map>
+  <key>FSPoserGimbalScaleBody</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser rotate and move gimbals for the body and other joints.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.75</real>
+  </map>
+  <key>FSPoserGimbalScaleFace</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser rotate and move gimbals for face joints.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.35</real>
+  </map>
+  <key>FSPoserGimbalScaleHands</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser rotate and move gimbals for hand joints.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.5</real>
+  </map>
+  <key>FSPoserMarkerColor</key>
+  <map>
+    <key>Comment</key>
+    <string>Color of the joint dots in the poser.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array>
+      <real>1.0</real>
+      <real>0.6</real>
+      <real>0.1</real>
+      <real>1.0</real>
+    </array>
+  </map>
+  <key>FSPoserMarkerHighlightColor</key>
+  <map>
+    <key>Comment</key>
+    <string>Color of the joint dot under the mouse in the poser.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array>
+      <real>0.0</real>
+      <real>0.0</real>
+      <real>1.0</real>
+      <real>1.0</real>
+    </array>
+  </map>
+  <key>FSPoserMarkerScaleBody</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser joint dots for the body, miscellaneous joints and collision volumes.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>1.0</real>
+  </map>
+  <key>FSPoserMarkerScaleFace</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser joint dots for the face.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.5</real>
+  </map>
+  <key>FSPoserMarkerScaleHands</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser joint dots for the hands.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.5</real>
+  </map>
+  <key>FSPoserShowMarkerLines</key>
+  <map>
+    <key>Comment</key>
+    <string>Draw lines between the joint dots in the poser.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>1</integer>
+  </map>
   <key>FSPoserOnSaveConfirmOverwrite</key>
   <map>
     <key>Comment</key>

@@ -497,14 +497,14 @@ public:
     LLVector3 getJointPosition(LLVOAvatar* avatar, const FSPoserJoint& joint) const;
 
     /// <summary>
-    /// Sets the position of a joint for the supplied avatar.
+    /// Moves a joint for the supplied avatar.
     /// </summary>
-    /// <param name="avatar">The avatar whose joint is to be set.</param>
-    /// <param name="joint">The joint to set.</param>
-    /// <param name="position">The position to set the joint to.</param>
-    /// <param name="frame">The frame to translate the position to.</param>
+    /// <param name="avatar">The avatar whose joint is to be moved.</param>
+    /// <param name="joint">The joint to move.</param>
+    /// <param name="positionDelta">The change in position, relative to the parent joint.</param>
+    /// <param name="frame">The selected reference frame (currently unused).</param>
     /// <param name="style">Any ancilliary action to be taken with the change to be made.</param>
-    void setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* joint, const LLVector3& position, E_PoserReferenceFrame frame,
+    void setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* joint, const LLVector3& positionDelta, E_PoserReferenceFrame frame,
                           E_BoneDeflectionStyles style);
 
     /// <summary>
@@ -530,6 +530,31 @@ public:
     /// The WHOLEAVATAR joint (mPelvis) never exports as 'free'.
     /// </remarks>
     LLVector3 getJointExportRotation(LLVOAvatar* avatar, const FSPoserJoint& joint, bool lockWholeAvatar) const;
+
+    /// <summary>
+    /// Determines whether a BVH export of the current pose would animate the supplied collision volume.
+    /// </summary>
+    /// <param name="avatar">The avatar whose collision volume is being queried.</param>
+    /// <param name="joint">The collision volume to query.</param>
+    /// <returns>True if the poser's changes are large enough for llbvhloader.cpp to keep the volume, otherwise false.</returns>
+    bool exportWillAnimateCollisionVolume(LLVOAvatar* avatar, const FSPoserJoint& joint) const;
+
+    /// <summary>
+    /// Gets the position and rotation of a collision volume for export.
+    /// </summary>
+    /// <param name="avatar">The avatar whose collision volume is being queried.</param>
+    /// <param name="joint">The collision volume to get the values for.</param>
+    /// <param name="skeleton">The default skeleton, as supplied by LLAvatarAppearance::getJointMatricesAndHierarhy().</param>
+    /// <param name="includeUserChanges">Whether to apply the poser's changes to the default values.</param>
+    /// <param name="position">The position, relative to the parent joint.</param>
+    /// <param name="rotation">The rotation, as Euler angles in radians.</param>
+    /// <returns>True if the values could be determined, otherwise false and the outputs are unchanged.</returns>
+    /// <remarks>
+    /// The values are built only from the skeleton defaults and the poser's own changes, never from the live joint.
+    /// The live joint may include the effect of other animations, which must not be copied into an export.
+    /// </remarks>
+    bool tryGetCollisionVolumeExportVectors(LLVOAvatar* avatar, const FSPoserJoint& joint, const std::vector<LLJointData>& skeleton,
+                                            bool includeUserChanges, LLVector3* position, LLVector3* rotation) const;
 
     /// <summary>
     /// Gets the rotation suitable for the Manip gimbal for the supplied avatar and joint.
@@ -604,17 +629,38 @@ public:
     void recaptureJoint(LLVOAvatar* avatar, const FSPoserJoint& joint);
 
     /// <summary>
-    /// Recaptures any change in joint state.
+    /// Rotates a joint as directed by an in-world manipulator.
     /// </summary>
-    /// <param name="avatar">The avatar whose joint is to be recaptured.</param>
-    /// <param name="joint">The joint to recapture.</param>
+    /// <param name="avatar">The avatar whose joint is to be rotated.</param>
+    /// <param name="joint">The joint to rotate.</param>
     /// <param name="resetBaseRotationToZero">Whether to set the base rotation to zero on setting the rotation.</param>
     /// <param name="style">Any ancilliary action to be taken with the change to be made.</param>
-    /// <param name="rotation">The rotation of the supplied joint.</param>
-    /// <param name="position">The position of the supplied joint.</param>
-    /// <param name="scale">The scale of the supplied joint.</param>
-    void updateJointFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero, E_BoneDeflectionStyles style,
-                              E_PoserReferenceFrame frame, const LLQuaternion& rotation, const LLVector3& position, const LLVector3& scale);
+    /// <param name="frame">The frame of reference of the rotation.</param>
+    /// <param name="rotation">The change in rotation of the supplied joint.</param>
+    void updateJointRotationFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
+                                      E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLQuaternion& rotation);
+
+    /// <summary>
+    /// Starts a new drag of a joint by an in-world manipulator.
+    /// The pose is saved on the first following call to updateJointPositionFromManip(...).
+    /// </summary>
+    void beginJointDrag() { mJointDrag = FSJointDrag(); }
+
+    /// <summary>
+    /// Moves a joint as directed by an in-world manipulator, during a drag started with beginJointDrag().
+    /// </summary>
+    /// <param name="avatar">The avatar whose joint is to be moved.</param>
+    /// <param name="joint">The joint to move.</param>
+    /// <param name="resetBaseRotationToZero">Whether to set the base rotation to zero on setting any rotation.</param>
+    /// <param name="style">Any ancilliary action to be taken with the change to be made.</param>
+    /// <param name="frame">The frame of reference of the movement.</param>
+    /// <param name="offset">The total world-referenced movement of the joint since the drag started.</param>
+    /// <remarks>
+    /// Every call solves from the pose saved at the start of the drag. So the result does not depend on how far the
+    /// displayed skeleton has eased toward earlier changes, and a movement which can't be made loses nothing.
+    /// </remarks>
+    void updateJointPositionFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
+                                      E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLVector3& offset);
 
     /// <summary>
     /// Sets all of the joint rotations of the supplied avatar to zero.
@@ -783,7 +829,7 @@ public:
     /// </summary>
     /// <param name="avatar">The avatar whose pose state is to be recapture.</param>
     /// <param name="jointsRecaptured">The joints which were recaptured.</param>
-    void updatePosingState(LLVOAvatar* avatar, const std::vector<FSPoserAnimator::FSPoserJoint*>& jointsRecaptured);
+    void updatePosingState(LLVOAvatar* avatar, const std::vector<const FSPoserAnimator::FSPoserJoint*>& jointsRecaptured);
 
     /// <summary>
     /// Traverses the joints and applies reversals to the base rotations if needed.
@@ -795,6 +841,68 @@ public:
     void applyJointMirrorToBaseRotations(FSPosingMotion* posingMotion);
 
   private:
+    /// <summary>
+    /// The state of a joint when a manipulator drag started.
+    /// </summary>
+    struct FSDragJoint
+    {
+        FSJointPose* pose = nullptr;
+        LLQuaternion startPublicRotation;
+        LLQuaternion startRotation;
+        LLVector3    startPosition;
+        LLQuaternion displayedRotation; // only meaningful between showDragStartPose() and restoreDisplayedPose()
+        LLVector3    displayedPosition; // as above
+    };
+
+    /// <summary>
+    /// The state of a manipulator drag.
+    /// </summary>
+    struct FSJointDrag
+    {
+        FSPosingMotion*          posingMotion = nullptr; // null until the starting pose is saved
+        std::string              jointName;
+        LLVector3                appliedOffset; // for joints which move by themselves
+        std::vector<FSDragJoint> joints;
+    };
+
+    /// <summary>
+    /// Saves the pose at the start of a drag.
+    /// </summary>
+    /// <param name="posingMotion">The posing motion.</param>
+    /// <param name="movedJoint">The joint being dragged.</param>
+    /// <param name="resetBaseRotationToZero">Whether the base rotations of the joints to be rotated should be zeroed.</param>
+    void saveDragStartPose(FSPosingMotion* posingMotion, LLJoint* movedJoint, bool resetBaseRotationToZero);
+
+    /// <summary>
+    /// Sets the skeleton to the pose saved at the start of the drag, so that world positions and rotations may be read from it.
+    /// </summary>
+    void showDragStartPose();
+
+    /// <summary>
+    /// Returns the skeleton to how it was before showDragStartPose().
+    /// </summary>
+    void restoreDisplayedPose();
+
+    /// <summary>
+    /// Returns the rotation of a joint to its value at the start of the drag.
+    /// </summary>
+    /// <param name="jointPose">The joint to restore.</param>
+    void restoreDragStartRotation(FSJointPose* jointPose);
+
+    /// <summary>
+    /// Restores the starting rotation of the first world-locked descendants of the supplied joint.
+    /// </summary>
+    /// <param name="joint">The joint whose descendants may be world-locked.</param>
+    /// <param name="posingMotion">The posing motion.</param>
+    void restoreDragStartRotationOfLockedDescendants(const FSPoserJoint& joint, FSPosingMotion* posingMotion);
+
+    /// <summary>
+    /// Moves a joint from where it was at the start of the drag.
+    /// Requires the skeleton to be showing the starting pose.
+    /// </summary>
+    void moveJointFromDragStart(LLVOAvatar* avatar, FSPosingMotion* posingMotion, LLJoint* movedJoint, bool resetBaseRotationToZero,
+                                E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLVector3& offset);
+
     /// <summary>
     /// Translates the supplied rotation vector from UI to a Quaternion for the bone.
     /// Also performs the axis-swapping and other transformations for up/down/left/right to make sense.
@@ -903,12 +1011,6 @@ public:
     /// </remarks>
     LLQuaternion changeToRotationFrame(LLVOAvatar* avatar, const LLQuaternion& rotation, E_PoserReferenceFrame frame, FSJointPose* joint);
 
-    void updateJointRotationFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
-                                                       E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLQuaternion& rotation);
-
-    void updateJointPositionFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
-                                      E_BoneDeflectionStyles style, const LLVector3& position);
-
     /// <summary>
     /// Undoes or re-does the parent and grandparent joint rotations from a updateJointPositionFromManip(...)
     /// </summary>
@@ -926,21 +1028,21 @@ public:
     FSJointPose* findParentJointPose(FSPosingMotion* posingMotion, std::string jointName);
 
     /// <summary>
-    /// Determines the rotation of the grand-parent joint to move a system containing a 'hinge' joint.
+    /// Determines the rotation about a pivot which aims a joint at its new position.
     /// </summary>
-    /// <param name="posA">The world position of the grand-parent joint.</param>
-    /// <param name="posC">The world position of the parent joint.</param>
+    /// <param name="pivot">The world position of the joint being rotated.</param>
     /// <param name="posC">The world position of the moved joint.</param>
     /// <param name="changeAtC">The world-referenced movement of the moved joint.</param>
-    /// <returns>The rotation required for the system of moved-joint, parent and grandparent.</returns>
+    /// <returns>The world-referenced rotation to apply at the pivot.</returns>
     /// <remarks>
-    /// The first of a 2-part treatment to move a joint by changing the rotation of its two parents.
-    /// This method determines the rotation for the entire frame (a triangle) of joint-parent-grandparent.
-    /// It finds the vector of the grand-parent to child (vectorAC) before and after moment, then uses
-    /// dot-product to determine the angle change.
+    /// It finds the vector of the pivot to the moved joint (vectorAC) before and after movement, then uses
+    /// atan2 of the cross and dot products to determine the angle change.
     /// Cross product of the change-vector and AC determines the axis of rotation.
+    /// When the parent joint is a hinge, the pivot is the grandparent, and this rotates the entire frame (a triangle)
+    /// of joint-parent-grandparent: the first of a 2-part treatment completed by getPlanarRotationAtAandB.
+    /// Otherwise the pivot is the parent, and this is the whole treatment.
     /// </remarks>
-    LLQuaternion getAbcFrameRotation(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC);
+    LLQuaternion getRotationToAim(const LLVector3& pivot, const LLVector3& posC, const LLVector3& changeAtC);
 
     /// <summary>
     /// Determines the rotation changes for the grandparent and parent joints to position the child when the parent joint is a hinge.
@@ -951,39 +1053,62 @@ public:
     /// <param name="changeAtC">The world-referenced movement of the moved joint.</param>
     /// <param name="changeAtA">The rotation at the grandparent to extend or retract the moved joint.</param>
     /// <param name="changeAtB">The rotation at the parent to extend or retract the moved joint.</param>
-    /// <returns>True if the rotation can be made, otherwise false.</returns>
     /// <remarks>
     /// The second of a 2-part treatment to move a joint by changing the rotation of its two parents.
     /// This method calculates rotations at grandparent and parent so that the length AC (grandparent to child) changes.
     /// Both rotations are in the plane created by grandparent-parent-child.
     /// This emulates the behaviour of a 'hinge' joint, like 'flexing' an elbow or knee.
     /// Child movement is along vector AC (grandparent-child), and does not account for 'world movement' differences in C because of changeAtC,
-    /// as that is handled by getAbcFrameRotation.
+    /// as that is handled by getRotationToAim.
     /// </remarks>
-    bool getPlanarRotationAtAandB(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC,
-                                             LLQuaternion& changeAtA, LLQuaternion& changeAtB);
+    void getPlanarRotationAtAandB(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC,
+                                  LLQuaternion& changeAtA, LLQuaternion& changeAtB);
+
+    LLQuaternion getQuaternionFromWorldVector(const LLVector3& worldVector);
 
     /// <summary>
-    /// Determines the rotation changes for the grandparent and parent joints to position the child when all joints are 'socket' joints.
+    /// Determines whether the specified parent joint is a hinge joint.
+    /// </summary>
+    /// <param name="parentJoint">Pointer to the parent joint to check.</param>
+    /// <returns>true if the parent joint is a hinge joint; otherwise false.</returns>
+    bool parentJointIsHinge(LLJoint* parentJoint);
+
+    /// <summary>
+    /// Determines if the supplied joint should move by itself, or if it should be moved by rotating its parent and grandparent.
+    /// </summary>
+    /// <param name="joint">The joint to test.</param>
+    /// <returns>True if the joint should move by itself, otherwise false.</returns>
+    bool jointShouldMoveByItself(const LLJoint* joint);
+
+    /// <summary>
+    /// Determines if the supplied joint should be moved by rotating its grandparent, with its parent countering that rotation.
+    /// </summary>
+    /// <param name="joint">The joint to test.</param>
+    /// <returns>True for the head and shoulders, otherwise false.</returns>
+    bool jointMovesWithGrandParent(const LLJoint* joint);
+
+    /// <summary>
+    /// Limits a movement of a joint whose parent is a hinge to a position its parent and grandparent can reach,
+    /// while keeping the three joints as a triangle.
     /// </summary>
     /// <param name="posA">The world position of the grand-parent joint.</param>
     /// <param name="posB">The world position of the parent joint.</param>
     /// <param name="posC">The world position of the moved joint.</param>
-    /// <param name="changeAtC">The world-referenced movement of the moved joint.</param>
-    /// <param name="changeAtA">The rotation at the grandparent to extend or retract the moved joint.</param>
-    /// <param name="changeAtB">The rotation at the parent to extend or retract the moved joint.</param>
-    /// <returns>True if the rotation can be made, otherwise false.</returns>
+    /// <param name="posNewC">The world position the moved joint is wanted at.</param>
+    /// <returns>The wanted position, moved toward or away from posA as far as needed to be in reach.</returns>
     /// <remarks>
-    /// Moves the child spherically in the specified direction by rotating the parent and grandparent.
+    /// The limits are in proportion to the length of the limb, so they suit fingers as well as arms and legs.
+    /// A limb which starts beyond a limit may stay there, but goes no further.
     /// </remarks>
-    bool getFreeRotationAtAandB(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC,
-                                             LLQuaternion& changeAtA, LLQuaternion& changeAtB);
+    LLVector3 getReachablePosition(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& posNewC);
 
-    LLQuaternion getQuaternionFromWorldVector(const LLVector3& worldVector);
-
-    bool parentJointIsHinge(LLJoint* parentJoint);
-    bool jointIsPelvis(const LLJoint* joint);
-    bool canMoveToNewPosition(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& posNewC);
+    /// <summary>
+    /// Gets the LLJoint pointer for the supplied FSPoserJoint.
+    /// </summary>
+    /// <param name="avatar">Pointer to the avatar which owns the joint.</param>
+    /// <param name="joint">Pointer to the FSPoserJoint.</param>
+    /// <returns>Pointer to the corresponding LLJoint.</returns>
+    LLJoint* getJoint(LLVOAvatar* avatar, const FSPoserJoint* joint) const;
 
     /// <summary>
     /// Maps the avatar's ID to the animation registered to them.
@@ -995,6 +1120,8 @@ public:
     static std::map<LLUUID, LLAssetID> sAvatarIdToRegisteredAnimationId;
 
     FSPoseState mPosingState;
+
+    FSJointDrag mJointDrag;
 };
 
 #endif // LL_FSPoserAnimator_H

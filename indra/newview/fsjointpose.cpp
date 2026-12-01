@@ -286,18 +286,12 @@ bool FSJointPose::isBaseRotationZero() const
 
 void FSJointPose::purgeUndoQueue()
 {
-    if (mIsCollisionVolume)
-        return;
-
     mUndoneJointStatesIndex = 0;
     mLastSetJointStates.clear();
 }
 
 bool FSJointPose::userHasSetBaseRotationToZero() const
 {
-    if (mIsCollisionVolume)
-        return false;
-
     return mCurrentState.mUserSpecifiedBaseZero;
 }
 

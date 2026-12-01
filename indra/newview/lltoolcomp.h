@@ -274,6 +274,7 @@ public:
     virtual void render() override;
     void setAvatar(LLVOAvatar* avatar) { mManip->setAvatar(avatar); };
     void setJoint(LLJoint* joint) { mManip->setJoint(joint); };
+    void setHighlightArea(E_PoserJointArea area) { mManip->setHighlightArea(area); };
     void setReferenceFrame(E_PoserReferenceFrame frame) { mManip->setReferenceFrame(frame); };
 
     // Optional override if you have SHIFT/CTRL combos

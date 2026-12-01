@@ -30,6 +30,7 @@
 
 #include "llselectmgr.h"
 #include "llmaniprotate.h"
+#include "llpointer.h"
 
 class LLJoint;
 class LLVOAvatar;  // for LLVOAvatarSelf, etc.
@@ -44,6 +45,20 @@ typedef enum E_PoserReferenceFrame
     POSER_FRAME_AVATAR = 2, // frame is mPelvis rotation
     POSER_FRAME_CAMERA = 3, // frame is defined by vector of camera position to bone position
 } E_PoserReferenceFrame;
+
+/// <summary>
+/// The areas of the avatar whose joints can be highlighted for selection.
+/// </summary>
+typedef enum E_PoserJointArea
+{
+    POSER_JOINT_AREA_NONE              = -1, // no joints are highlighted
+    POSER_JOINT_AREA_BODY              = 0,
+    POSER_JOINT_AREA_FACE              = 1,
+    POSER_JOINT_AREA_HANDS             = 2,
+    POSER_JOINT_AREA_MISC              = 3,
+    POSER_JOINT_AREA_COLLISION_VOLUMES = 4,
+    POSER_JOINT_AREA_ALL               = 5, // the joints of every area, to preview the marker settings
+} E_PoserJointArea;
 
 namespace {
     const F32 AXIS_ONTO_CAM_TOLERANCE = cos( 85.f * DEG_TO_RAD ); // cos() is not constexpr til c++26
@@ -78,13 +93,28 @@ class FSManipRotateJoint : public LLManipRotate
         LLVector3 naturalY;
         LLVector3 naturalZ;
     };    
-    LLQuaternion computeAlignmentQuat( const BoneAxes& boneAxes ) const;
-    BoneAxes computeBoneAxes() const;
+    static LLQuaternion computeAlignmentQuat(const BoneAxes& boneAxes);
+    static BoneAxes     computeBoneAxes(const LLJoint* joint);
 
 public:
     FSManipRotateJoint(LLToolComposite* composite);
-    virtual ~FSManipRotateJoint() {}
+    virtual ~FSManipRotateJoint(); // defined where LLVOAvatar is complete, as releasing mAvatar requires
     static std::string getManipPartString(EManipPart part);
+
+    /// <summary>
+    /// Gets the poser's own size setting for the gimbal of a joint, which replaces the viewer-wide handle scaling.
+    /// </summary>
+    /// <param name="joint">The joint the gimbal is centered on.</param>
+    /// <returns>The scale for face or hand joints, otherwise the scale for the body.</returns>
+    static F32 getGimbalScale(const LLJoint* joint);
+
+    /// <summary>
+    /// Gets the orientation in which to present a manipulator for a joint, including the natural alignment setting.
+    /// </summary>
+    /// <param name="joint">The joint the manipulator is centered on.</param>
+    /// <param name="frame">The reference frame to present the manipulator in.</param>
+    /// <returns>The world rotation for the axes of the manipulator.</returns>
+    static LLQuaternion getFrameRotation(LLJoint* joint, E_PoserReferenceFrame frame);
 
     /// <summary>
     /// Sets the joint we are going to manipulate.
@@ -97,6 +127,12 @@ public:
     /// </summary>
     /// <param name="avatar">The avatar to interact with.</param>
     void setAvatar(LLVOAvatar* avatar);
+
+    /// <summary>
+    /// Specifies which area of the avatar should be highlighted for joint selection.
+    /// </summary>
+    /// <param name="area">The area of the avatar to highlight.</param>
+    void setHighlightArea(E_PoserJointArea area) { mJointAreaSelection = area; };
 
     /// <summary>
     /// Sets the reference frame for the manipulator.
@@ -126,20 +162,50 @@ protected:
 
     // Instead of selecting an LLViewerObject, we have a single joint
     LLJoint*     mJoint        = nullptr;
-    BoneAxes     mBoneAxes;
-    LLQuaternion mNaturalAlignmentQuat;
-    LLVOAvatar*  mAvatar       = nullptr;
+    // Held so that the avatar, and so its joints, outlive any use of them here, even once dead
+    LLPointer<LLVOAvatar> mAvatar;
     // We'll store the joint's original rotation for reference
     LLQuaternion mSavedJointRot;
     LLJoint * mHighlightedJoint = nullptr;
     F32       mHighlightedPartDistance = 0.f;
     LLVector3 mLastEuler = LLVector3::zero; // last euler angles in degrees
     LLVector3 mInitialIntersection;  // The initial point on the manipulator’s sphere (in agent space)
-    const std::vector<std::string_view> getSelectableJoints(){ return sSelectableJoints; };
+    const std::vector<std::string_view> getSelectableJoints(E_PoserJointArea area);
+    const F32                           getJointHintSizeMultiplier(E_PoserJointArea area);
 
 private:
     bool isMouseOverJoint(S32 mouseX, S32 mouseY, const LLVector3& jointWorldPos, F32 jointRadius, F32& outDistanceFromCamera, F32& outDistanceFromCenter) const;
-    static const std::vector<std::string_view> sSelectableJoints;
+    static const std::vector<std::string_view> sSelectableBodyJoints;
+    static const std::vector<std::string_view> sSelectableFaceJoints;
+    static const std::vector<std::string_view> sSelectableHandJoints;
+    static const std::vector<std::string_view> sSelectableMiscJoints;
+    static const std::vector<std::string_view> sSelectableCollisionVolumes;
+    static const F32                           sHintSphereRadius;
+    // Pairs of face joints to draw lines between, outlining the features of the face.
+    static const std::vector<std::pair<std::string_view, std::string_view>> sFaceContourLines;
+
+    // A selectable joint, with the size and depth of the marker drawn for it.
+    struct JointMarker
+    {
+        LLJoint*         joint;
+        E_PoserJointArea area;
+        LLVector3        position;    // agent space: the joint, or the end of its bone for lips and eyelids
+        F32              cameraDepth; // distance along the camera's view axis
+        F32              nearness;    // 0 for the rear of the joints in this area, 1 for the front
+        F32              radius;      // used both to draw the marker and to detect the mouse over it
+    };
+
+    /// <summary>
+    /// Gets the markers for the selectable joints, ordered farthest from the camera first.
+    /// </summary>
+    std::vector<JointMarker> getSortedJointMarkers();
+
+    /// <summary>
+    /// Draws lines between the joint markers: contours for the face, otherwise
+    /// from each joint to its nearest ancestor which has a marker in the same area.
+    /// </summary>
+    /// <param name="markers">The markers to connect.</param>
+    void renderJointLines(const std::vector<JointMarker>& markers);
 
     // Structure holding parameters needed to render one manipulator ring.
     struct RingRenderParams
@@ -161,13 +227,20 @@ private:
     void renderRingPass(const RingRenderParams& params, float radius, float width, int pass);
     void renderAxes(const LLVector3& center, F32 size, const LLQuaternion& rotation);
 
-    bool isAvatarJointSafeToUse();
-    LLQuaternion getSelectedJointWorldRotation();
+    bool isAvatarAndJointSafeToUse();
+    bool isAvatarSafeToUse();
+    bool isJointSafeToUse();
 
-    F32 mLastAngle = 0.f;
-    LLVector3 mConstraintAxis;
+    LLQuaternion getSelectedJointWorldRotation();
+    // The orientation of the gimbal, for the reference frame and alignment in use
+    LLQuaternion getGimbalRotation() { return getFrameRotation(mJoint, mReferenceFrame); };
+
+    F32                   mLastAngle = 0.f;
+    LLVector3             mConstraintAxis;
     E_PoserReferenceFrame mReferenceFrame = POSER_FRAME_BONE;
-    LLQuaternion mLastSetRotation;
+    LLQuaternion          mLastSetRotation;
+    bool                  mVisible            = true;
+    E_PoserJointArea      mJointAreaSelection = POSER_JOINT_AREA_NONE;
 };
 
 #endif // FS_MANIP_ROTATE_JOINT_H
