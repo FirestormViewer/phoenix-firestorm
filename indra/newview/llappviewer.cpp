@@ -304,7 +304,6 @@ using namespace LL;
 #include "llappviewerlistener.h"
 
 #include "nd/ndoctreelog.h" // <FS:ND/> Octree operation logging.
-#include "nd/ndlogthrottle.h"
 
 #include "aoengine.h"
 #include "fsradar.h"
@@ -3445,9 +3444,6 @@ bool LLAppViewer::initConfiguration()
     // <FS:AO> Re-read user settings again. This is a Firestorm hack to get user settings to override modes
     //Todo, find a cleaner way of doing this via the various set_default arguments.
     loadSettingsFromDirectory("User");
-
-    // <FS:Ansariel> Debug setting to disable log throttle
-    nd::logging::setThrottleEnabled(gSavedSettings.getBOOL("FSEnableLogThrottle"));
 
     // - apply command line settings
     if (!clp.notify())
