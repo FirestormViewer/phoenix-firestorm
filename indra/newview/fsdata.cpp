@@ -795,32 +795,32 @@ void FSData::saveLLSD(const LLSD& data, const std::string& filename, const LLDat
     std::filesystem::last_write_time(fsyspath(filename), new_time);
 }
 
-S32 FSData::getAgentFlags(const LLUUID& avatar_id) const
+std::optional<S32> FSData::getAgentFlags(const LLUUID& avatar_id) const
 {
     std::map<LLUUID, S32>::const_iterator iter = mTeamAgents.find(avatar_id);
     if (iter == mTeamAgents.end())
     {
-        return -1;
+        return std::nullopt;
     }
     return iter->second;
 }
 
 bool FSData::isSupport(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & SUPPORT));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & SUPPORT));
 }
 
 bool FSData::isDeveloper(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & DEVELOPER));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & DEVELOPER));
 }
 
 bool FSData::isQA(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & QA));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & QA));
 }
 
 LLSD FSData::allowedLogin() const

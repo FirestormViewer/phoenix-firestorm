@@ -67,7 +67,7 @@ public:
     bool isTestingGroup(const LLUUID& id) const;
 
     // returns -1 if agent is not found.
-    S32 getAgentFlags(const LLUUID& avatar_id) const;
+    std::optional<S32> getAgentFlags(const LLUUID& avatar_id) const;
 
     LLSD allowedLogin() const;
 
