@@ -267,11 +267,9 @@ endif (DARWIN)
 
 # <FS:ND> Add all nd* files. memory pool, intrinsics, ...
 SET(llcommon_ND_SOURCE_FILES
-    nd/ndexceptions.cpp
     nd/ndlogthrottle.cpp
     )
 SET(llcommon_ND_HEADER_FILES
-    nd/ndexceptions.h
     nd/ndlogthrottle.h
     )
 

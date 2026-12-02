@@ -27,8 +27,6 @@
 #ifndef LL_LLDATAPACKER_H
 #define LL_LLDATAPACKER_H
 
-#include "nd/ndexceptions.h" // <FS:ND/> For ndxran
-
 class LLColor4;
 class LLColor4U;
 class LLVector2;
