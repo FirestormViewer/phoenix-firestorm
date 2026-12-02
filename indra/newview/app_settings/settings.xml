@@ -162,7 +162,7 @@
     <key>Type</key>
     <string>String</string>
     <key>Value</key>
-    <string>http://phoenixviewer.com/app/fsdata/grids.xml</string>
+    <string>https://phoenixviewer.com/app/fsdata/grids.xml</string>
   </map>
   <key>FSPrimfeedViewerApiKey</key>
   <map>
