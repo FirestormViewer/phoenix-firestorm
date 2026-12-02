@@ -304,7 +304,6 @@ using namespace LL;
 #include "llappviewerlistener.h"
 
 #include "nd/ndoctreelog.h" // <FS:ND/> Octree operation logging.
-#include "nd/ndetw.h" // <FS:ND/> Windows Event Tracing, does nothing on OSX/Linux.
 #include "nd/ndlogthrottle.h"
 
 #include "aoengine.h"
@@ -887,8 +886,6 @@ bool LLAppViewer::init()
     setupErrorHandling(mSecondInstance);
 
     nd::octree::debug::setOctreeLogFilename( gDirUtilp->getExpandedFilename(LL_PATH_LOGS, "octree.log" ) ); // <FS:ND/> Filename to log octree options to.
-    nd::etw::init(); // <FS:ND/> Init event tracing.
-
 
     //
     // Start of the application
@@ -1751,7 +1748,6 @@ bool LLAppViewer::doFrame()
         }
 #endif
 // </FS:Beq>
-        nd::etw::logFrame(); // <FS:ND> Write the start of each frame. Even if our Provider (Firestorm) would be enabled, this has only light impact. Does nothing on OSX and Linux.
         {
             LL_PROFILE_ZONE_NAMED_CATEGORY_APP("df LLTrace");
             if (LLFloaterReg::instanceVisible("block_timers"))
