@@ -1314,6 +1314,7 @@ void FSPanelLogin::onSelectServer()
         break;
     }
 
+    matchUserToGrid(LLGridManager::getInstance()->getGrid());
     updateServer();
 }
 
@@ -1631,7 +1632,8 @@ std::string FSPanelLogin::credentialName()
 // then we change it to one of the saved users that belongs to the given grid. If the grid has no saved
 // users then we clear the user and password fields.
 //
-// We call this function in two cases:
+// We call this function in three cases:
+// - When the user selects a grid in the grid selector.
 // - When a SLURL chooses the grid, for example a hop:// link. LLStartUp::setStartSLURL() switches
 //   the grid before it calls onUpdateStartSLURL(), so the login fields might still show the
 //   previous grid and its user.
@@ -1650,10 +1652,11 @@ void FSPanelLogin::matchUserToGrid(const std::string& grid)
     LLComboBox* username_combo = getChild<LLComboBox>("username_combo");
     const LLSD selected_user = username_combo->getSelectedValue();
 
-    // If the user typed a name that isn't a saved user, or typed a password, then keep them. We
-    // don't want to override the user's choice. This can only happen after the login screen has
-    // opened.
-    const bool edited_by_user = mInitialized && (selected_user.isUndefined() || mPasswordModified);
+    // If the user typed a name that isn't a saved user, or typed a password, then keep them.
+    // We don't want to override the user's choice.
+    const bool typed_name = selected_user.isUndefined()
+        && !username_combo->getValue().asString().empty();
+    const bool edited_by_user = mInitialized && (typed_name || mPasswordModified);
 
     std::string user = selected_user.asString();
     if (!mInitialized && user.empty())
