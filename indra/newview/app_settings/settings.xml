@@ -24069,6 +24069,17 @@ Change of this parameter will affect the layout of buttons in notification toast
         <key>Backup</key>
         <integer>0</integer>
     </map>
+    <key>FSLastUserPerGrid</key>
+    <map>
+      <key>Comment</key>
+      <string>The last user that logged in to each grid, as a map from the grid to the user's saved login. When the login screen shows a grid whose user isn't selected, for example after a hop:// link chose the grid, it selects that grid's last user</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>LLSD</string>
+      <key>Value</key>
+      <map />
+    </map>
     <key>FSLoginDontSavePassword</key>
     <map>
       <key>Comment</key>

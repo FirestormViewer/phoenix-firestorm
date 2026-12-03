@@ -1050,6 +1050,18 @@ void FSPanelLogin::onClickConnect(void *)
         std::string password = sInstance->getChild<LLUICtrl>("password_edit")->getValue().asString();
         gSavedSettings.setString("UserLoginInfo", credentialName());
 
+        // Remember the last user of each grid, for userOfGrid().
+        if (!username.empty())
+        {
+            LLSD last_users = gSavedSettings.getLLSD("FSLastUserPerGrid");
+            if (!last_users.isMap())
+            {
+                last_users = LLSD::emptyMap();
+            }
+            last_users[LLGridManager::getInstance()->getGrid()] = credentialName();
+            gSavedSettings.setLLSD("FSLastUserPerGrid", last_users);
+        }
+
         if(username.empty())
         {
             // user must type in something into the username field
@@ -1685,18 +1697,34 @@ void FSPanelLogin::matchUserToGrid(const std::string& grid)
 }
 
 // Returns one of the grid's saved users.
-// We simply return the first user we find (or an empty string if the grid has no saved users).
+// We return the last user that logged in to the grid, if it's still saved. Otherwise we return the
+// first user we find (or an empty string if the grid has no saved users).
 std::string FSPanelLogin::userOfGrid(const std::string& grid)
 {
+    const LLSD last_users = gSavedSettings.getLLSD("FSLastUserPerGrid");
+    const std::string last_user = last_users[grid].asString();
+
+    std::string first_user;
     for (std::string name : gSecAPIHandler->listCredentials())
     {
         LLStringUtil::trim(name);
         if (gridOfCredential(name) == grid)
         {
-            return name;
+            if (name == last_user)
+            {
+                // This is the ideal user, so return it
+                return name;
+            }
+            if (first_user.empty())
+            {
+                // This is not the ideal user, but we'll use it as a fallback if we don't find the ideal user
+                first_user = name;
+            }
         }
     }
-    return std::string();
+
+    // Use the fallback (or an empty string if we didn't even find a fallback)
+    return first_user;
 }
 
 // Returns the grid of one of the saved credentials, as the grid's key in the grid list.
