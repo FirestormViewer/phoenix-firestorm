@@ -38,7 +38,7 @@ class FSManipTranslateJoint : public LLManipTranslate
 {
 public:
     FSManipTranslateJoint(LLToolComposite* composite);
-    virtual ~FSManipTranslateJoint() = default;
+    virtual ~FSManipTranslateJoint(); // defined where LLVOAvatar is complete, as releasing mAvatar requires
 
     /// <summary>
     /// Sets the joint we are going to manipulate.
@@ -53,9 +53,9 @@ public:
     void setAvatar(LLVOAvatar* avatar);
 
     /// <summary>
-    /// Sets the avatar the manip should interact with.
+    /// Sets the reference frame for the manipulator.
     /// </summary>
-    /// <param name="avatar">The avatar to interact with.</param>
+    /// <param name="frame">The E_PoserReferenceFrame to use.</param>
     void setReferenceFrame(const E_PoserReferenceFrame frame) { mReferenceFrame = frame; };
 
     static U32  getGridTexName();
@@ -77,23 +77,23 @@ protected:
     void renderText();
 
 private:
-    bool isAvatarJointSafeToUse();
+    bool isAvatarAndJointSafeToUse();
 
-    /// <summary>
-    /// Determines if the currently selected joint is one to move with manip.
-    /// </summary>
-    /// <returns>True if we can move the joint with manip, otherwise false.</returns>
-    bool isMoveableJoint();
-    void getManipJointNormal(LLJoint* joint, EManipPart manip, LLVector3& normal) { getManipNormal(nullptr, manip, normal); };
-    bool getManipJointAxis(LLJoint* joint, EManipPart manip, LLVector3& axis) { return getManipAxis(nullptr, manip, axis); };
-
-    LLVector3 getChangeInPosition(const LLVector3& newPosition) const;
-
-    LLVector3 mDragCursorLastGlobal;
+    // The orientation of the handles: that of the reference frame, held as it was at the start of any drag
+    LLQuaternion getHandleRotation();
+    // The normal of the plane the mouse moves in while dragging the arrow or plane manipulator
+    void getManipJointNormal(EManipPart manip, LLVector3& normal);
+    // The direction of an arrow, returning false for any other manipulator part
+    bool getManipJointAxis(EManipPart manip, LLVector3& axis);
+    // The camera frame's X arrow points away from the viewer, so cannot usefully be dragged
+    bool isArrowHidden(EManipPart manip) const { return mReferenceFrame == POSER_FRAME_CAMERA && manip == LL_X_ARROW; };
 
     LLJoint*              mJoint          = nullptr;
-    LLVOAvatar*           mAvatar         = nullptr;
+    // Held so that the avatar, and so its joints, outlive any use of them here, even once dead
+    LLPointer<LLVOAvatar> mAvatar;
     E_PoserReferenceFrame mReferenceFrame = POSER_FRAME_BONE;
+    bool                  mVisible        = true;
+    LLQuaternion          mDragRotation;
 };
 
 #endif

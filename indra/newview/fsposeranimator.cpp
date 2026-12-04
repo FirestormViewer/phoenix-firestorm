@@ -30,8 +30,27 @@
 #include "llagent.h"
 #include "llagentcamera.h"
 #include "fsposingmotion.h"
+#include "glm/mat4x4.hpp"
+#include "lljointdata.h"
 
 std::map<LLUUID, LLAssetID> FSPoserAnimator::sAvatarIdToRegisteredAnimationId;
+
+namespace
+{
+const LLJointData* findJointData(const std::vector<LLJointData>& joints, const std::string& name)
+{
+    for (const LLJointData& data : joints)
+    {
+        if (data.mName == name)
+            return &data;
+
+        if (const LLJointData* found = findJointData(data.mChildren, name))
+            return found;
+    }
+
+    return nullptr;
+}
+} // namespace
 
 bool FSPoserAnimator::isPosingAvatarJoint(LLVOAvatar* avatar, const FSPoserJoint& joint)
 {
@@ -251,8 +270,8 @@ LLVector3 FSPoserAnimator::getJointPosition(LLVOAvatar* avatar, const FSPoserJoi
     return jointPose->getPublicPosition();
 }
 
-void FSPoserAnimator::setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* joint, const LLVector3& position, E_PoserReferenceFrame frame,
-                                       E_BoneDeflectionStyles style)
+void FSPoserAnimator::setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* joint, const LLVector3& positionDelta,
+                                       E_PoserReferenceFrame frame, E_BoneDeflectionStyles style)
 {
     if (!isAvatarSafeToUse(avatar))
         return;
@@ -272,7 +291,6 @@ void FSPoserAnimator::setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* j
         return;
 
     LLVector3 jointPosition = jointPose->getPublicPosition();
-    LLVector3 positionDelta = jointPosition - position;
 
     switch (style)
     {
@@ -280,13 +298,13 @@ void FSPoserAnimator::setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* j
         case MIRROR_DELTA:
         case SYMPATHETIC_DELTA:
         case SYMPATHETIC:
-            jointPose->setPublicPosition(jointPosition - positionDelta);
+            jointPose->setPublicPosition(jointPosition + positionDelta);
             break;
 
         case DELTAMODE:
         case NONE:
         default:
-            jointPose->setPublicPosition(jointPosition - positionDelta);
+            jointPose->setPublicPosition(jointPosition + positionDelta);
             return;
     }
 
@@ -300,12 +318,12 @@ void FSPoserAnimator::setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* j
     {
         case MIRROR:
         case MIRROR_DELTA:
-            oppositeJointPose->setPublicPosition(oppositeJointPosition + positionDelta);
+            oppositeJointPose->setPublicPosition(oppositeJointPosition - positionDelta);
             break;
 
         case SYMPATHETIC_DELTA:
         case SYMPATHETIC:
-            oppositeJointPose->setPublicPosition(oppositeJointPosition - positionDelta);
+            oppositeJointPose->setPublicPosition(oppositeJointPosition + positionDelta);
             break;
 
         default:
@@ -481,20 +499,10 @@ void FSPoserAnimator::recaptureJoint(LLVOAvatar* avatar, const FSPoserJoint& joi
     setPosingAvatarJoint(avatar, joint, true);
 }
 
-void FSPoserAnimator::updateJointFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
-                                           E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLQuaternion& rotation,
-                                           const LLVector3& position, const LLVector3& scale)
-{
-    if (!position.isExactlyZero())
-        updateJointPositionFromManip(avatar, joint, resetBaseRotationToZero, style, position);
-    else
-        updateJointRotationFromManip(avatar, joint, resetBaseRotationToZero, style, frame, rotation);
-}
-
 void FSPoserAnimator::updateJointRotationFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
                                            E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLQuaternion& rotation)
 {
-    if (!isAvatarSafeToUse(avatar))
+    if (!joint || !isAvatarSafeToUse(avatar))
         return;
 
     FSPosingMotion* posingMotion = getPosingMotion(avatar);
@@ -543,9 +551,9 @@ void FSPoserAnimator::updateJointRotationFromManip(LLVOAvatar* avatar, const FSP
 }
 
 void FSPoserAnimator::updateJointPositionFromManip(LLVOAvatar* avatar, const FSPoserJoint* joint, bool resetBaseRotationToZero,
-                                                   E_BoneDeflectionStyles style, const LLVector3& position)
+                                                   E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLVector3& offset)
 {
-    if (!isAvatarSafeToUse(avatar))
+    if (!joint || !isAvatarSafeToUse(avatar))
         return;
 
     FSPosingMotion* posingMotion = getPosingMotion(avatar);
@@ -556,60 +564,186 @@ void FSPoserAnimator::updateJointPositionFromManip(LLVOAvatar* avatar, const FSP
     if (!movedJoint)
         return;
 
+    if (!mJointDrag.posingMotion)
+        saveDragStartPose(posingMotion, movedJoint, resetBaseRotationToZero);
+
+    // the saved pose belongs to one joint of one avatar
+    if (mJointDrag.posingMotion != posingMotion || mJointDrag.jointName != movedJoint->getName())
+        return;
+
+    showDragStartPose();
+    moveJointFromDragStart(avatar, posingMotion, movedJoint, resetBaseRotationToZero, style, frame, offset);
+    restoreDisplayedPose();
+}
+
+void FSPoserAnimator::saveDragStartPose(FSPosingMotion* posingMotion, LLJoint* movedJoint, bool resetBaseRotationToZero)
+{
+    if (!posingMotion || !movedJoint)
+        return;
+
+    mJointDrag              = FSJointDrag();
+    mJointDrag.posingMotion = posingMotion;
+    mJointDrag.jointName    = movedJoint->getName();
+
+    // Zeroing a base rotation changes the pose, so it must happen before the pose is saved
+    if (resetBaseRotationToZero && !jointShouldMoveByItself(movedJoint))
+    {
+        LLJoint* joint = movedJoint;
+        for (S32 generation = 0; joint && generation < 3; ++generation, joint = joint->getParent())
+        {
+            FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint->getName());
+            if (!jointPose)
+                continue;
+
+            E_PoserChangeType changeType = generation == 0 ? POSER_CHANGE_CHILDMOVE : POSER_CHANGE_ROTATION;
+            jointPose->setPublicRotation(true, true, changeType, jointPose->getPublicRotation());
+        }
+    }
+
+    for (size_t index = 0; index != PoserJoints.size(); ++index)
+    {
+        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(PoserJoints[index].jointName());
+        if (!jointPose || !jointPose->getJointState()->getJoint())
+            continue;
+
+        FSDragJoint dragJoint;
+        dragJoint.pose                = jointPose;
+        dragJoint.startPublicRotation = jointPose->getPublicRotation();
+        dragJoint.startRotation       = jointPose->getTargetRotation();
+        dragJoint.startPosition       = jointPose->getTargetPosition();
+        mJointDrag.joints.push_back(dragJoint);
+    }
+}
+
+void FSPoserAnimator::showDragStartPose()
+{
+    for (FSDragJoint& dragJoint : mJointDrag.joints)
+    {
+        LLJoint* joint = dragJoint.pose->getJointState()->getJoint();
+        if (!joint)
+            continue;
+
+        dragJoint.displayedRotation = joint->getRotation();
+        dragJoint.displayedPosition = joint->getPosition();
+        joint->setRotation(dragJoint.startRotation);
+        joint->setPosition(dragJoint.startPosition);
+    }
+}
+
+void FSPoserAnimator::restoreDisplayedPose()
+{
+    for (const FSDragJoint& dragJoint : mJointDrag.joints)
+    {
+        LLJoint* joint = dragJoint.pose->getJointState()->getJoint();
+        if (!joint)
+            continue;
+
+        joint->setRotation(dragJoint.displayedRotation);
+        joint->setPosition(dragJoint.displayedPosition);
+    }
+}
+
+void FSPoserAnimator::restoreDragStartRotation(FSJointPose* jointPose)
+{
+    if (!jointPose)
+        return;
+
+    for (const FSDragJoint& dragJoint : mJointDrag.joints)
+    {
+        if (dragJoint.pose != jointPose)
+            continue;
+
+        jointPose->setPublicRotation(false, false, POSER_CHANGE_ROTATION, dragJoint.startPublicRotation);
+        return;
+    }
+}
+
+void FSPoserAnimator::restoreDragStartRotationOfLockedDescendants(const FSPoserJoint& joint, FSPosingMotion* posingMotion)
+{
+    if (!posingMotion)
+        return;
+
+    for (const auto& childName : joint.bvhChildren())
+    {
+        auto childJoint = getPoserJointByName(childName);
+        if (!childJoint)
+            continue;
+
+        FSJointPose* childPose = posingMotion->getJointPoseByJointName(childJoint->jointName());
+        if (!childPose)
+            continue;
+
+        if (childPose->getWorldRotationLockState())
+            restoreDragStartRotation(childPose);
+        else
+            restoreDragStartRotationOfLockedDescendants(*childJoint, posingMotion);
+    }
+}
+
+void FSPoserAnimator::moveJointFromDragStart(LLVOAvatar* avatar, FSPosingMotion* posingMotion, LLJoint* movedJoint,
+                                             bool resetBaseRotationToZero, E_BoneDeflectionStyles style, E_PoserReferenceFrame frame,
+                                             const LLVector3& offset)
+{
+    if (!posingMotion || !movedJoint)
+        return;
+
     LLJoint* parentJoint = movedJoint->getParent();
     if (!parentJoint)
         return;
 
-    if (jointIsPelvis(movedJoint))
+    if (jointShouldMoveByItself(movedJoint))
     {
-        auto         movedPoserJoint = getPoserJointByName(joint->jointName());
-        LLVector3    currentPosition = getJointPosition(avatar, *movedPoserJoint);
-        LLQuaternion rootWorldRot    = parentJoint->getWorldRotation();
-        currentPosition += position * ~rootWorldRot;
-
-        setJointPosition(avatar, movedPoserJoint, currentPosition, POSER_FRAME_WORLD, NONE);
+        auto movedPoserJoint = getPoserJointByName(movedJoint->getName());
+        // the manipulator supplies a world-space movement, whereas joint positions are relative to the parent joint
+        LLVector3 localPositionDelta = (offset - mJointDrag.appliedOffset) * ~parentJoint->getWorldRotation();
+        setJointPosition(avatar, movedPoserJoint, localPositionDelta, frame, style);
+        mJointDrag.appliedOffset = offset;
 
         return;
     }
 
-    if (jointIsPelvis(parentJoint))
-        return;
-
     LLJoint* grandParentJoint = parentJoint->getParent();
-    if (!grandParentJoint || jointIsPelvis(grandParentJoint))
+    if (!grandParentJoint)
         return;
 
     LLVector3    oldMovedJointPosition = movedJoint->getWorldPosition();
     LLVector3    parentPosition        = parentJoint->getWorldPosition();
     LLVector3    grandParentPosition   = grandParentJoint->getWorldPosition();
-    LLVector3    newMovedJointPosition = oldMovedJointPosition + position;
+    LLVector3    newMovedJointPosition = oldMovedJointPosition + offset;
     LLQuaternion grandParentWorldRot   = grandParentJoint->getWorldRotation();
     LLQuaternion parentWorldRot        = parentJoint->getWorldRotation();
 
     FSJointPose* grandParentJointPose = posingMotion->getJointPoseByJointName(grandParentJoint->getName());
     FSJointPose* parentJointPose      = posingMotion->getJointPoseByJointName(parentJoint->getName());
     FSJointPose* movedJointPose       = posingMotion->getJointPoseByJointName(movedJoint->getName());
-    if (!grandParentJointPose || !parentJointPose)
+    if (!grandParentJointPose || !parentJointPose || !movedJointPose)
         return;
 
     LLQuaternion grandParentFrameRotChange, grandParentLengthRotChange, parentLengthRotChange;
     if (parentJointIsHinge(parentJoint))
     {
-        if (!canMoveToNewPosition(grandParentPosition, parentPosition, oldMovedJointPosition, newMovedJointPosition))
-            return;
+        // a movement out of reach goes as far as the limb can
+        const LLVector3 reachableOffset =
+            getReachablePosition(grandParentPosition, parentPosition, oldMovedJointPosition, newMovedJointPosition) -
+            oldMovedJointPosition;
 
-        grandParentFrameRotChange = getAbcFrameRotation(grandParentPosition, parentPosition, oldMovedJointPosition, position);
+        grandParentFrameRotChange = getRotationToAim(grandParentPosition, oldMovedJointPosition, reachableOffset);
 
-        if (!getPlanarRotationAtAandB(grandParentPosition, parentPosition, oldMovedJointPosition, position, grandParentLengthRotChange,
-                                      parentLengthRotChange))
-            return;
+        getPlanarRotationAtAandB(grandParentPosition, parentPosition, oldMovedJointPosition, reachableOffset, grandParentLengthRotChange,
+                                 parentLengthRotChange);
+    }
+    else if (jointMovesWithGrandParent(movedJoint))
+    {
+        // The grandparent swings the parent in the direction of the movement, carrying the moved joint with it.
+        // The parent counters that rotation, so the moved joint and its descendants keep their orientation.
+        grandParentLengthRotChange = getRotationToAim(grandParentPosition, parentPosition, offset);
+        parentLengthRotChange      = ~grandParentLengthRotChange;
     }
     else
     {
-        grandParentFrameRotChange.loadIdentity(); // unused here
-        if (!getFreeRotationAtAandB(grandParentPosition, parentPosition, oldMovedJointPosition, position, grandParentLengthRotChange,
-                                      parentLengthRotChange))
-            return;
+        // Only the parent rotates, swinging the moved joint around it toward the new position.
+        // The grandparent changes remain identity, but are still applied below so that undo finds a state for it.
+        parentLengthRotChange = getRotationToAim(parentPosition, oldMovedJointPosition, offset);
     }
 
     // convert rotations to local frame
@@ -617,43 +751,39 @@ void FSPoserAnimator::updateJointPositionFromManip(LLVOAvatar* avatar, const FSP
     grandParentLengthRotChange = grandParentWorldRot * grandParentLengthRotChange * ~grandParentWorldRot;
     parentLengthRotChange      = parentWorldRot * parentLengthRotChange * ~parentWorldRot;
 
+    auto parentPoserJoint      = getPoserJointByName(parentJoint->getName());
+    auto grandParentPoserJoint = getPoserJointByName(grandParentJoint->getName());
+    if (!parentPoserJoint || !grandParentPoserJoint)
+        return;
+
+    // The movement can be made. The changes are relative to the start of the drag, so return there before applying them.
+    restoreDragStartRotation(movedJointPose);
+    restoreDragStartRotation(parentJointPose);
+    restoreDragStartRotation(grandParentJointPose);
+    restoreDragStartRotationOfLockedDescendants(*parentPoserJoint, posingMotion);
+    restoreDragStartRotationOfLockedDescendants(*grandParentPoserJoint, posingMotion);
+
     movedJointPose->setPublicRotation(resetBaseRotationToZero, true, POSER_CHANGE_CHILDMOVE,
                                       movedJointPose->getPublicRotation()); // set up undo
     parentJointPose->setPublicRotation(resetBaseRotationToZero, true, POSER_CHANGE_ROTATION,
                                        parentLengthRotChange * parentJointPose->getPublicRotation());
-    grandParentJointPose->setPublicRotation(resetBaseRotationToZero, true, POSER_CHANGE_ROTATION,
-                                            grandParentLengthRotChange * grandParentJointPose->getPublicRotation());
+    // Each change is pre-multiplied, so the last one applied here is the first to act on the joint.
+    // The length change must act first, as its axis is the normal of the triangle before the frame rotates.
     grandParentJointPose->setPublicRotation(resetBaseRotationToZero, true, POSER_CHANGE_ROTATION,
                                             grandParentFrameRotChange * grandParentJointPose->getPublicRotation());
+    grandParentJointPose->setPublicRotation(resetBaseRotationToZero, true, POSER_CHANGE_ROTATION,
+                                            grandParentLengthRotChange * grandParentJointPose->getPublicRotation());
 
-    auto grandParentPoserJoint = getPoserJointByName(grandParentJoint->getName());
-    deRotateWorldLockedDescendants(grandParentPoserJoint, posingMotion, grandParentLengthRotChange);
+    // World-locked joints below the parent inherit both its rotation and the grandparent's, so are compensated for each.
+    // The parent must be compensated first: each compensation is pre-multiplied onto the locked joint.
+    deRotateWorldLockedDescendants(parentPoserJoint, posingMotion, parentLengthRotChange);
+
+    // The grandparent's whole change, composed in the order applied above. This is identity if only the parent rotates,
+    // but is still applied so that undo finds a state for every locked joint below the grandparent.
+    deRotateWorldLockedDescendants(grandParentPoserJoint, posingMotion, grandParentLengthRotChange * grandParentFrameRotChange);
 }
 
-bool FSPoserAnimator::getFreeRotationAtAandB(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC,
-                                             LLQuaternion& changeAtA, LLQuaternion& changeAtB)
-{
-    LLVector3 vectorAC   = posC - posA;
-    LLVector3 vectorAB   = posB - posA;
-    F32       lengthAC   = vectorAC.length();
-    F32       lengthAB   = vectorAB.length();
-    F32       lengthBC   = (posC - posB).length();
-    F32       lengthMove = changeAtC.length();
-
-    LLVector3 rotationAxis = vectorAC % changeAtC;
-    rotationAxis.normalize();
-
-    F32 angle = asin(lengthMove / lengthAC);
-    if (llisnan(angle))
-        return false;
-
-    changeAtA = LLQuaternion(angle, rotationAxis);
-    changeAtB = LLQuaternion(-angle, rotationAxis);
-
-    return true;
-}
-
-bool FSPoserAnimator::getPlanarRotationAtAandB(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC,
+void FSPoserAnimator::getPlanarRotationAtAandB(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC,
                                                LLQuaternion& changeAtA, LLQuaternion& changeAtB)
 {
     LLVector3 vectorAC = posC - posA;
@@ -672,31 +802,28 @@ bool FSPoserAnimator::getPlanarRotationAtAandB(const LLVector3& posA, const LLVe
     F32 dist1 = (lengthAB * lengthAB - lengthBC * lengthBC + lengthACbeforeRot * lengthACbeforeRot) / (2.f * lengthACbeforeRot);
     F32 dist2 = (lengthAB * lengthAB - lengthBC * lengthBC + lengthACafterRot * lengthACafterRot) / (2.f * lengthACafterRot);
 
-    if (dist1 == dist2)
-        return false;
+    // the interior angles of the triangle at A and at C, before and after moving C
+    // clamped as rounding can take the cosine of a straight limb just beyond 1
+    F32 angleAtAbefore = acos(llclamp(dist1 / lengthAB, -1.f, 1.f));
+    F32 angleAtAafter  = acos(llclamp(dist2 / lengthAB, -1.f, 1.f));
+    F32 angleAtCbefore = acos(llclamp((lengthACbeforeRot - dist1) / lengthBC, -1.f, 1.f));
+    F32 angleAtCafter  = acos(llclamp((lengthACafterRot - dist2) / lengthBC, -1.f, 1.f));
 
-    F32 angle1 = acos(dist1 / lengthAB);
-    F32 angle2 = acos(dist2 / lengthAB);
-    changeAtA = LLQuaternion((angle1 - angle2), rotationAxis);
+    changeAtA = LLQuaternion(angleAtAbefore - angleAtAafter, rotationAxis);
 
-    angle1 = acos((lengthACbeforeRot - dist1) / lengthBC);
-    angle2 = acos((lengthACafterRot - dist2) / lengthBC);
-    changeAtB = LLQuaternion((angle2 - angle1), rotationAxis);
-
-    return true;
+    // B inherits the rotation at A, so it must change by the whole bend at B: the sum of the angles at A and C
+    changeAtB = LLQuaternion((angleAtCafter + angleAtAafter) - (angleAtCbefore + angleAtAbefore), rotationAxis);
 }
 
-LLQuaternion FSPoserAnimator::getAbcFrameRotation(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& changeAtC)
+LLQuaternion FSPoserAnimator::getRotationToAim(const LLVector3& pivot, const LLVector3& posC, const LLVector3& changeAtC)
 {
-    LLVector3 vectorAC    = posC - posA;
+    LLVector3 vectorAC    = posC - pivot;
     LLVector3 vectorAnewC = vectorAC + changeAtC;
 
-    F32       angle       = acos((vectorAC * vectorAnewC) / (vectorAC.length() * vectorAnewC.length()));
+    // atan2 keeps its precision for the very small angles of a drag, where acos of the dot-product does not
+    F32       angle        = atan2((vectorAC % vectorAnewC).length(), vectorAC * vectorAnewC);
     LLVector3 rotationAxis = vectorAC % changeAtC;
     rotationAxis.normalize();
-
-    if (llisnan(angle))
-        angle = 0.f;
 
     return LLQuaternion(angle, rotationAxis);
 }
@@ -717,36 +844,78 @@ bool FSPoserAnimator::parentJointIsHinge(LLJoint* parentJoint)
     return false;
 }
 
-bool FSPoserAnimator::jointIsPelvis(const LLJoint* joint)
+bool FSPoserAnimator::jointMovesWithGrandParent(const LLJoint* joint)
 {
     if (!joint)
         return false;
 
     std::string jointName = joint->getName();
-    return jointName == "mPelvis" || jointName == "mRoot";
+    return jointName == "mHead" || jointName == "mShoulderLeft" || jointName == "mShoulderRight";
 }
 
-bool FSPoserAnimator::canMoveToNewPosition(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC, const LLVector3& posNewC)
+bool FSPoserAnimator::jointShouldMoveByItself(const LLJoint* joint)
 {
-    F32 lengthAC = (posNewC - posA).length();
-    if (lengthAC < 0.04f)
-        return false; // don't allow C and A to converge
+    if (!joint)
+        return false;
 
-    F32 lengthAB = (posB - posA).length();
-    F32 lengthBC = (posC - posB).length();
-
-    if (lengthAC > lengthAB + lengthBC - 0.002f)
-        return false; // if the limbs become fully extended then moving back is non-trivial because the 3 joints are not a triangle
-
-    if (lengthAC < fabs(lengthAB - lengthBC))
-        return false; // absurdity
+    std::string jointName = joint->getName();
+    if (jointName.find("mHead") != std::string::npos)
+        return false;
+    if (jointName.find("mShoulder") != std::string::npos)
+        return false;
+    if (jointName.find("mElbow") != std::string::npos)
+        return false;
+    if (jointName.find("Hand") != std::string::npos)
+        return false;
+    if (jointName.find("Wrist") != std::string::npos)
+        return false;
+    if (jointName.find("Ankle") != std::string::npos)
+        return false;
+    if (jointName.find("Foot") != std::string::npos)
+        return false;
+    if (jointName.find("Toe") != std::string::npos)
+        return false;
+    if (jointName.find("HindLimb4") != std::string::npos)
+        return false;
 
     return true;
 }
 
+LLVector3 FSPoserAnimator::getReachablePosition(const LLVector3& posA, const LLVector3& posB, const LLVector3& posC,
+                                                const LLVector3& posNewC)
+{
+    // Both are fractions of the length of the straightened limb
+    constexpr F32 TRIANGLE_MARGIN = 0.004f; // how far to stay from fully extended, or fully folded
+    constexpr F32 MINIMUM_REACH   = 0.08f;  // how close C may come to A
+
+    F32 lengthAB = (posB - posA).length();
+    F32 lengthBC = (posC - posB).length();
+    F32 reach    = lengthAB + lengthBC;
+    F32 startAC  = (posC - posA).length();
+
+    // if the limbs become fully extended then moving back is non-trivial because the 3 joints are not a triangle
+    F32 maximumAC = llmax(reach * (1.f - TRIANGLE_MARGIN), startAC);
+    F32 minimumAC = llmin(llmax(fabs(lengthAB - lengthBC) + reach * TRIANGLE_MARGIN, reach * MINIMUM_REACH), startAC);
+
+    LLVector3 direction = posNewC - posA;
+    F32       wantedAC  = direction.length();
+    F32       limitedAC = llclamp(wantedAC, minimumAC, maximumAC);
+    if (limitedAC == wantedAC)
+        return posNewC;
+
+    // C wanted exactly on A has no direction, so keep the one it started with
+    if (direction.normalize() == 0.f)
+    {
+        direction = posC - posA;
+        direction.normalize();
+    }
+
+    return posA + direction * limitedAC;
+}
+
 LLQuaternion FSPoserAnimator::getManipGimbalRotation(LLVOAvatar* avatar, const FSPoserJoint* joint, E_PoserReferenceFrame frame)
 {
-    LLQuaternion globalRot(-1.f, 0.f, 0.f, 0.f);
+    LLQuaternion globalRot(0.f, 0.f, 0.f, 1.f);
     if (frame == POSER_FRAME_WORLD)
         return globalRot;
 
@@ -790,6 +959,7 @@ LLQuaternion FSPoserAnimator::getQuaternionFromWorldVector(const LLVector3& worl
     LLVector3 up, normVector(worldVector);
     normVector.normalize();
     left.setVec(skyward % normVector);
+    left.normalize(); // each axis of a rotation must be unit length, which this is not when looking up or down
     up.setVec(normVector % left);
 
     return LLQuaternion(normVector, left, up);
@@ -822,6 +992,77 @@ LLVector3 FSPoserAnimator::getJointExportRotation(LLVOAvatar* avatar, const FSPo
     F32 minimumRotation = DEG_TO_RAD * 0.65f / llmax((F32)getChildJointDepth(&joint, 0) * 0.33f, 1.f);
 
     return LLVector3(minimumRotation, 0.f, 0.f);
+}
+
+bool FSPoserAnimator::exportWillAnimateCollisionVolume(LLVOAvatar* avatar, const FSPoserJoint& joint) const
+{
+    // these match the 'motion' thresholds llbvhloader.cpp applies between the reference frame and the pose
+    constexpr F32 POSITION_THRESHOLD_INCHES = 0.001f;
+    constexpr F32 ROTATION_THRESHOLD        = 0.001f;
+    constexpr F32 METERS_TO_INCHES          = 39.37008f;
+
+    if (!isAvatarSafeToUse(avatar))
+        return false;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion)
+        return false;
+
+    FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
+    if (!jointPose)
+        return false;
+
+    if (jointPose->getPublicPosition().length() * METERS_TO_INCHES > POSITION_THRESHOLD_INCHES)
+        return true;
+
+    // the default rotation applies to both frames, so only the poser's rotation can make them differ
+    LLQuaternion rotation = jointPose->getPublicRotation();
+
+    F32 x_delta = dist_vec(LLVector3::x_axis, LLVector3::x_axis * rotation);
+    F32 y_delta = dist_vec(LLVector3::y_axis, LLVector3::y_axis * rotation);
+
+    return x_delta + y_delta > ROTATION_THRESHOLD;
+}
+
+bool FSPoserAnimator::tryGetCollisionVolumeExportVectors(LLVOAvatar* avatar, const FSPoserJoint& joint,
+                                                         const std::vector<LLJointData>& skeleton, bool includeUserChanges,
+                                                         LLVector3* position, LLVector3* rotation) const
+{
+    if (!position || !rotation)
+        return false;
+
+    LLJoint* avatarJoint = getJoint(avatar, &joint);
+    if (!avatarJoint)
+        return false;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion)
+        return false;
+
+    FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
+    if (!jointPose)
+        return false;
+
+    const LLJointData* jointData = findJointData(skeleton, joint.jointName());
+    if (!jointData)
+        return false;
+
+    LLVector3 exportPosition = avatarJoint->getDefaultPosition();
+
+    // the joint does not record its default rotation, so build it from the skeleton as LLAvatarAppearance::setupBone() does
+    const LLVector3& defaultAngles  = jointData->mRotation;
+    LLQuaternion     exportRotation = mayaQ(defaultAngles.mV[VX], defaultAngles.mV[VY], defaultAngles.mV[VZ], LLQuaternion::XYZ);
+
+    if (includeUserChanges)
+    {
+        exportPosition += jointPose->getPublicPosition();
+        exportRotation = jointPose->getPublicRotation() * exportRotation;
+    }
+
+    *position = exportPosition;
+    *rotation = translateRotationFromQuaternion(jointPose, SWAP_NOTHING, NEGATE_NOTHING, exportRotation);
+
+    return true;
 }
 
 LLVector3 FSPoserAnimator::getJointRotation(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneAxisTranslation translation, S32 negation) const
@@ -1085,6 +1326,16 @@ LLQuaternion FSPoserAnimator::translateRotationToQuaternion(LLVOAvatar* avatar, 
     return rot_quat;
 }
 
+LLJoint* FSPoserAnimator::getJoint(LLVOAvatar* avatar, const FSPoserJoint* joint) const
+{
+    if (!isAvatarSafeToUse(avatar))
+        return nullptr;
+    if (!joint)
+        return nullptr;
+
+    return avatar->getJoint(joint->jointName());
+}
+
 LLQuaternion FSPoserAnimator::changeToRotationFrame(LLVOAvatar* avatar, const LLQuaternion& rotation, E_PoserReferenceFrame frame, FSJointPose* joint)
 {
     if (!joint || !avatar)
@@ -1097,10 +1348,14 @@ LLQuaternion FSPoserAnimator::changeToRotationFrame(LLVOAvatar* avatar, const LL
     LLVector3 skyward(0.f, 0.f, 1.f);
     LLVector3 left(1.f, 0.f, 0.f);
     LLVector3 forwards(0.f, 1.f, 0.f);
-    LLVector3 up, jointToCameraPosition, jointPosition;
+    LLVector3 jointToCameraPosition, jointPosition;
     LLQuaternion worldRotOfWorld(forwards, left, skyward);
     LLQuaternion differenceInWorldRot, rotDiffInChildFrame, worldRotOfPelvis, worldRotOfCamera;
-    LLQuaternion worldRotOfThisJoint = joint->getJointState()->getJoint()->getWorldRotation();
+    LLJoint* posedJoint = joint->getJointState()->getJoint();
+    if (!posedJoint)
+        return rotation;
+
+    LLQuaternion worldRotOfThisJoint = posedJoint->getWorldRotation();
 
     switch (frame)
     {
@@ -1114,13 +1369,9 @@ LLQuaternion FSPoserAnimator::changeToRotationFrame(LLVOAvatar* avatar, const LL
             break;
 
         case POSER_FRAME_CAMERA:
-            jointPosition  = joint->getJointState()->getJoint()->getWorldPosition();
+            jointPosition         = posedJoint->getWorldPosition();
             jointToCameraPosition = jointPosition - gAgentCamera.getCameraPositionAgent();
-            jointToCameraPosition.normalize();
-            left.setVec(skyward % jointToCameraPosition);
-            up.setVec(jointToCameraPosition % left);
-
-            worldRotOfCamera = LLQuaternion(jointToCameraPosition, left, up);
+            worldRotOfCamera = getQuaternionFromWorldVector(jointToCameraPosition);
             differenceInWorldRot = worldRotOfThisJoint * ~worldRotOfCamera;
             break;
 
@@ -1482,7 +1733,7 @@ bool FSPoserAnimator::tryPosingAvatar(LLVOAvatar* avatar)
     return false;
 }
 
-void FSPoserAnimator::updatePosingState(LLVOAvatar* avatar, const std::vector<FSPoserAnimator::FSPoserJoint*>& jointsRecaptured)
+void FSPoserAnimator::updatePosingState(LLVOAvatar* avatar, const std::vector<const FSPoserAnimator::FSPoserJoint*>& jointsRecaptured)
 {
     if (!avatar)
         return;
@@ -1590,7 +1841,7 @@ int FSPoserAnimator::getChildJointDepth(const FSPoserJoint* joint, S32 depth) co
 
 void FSPoserAnimator::deRotateWorldLockedDescendants(const FSPoserJoint* joint, FSPosingMotion* posingMotion, LLQuaternion rotationChange)
 {
-    if (joint->bvhChildren().empty())
+    if (!joint || !posingMotion || joint->bvhChildren().empty())
         return;
 
     size_t numberOfBvhChildNodes = joint->bvhChildren().size();
@@ -1599,6 +1850,8 @@ void FSPoserAnimator::deRotateWorldLockedDescendants(const FSPoserJoint* joint, 
         return;
 
     LLJoint* pJoint = parentJoint->getJointState()->getJoint();
+    if (!pJoint)
+        return;
 
     for (size_t index = 0; index != numberOfBvhChildNodes; ++index)
     {
@@ -1612,13 +1865,20 @@ void FSPoserAnimator::deRotateWorldLockedDescendants(const FSPoserJoint* joint, 
 
 void FSPoserAnimator::deRotateJointOrFirstLockedChild(const FSPoserJoint* joint, FSPosingMotion* posingMotion, LLQuaternion rotatedParentWorldRot, LLQuaternion rotationChange)
 {
+    if (!joint || !posingMotion)
+        return;
+
     FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint->jointName());
     if (!jointPose)
         return;
 
     if (jointPose->getWorldRotationLockState())
     {
-        LLQuaternion worldRotOfThisJoint  = jointPose->getJointState()->getJoint()->getWorldRotation();
+        LLJoint* lockedJoint = jointPose->getJointState()->getJoint();
+        if (!lockedJoint)
+            return;
+
+        LLQuaternion worldRotOfThisJoint  = lockedJoint->getWorldRotation();
         LLQuaternion differenceInWorldRot = worldRotOfThisJoint * ~rotatedParentWorldRot;
         LLQuaternion rotDiffInChildFrame  = differenceInWorldRot * rotationChange * ~differenceInWorldRot;
         rotDiffInChildFrame.conjugate();

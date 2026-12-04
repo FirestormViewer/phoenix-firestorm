@@ -824,9 +824,10 @@ bool LLImageJ2COJ::decodeImpl(LLImageJ2C &base, LLImageRaw &raw_image, F32 decod
             U8 high_byte = c_data[position + 2];
             U8 low_byte = c_data[position + 3];
             S32 c_length = (high_byte * 256) + low_byte; // This size also counts the markers, 00 01 and itself
-            if (c_length > 200) // sanity check
+            if (c_length > 200 || c_length < 4) // sanity check
             {
                 // While comments can be very long, anything longer then 200 is suspect.
+                // Also ensure length is at least 4 to prevent negative length when assigning to mComment
                 break;
             }
 

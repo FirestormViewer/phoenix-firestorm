@@ -31,8 +31,6 @@
 #include "llstl.h"
 #include "llindexedvector.h"
 
-#include "nd/ndexceptions.h" // <FS:ND/> For ndxran
-
 class LLMsgVarData
 {
 public:
@@ -370,18 +368,15 @@ public:
         {
 
             // <FS:ND> Handle invalid packets by throwing an exception and a graceful continue
-
             // mHandlerFunc(msgsystem, mUserData);
-
             try
             {
                 mHandlerFunc(msgsystem, mUserData);
             }
-            catch( nd::exceptions::xran &ex )
+            catch (const std::exception& ex)
             {
                 LL_WARNS() << ex.what() << LL_ENDL;
             }
-
             // </FS:ND>
 
             return true;

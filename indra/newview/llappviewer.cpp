@@ -303,10 +303,6 @@ using namespace LL;
 // define a self-registering event API object
 #include "llappviewerlistener.h"
 
-#include "nd/ndoctreelog.h" // <FS:ND/> Octree operation logging.
-#include "nd/ndetw.h" // <FS:ND/> Windows Event Tracing, does nothing on OSX/Linux.
-#include "nd/ndlogthrottle.h"
-
 #include "aoengine.h"
 #include "fsradar.h"
 #include "fsassetblacklist.h"
@@ -623,7 +619,6 @@ bool    create_text_segment_icon_from_url_match(LLUrlMatch* match,LLTextBase* ba
     return true;
 }
 
-
 // Use these strictly for things that are constructed at startup,
 // or for things that are performance critical.  JC
 static void settings_to_globals()
@@ -806,6 +801,7 @@ LLAppViewer::LLAppViewer()
     }
 
     mDumpPath ="";
+
     // Need to do this initialization before we do anything else, since anything
     // that touches files should really go through the lldir API
 
@@ -886,15 +882,12 @@ bool LLAppViewer::init()
 
     setupErrorHandling(mSecondInstance);
 
-    nd::octree::debug::setOctreeLogFilename( gDirUtilp->getExpandedFilename(LL_PATH_LOGS, "octree.log" ) ); // <FS:ND/> Filename to log octree options to.
-    nd::etw::init(); // <FS:ND/> Init event tracing.
-
-
     //
     // Start of the application
     //
 
     // <FS:Ansariel> Move further down after translation system has been initialized
+    //// initialize the LLSettingsType translation bridge.
     //LLTranslationBridge::ptr_t trans = std::make_shared<LLUITranslationBridge>();
     //LLSettingsType::initClass(trans);
     // </FS:Ansariel>
@@ -904,8 +897,6 @@ bool LLAppViewer::init()
 
     //initialize particle index pool
     LLVOPartGroup::initClass();
-
-
 
     // set skin search path to default, will be overridden later
     // this allows simple skinned file lookups to work
@@ -1008,6 +999,7 @@ bool LLAppViewer::init()
     }
 
     LL_INFOS("InitInfo") << "Configuration initialized." << LL_ENDL ;
+
     //set the max heap size.
     initMaxHeapSize() ;
     LLCoros::instance().setStackSize(gSavedSettings.getS32("CoroutineStackSize"));
@@ -1242,7 +1234,6 @@ bool LLAppViewer::init()
     LL_INFOS("AppInit") << "VRAM detected: " << gGLManager.mVRAMDetected << LL_ENDL;
     overrideDetectedHardware(); 
     // </FS:Beq> 
-
 
     // writeSystemInfo can be called after window is initialized (gViewerWindow non-null)
     writeSystemInfo();
@@ -1751,7 +1742,6 @@ bool LLAppViewer::doFrame()
         }
 #endif
 // </FS:Beq>
-        nd::etw::logFrame(); // <FS:ND> Write the start of each frame. Even if our Provider (Firestorm) would be enabled, this has only light impact. Does nothing on OSX and Linux.
         {
             LL_PROFILE_ZONE_NAMED_CATEGORY_APP("df LLTrace");
             if (LLFloaterReg::instanceVisible("block_timers"))
@@ -1813,6 +1803,7 @@ bool LLAppViewer::doFrame()
                 // canonical per-frame event
                 mainloop.post(newFrame);
             }
+
             {
                 LL_PROFILE_ZONE_NAMED_CATEGORY_APP("df suspend");
                 pingMainloopTimeout("df suspend");
@@ -2188,6 +2179,7 @@ bool LLAppViewer::cleanup()
     }
 
     disconnectViewer();
+
     LLViewerCamera::deleteSingleton();
 
     LL_INFOS() << "Viewer disconnected" << LL_ENDL;
@@ -3449,9 +3441,6 @@ bool LLAppViewer::initConfiguration()
     // <FS:AO> Re-read user settings again. This is a Firestorm hack to get user settings to override modes
     //Todo, find a cleaner way of doing this via the various set_default arguments.
     loadSettingsFromDirectory("User");
-
-    // <FS:Ansariel> Debug setting to disable log throttle
-    nd::logging::setThrottleEnabled(gSavedSettings.getBOOL("FSEnableLogThrottle"));
 
     // - apply command line settings
     if (!clp.notify())
@@ -5802,7 +5791,10 @@ bool LLAppViewer::initCache()
     startCachePurge(cache_purge_path);
     // </FS:ND>
 
-    LLSplashScreen::update(LLTrans::getString("StartupInitializingTextureCache"));
+    if (!gGPUBenchmarkMode)
+    {
+        LLSplashScreen::update(LLTrans::getString("StartupInitializingTextureCache"));
+    }
 
     // Init the texture cache
     // Allocate the remaining percent which is not allocated to the disk cache

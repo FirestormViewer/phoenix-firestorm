@@ -87,14 +87,23 @@ FSManipTranslateJoint::FSManipTranslateJoint(LLToolComposite* composite) :
     }
 }
 
+FSManipTranslateJoint::~FSManipTranslateJoint() = default;
+
 void FSManipTranslateJoint::setAvatar(LLVOAvatar* avatar)
 {
-    mAvatar = avatar;
+    // forget the joint of any previous avatar before releasing it
+    if (mAvatar.get() != avatar)
+        mJoint = nullptr;
+
+    mAvatar  = avatar;
+    mVisible = mAvatar.notNull();
 }
 
 void FSManipTranslateJoint::setJoint(LLJoint* joint)
 {
-    mJoint = joint;
+    // only a joint of the held avatar is sure to remain valid
+    const bool belongs_to_avatar = mAvatar && joint && mAvatar->getJoint(joint->getName()) == joint;
+    mJoint = belongs_to_avatar ? joint : nullptr;
 }
 
 //static
@@ -247,6 +256,9 @@ void FSManipTranslateJoint::handleSelect()
 
 bool FSManipTranslateJoint::handleMouseDown(S32 x, S32 y, MASK mask)
 {
+    if (!mVisible)
+        return false;
+
     bool handled = false;
 
     // didn't click in any UI object, so must have clicked in the world
@@ -288,16 +300,12 @@ bool FSManipTranslateJoint::handleMouseDownOnPart(S32 x, S32 y, MASK mask)
     mHelpTextTimer.reset();
     sNumTimesHelpTextShown++;
 
-    LLSelectMgr::getInstance()->getGrid(mGridOrigin, mGridRotation, mGridScale);
-
     mManipPart = (EManipPart)hit_part;
     mMouseDownX = x;
     mMouseDownY = y;
     mMouseOutsideSlop = false;
 
-    LLVector3 axis;
-
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
     {
         LL_WARNS() << "Translate manip joint lost the joint or avatar." << LL_ENDL;
         gViewerWindow->setCursor(UI_CURSOR_TOOLTRANSLATE);
@@ -309,10 +317,13 @@ bool FSManipTranslateJoint::handleMouseDownOnPart(S32 x, S32 y, MASK mask)
         return false;
 
     poser->setFocus(true);
+    poser->beginPosedBoneDrag();
 
-    // Compute unit vectors for arrow hit and a plane through that vector
-    bool axis_exists = getManipJointAxis(mJoint, mManipPart, axis);
-    getManipJointNormal(mJoint, mManipPart, mManipNormal);
+    // Hold the handles in this orientation for the whole drag, as the movement can turn the joint (or camera) which defines it
+    mDragRotation = FSManipRotateJoint::getFrameRotation(mJoint, mReferenceFrame);
+
+    // Compute the plane through the arrow or plane manipulator which was hit
+    getManipJointNormal(mManipPart, mManipNormal);
 
     LLVector3 select_center_agent = mJoint->getWorldPosition();
 
@@ -336,7 +347,6 @@ bool FSManipTranslateJoint::handleMouseDownOnPart(S32 x, S32 y, MASK mask)
     LLVector3d object_start_global = gAgent.getPosGlobalFromAgent(mJoint->getWorldPosition());
     getMousePointOnPlaneGlobal(mDragCursorStartGlobal, x, y, object_start_global, mManipNormal);
     mDragSelectionStartGlobal = object_start_global;
-    mDragCursorLastGlobal.setZero();
 
     // Route future Mouse messages here preemptively.  (Release on mouse up.)
     setMouseCapture(true);
@@ -410,7 +420,7 @@ bool FSManipTranslateJoint::handleHover(S32 x, S32 y, MASK mask)
     LLVector3  axis_f;
     LLVector3d axis_d;
 
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
     {
         LL_WARNS() << "Translate joint manip lost the joint or avatar" << LL_ENDL;
         gViewerWindow->setCursor(UI_CURSOR_TOOLTRANSLATE);
@@ -418,26 +428,24 @@ bool FSManipTranslateJoint::handleHover(S32 x, S32 y, MASK mask)
     }
 
     // Compute unit vectors for arrow hit and a plane through that vector
-    bool axis_exists = getManipJointAxis(mJoint, mManipPart, axis_f);
+    bool axis_exists = getManipJointAxis(mManipPart, axis_f);
     axis_d.setVec(axis_f);
 
-    LLVector3d current_pos_global = gAgent.getPosGlobalFromAgent(mJoint->getWorldPosition());
-
-    // Project the cursor onto that plane
+    // Project the cursor onto the plane through the position where the drag started,
+    // so that any error in the joint's movement does not feed back into the cursor position
     LLVector3d relative_move;
-    getMousePointOnPlaneGlobal(relative_move, x, y, current_pos_global, mManipNormal);
+    getMousePointOnPlaneGlobal(relative_move, x, y, mDragSelectionStartGlobal, mManipNormal);
     relative_move -= mDragCursorStartGlobal;
 
     F64 axis_magnitude = relative_move * axis_d; // dot product
     LLVector3d cursor_point_snap_line;
     F64 off_axis_magnitude;
 
-    getMousePointOnPlaneGlobal(cursor_point_snap_line, x, y, current_pos_global, mSnapOffsetAxis % axis_f);
-    off_axis_magnitude = axis_exists ? llabs((cursor_point_snap_line - current_pos_global) * LLVector3d(mSnapOffsetAxis)) : 0.f;
+    getMousePointOnPlaneGlobal(cursor_point_snap_line, x, y, mDragSelectionStartGlobal, mSnapOffsetAxis % axis_f);
+    off_axis_magnitude = axis_exists ? llabs((cursor_point_snap_line - mDragSelectionStartGlobal) * LLVector3d(mSnapOffsetAxis)) : 0.f;
 
     // Clamp to arrow direction
-    // *FIX: does this apply anymore?
-    if (!axis_exists)
+    if (!axis_exists) // then we are on a plane manipulator, so use the relative move vector as is
     {
         axis_magnitude = relative_move.normVec();
         axis_d.setVec(relative_move);
@@ -449,9 +457,8 @@ bool FSManipTranslateJoint::handleHover(S32 x, S32 y, MASK mask)
     LLVector3 clamped_relative_move_f = (F32)axis_magnitude * axis_f; // scalar multiply
     auto* poser = dynamic_cast<FSFloaterPoser*>(LLFloaterReg::findInstance("fs_poser"));
     if (poser && mJoint)
-        poser->updatePosedBones(mJoint->getName(), LLQuaternion(), getChangeInPosition(clamped_relative_move_f), LLVector3::zero);
+        poser->dragPosedBone(mJoint->getName(), clamped_relative_move_f);
 
-    mDragCursorLastGlobal = clamped_relative_move_f;
     gAgentCamera.clearFocusObject();
 
     LL_DEBUGS("UserInput") << "hover handled by FSManipTranslateJoint (active)" << LL_ENDL;
@@ -460,46 +467,11 @@ bool FSManipTranslateJoint::handleHover(S32 x, S32 y, MASK mask)
     return true;
 }
 
-LLVector3 FSManipTranslateJoint::getChangeInPosition(const LLVector3& newPosition) const
-{
-    LLVector3 rawChange = newPosition - mDragCursorLastGlobal;
-
-    switch (mManipPart)
-    {
-        case LL_X_ARROW:
-            rawChange[VY] = 0.f;
-            rawChange[VZ] = 0.f;
-            break;
-        case LL_Y_ARROW:
-            rawChange[VX] = 0.f;
-            rawChange[VZ] = 0.f;
-            break;
-        case LL_Z_ARROW:
-            rawChange[VX] = 0.f;
-            rawChange[VY] = 0.f;
-            break;
-        case LL_XY_PLANE:
-            rawChange[VZ] = 0.f;
-            break;
-        case LL_XZ_PLANE:
-            rawChange[VY] = 0.f;
-            break;
-        case LL_YZ_PLANE:
-            rawChange[VX] = 0.f;
-            break;
-            break;
-        default:
-            break;
-    }
-
-    return rawChange;
-}
-
 void FSManipTranslateJoint::highlightManipulators(S32 x, S32 y)
 {
     mHighlightedPart = LL_NO_PART;
 
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return;
 
     LLMatrix4 projMatrix = LLViewerCamera::getInstance()->getProjection();
@@ -507,19 +479,15 @@ void FSManipTranslateJoint::highlightManipulators(S32 x, S32 y)
 
     LLVector3 object_position = mJoint->getWorldPosition();
 
-    LLVector3 grid_origin;
-    LLVector3 grid_scale;
-    LLQuaternion grid_rotation;
-
-    LLSelectMgr::getInstance()->getGrid(grid_origin, grid_rotation, grid_scale);
+    const LLQuaternion handle_rotation = getHandleRotation();
 
     LLVector3 relative_camera_dir;
 
     LLMatrix4 transform;
-    relative_camera_dir = (object_position - LLViewerCamera::getInstance()->getOrigin()) * ~grid_rotation;
+    relative_camera_dir = (object_position - LLViewerCamera::getInstance()->getOrigin()) * ~handle_rotation;
     relative_camera_dir.normVec();
 
-    transform.initRotTrans(grid_rotation, LLVector4(object_position));
+    transform.initRotTrans(handle_rotation, LLVector4(object_position));
     transform *= modelView;
     transform *= projMatrix;
 
@@ -584,6 +552,9 @@ void FSManipTranslateJoint::highlightManipulators(S32 x, S32 y)
 
     for (S32 i = 0; i < num_arrow_manips; i+= 2)
     {
+        if (isArrowHidden(MANIPULATOR_IDS[i / 2]))
+            continue;
+
         LLVector4 projected_start = mManipulatorVertices[i] * transform;
         projected_start = projected_start * (1.f / projected_start.mV[VW]);
 
@@ -712,7 +683,7 @@ bool FSManipTranslateJoint::handleMouseUp(S32 x, S32 y, MASK mask)
 
 void FSManipTranslateJoint::render()
 {
-    if (!isMoveableJoint())
+    if (!mVisible)
         return;
 
     gGL.matrixMode(LLRender::MM_MODELVIEW);
@@ -731,7 +702,7 @@ void FSManipTranslateJoint::render()
 
 void FSManipTranslateJoint::renderText()
 {
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return;
 
     LLVector3 pos = mJoint->getWorldPosition();
@@ -741,14 +712,11 @@ void FSManipTranslateJoint::renderText()
 void FSManipTranslateJoint::renderTranslationHandles()
 {
     LLGLDepthTest gls_depth(GL_FALSE);
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return;
 
-    LLVector3    grid_origin, grid_scale, at_axis;
-    LLQuaternion grid_rotation;
-
-    LLSelectMgr::getInstance()->getGrid(grid_origin, grid_rotation, grid_scale);
-    at_axis = LLViewerCamera::getInstance()->getAtAxis() * ~grid_rotation;
+    const LLQuaternion handle_rotation = getHandleRotation();
+    const LLVector3    at_axis         = LLViewerCamera::getInstance()->getAtAxis() * ~handle_rotation;
 
     if (at_axis.mV[VX] > 0.f)
     {
@@ -777,6 +745,14 @@ void FSManipTranslateJoint::renderTranslationHandles()
         mPlaneManipPositions.mV[VZ] = -1.f;
     }
 
+    // In the camera frame the view is almost along X, so the signs above would flicker. Keep the plane handle in one place.
+    if (mReferenceFrame == POSER_FRAME_CAMERA)
+    {
+        mPlaneManipPositions.mV[VX] = 1.f;
+        mPlaneManipPositions.mV[VY] = 1.f;
+        mPlaneManipPositions.mV[VZ] = 1.f;
+    }
+
     LLVector3 selection_center = mJoint->getWorldPosition();
 
     // Drag handles
@@ -802,7 +778,9 @@ void FSManipTranslateJoint::renderTranslationHandles()
     //Assume that UI scale factor is equivalent for X and Y axis
     F32 ui_scale_factor = LLUI::getScaleFactor().mV[VX];
     mArrowLengthMeters *= ui_scale_factor;
-    mArrowLengthMeters *= getUserEditHandleScaling();
+    // The poser's move arrows are drawn this much larger than the standard translation handles.
+    constexpr F32 ARROW_SIZE_BOOST = 1.2f;
+    mArrowLengthMeters *= FSManipRotateJoint::getGimbalScale(mJoint) * ARROW_SIZE_BOOST;
 
     mPlaneManipOffsetMeters = mArrowLengthMeters * 1.8f;
     mConeSize = mArrowLengthMeters / 4.f;
@@ -813,11 +791,11 @@ void FSManipTranslateJoint::renderTranslationHandles()
         gGL.translatef(selection_center.mV[VX], selection_center.mV[VY], selection_center.mV[VZ]);
 
         F32 angle_radians, x, y, z;
-        grid_rotation.getAngleAxis(&angle_radians, &x, &y, &z);
+        handle_rotation.getAngleAxis(&angle_radians, &x, &y, &z);
 
         gGL.rotatef(angle_radians * RAD_TO_DEG, x, y, z);
 
-        LLQuaternion invRotation = grid_rotation;
+        LLQuaternion invRotation = handle_rotation;
         invRotation.conjQuat();
 
         LLVector3 relative_camera_dir;
@@ -1077,15 +1055,12 @@ void FSManipTranslateJoint::renderTranslationHandles()
                 LL_Z_ARROW };
 
             // draw arrows for deeper faces first, closer faces last
-            LLVector3 camera_axis;
-            camera_axis.setVec(gAgentCamera.getCameraPositionAgent() - mJoint->getWorldPosition());
-
             for (U32 i = 0; i < NUM_AXES*2; i++)
             {
                 U32 face = face_list[nearest][i];
 
-                LLVector3 arrow_axis;
-                getManipJointAxis(mJoint, which_arrow[face], arrow_axis);
+                if (isArrowHidden(which_arrow[face]))
+                    continue;
 
                 renderArrow(which_arrow[face],
                             mManipPart,
@@ -1181,7 +1156,7 @@ void FSManipTranslateJoint::renderArrow(S32 which_arrow, S32 selected_arrow, F32
     }
 }
 
-bool FSManipTranslateJoint::isAvatarJointSafeToUse()
+bool FSManipTranslateJoint::isAvatarAndJointSafeToUse()
 {
     if (!mJoint || !mAvatar)
         return false;
@@ -1195,37 +1170,69 @@ bool FSManipTranslateJoint::isAvatarJointSafeToUse()
     return true;
 }
 
-bool FSManipTranslateJoint::isMoveableJoint()
+LLQuaternion FSManipTranslateJoint::getHandleRotation()
 {
-    if (!mJoint)
-        return false;
+    if (hasMouseCapture())
+        return mDragRotation;
 
-    std::string jointName = mJoint->getName();
-    if (jointName == "mPelvis" || jointName == "mRoot")
-        return true; // on the root we want to do a simple translation
+    return FSManipRotateJoint::getFrameRotation(mJoint, mReferenceFrame);
+}
 
-    // if the parent or grandparent joints are null or root, we don't want to do anything
-    LLJoint* parentJoint = mJoint->getParent();
-    if (!parentJoint)
-        return false;
+// Only used for dragging, so works in the orientation held from the start of the drag
+void FSManipTranslateJoint::getManipJointNormal(EManipPart manip, LLVector3& normal)
+{
+    LLVector3 arrow_axis;
+    if (getManipJointAxis(manip, arrow_axis))
+    {
+        LLVector3 cross = arrow_axis % LLViewerCamera::getInstance()->getAtAxis();
+        normal          = cross % arrow_axis;
+        normal.normVec();
+        return;
+    }
 
-    jointName = parentJoint->getName();
-    if (jointName == "mPelvis" || jointName == "mRoot")
-        return false;
+    switch (manip)
+    {
+        case LL_YZ_PLANE:
+            normal = LLVector3::x_axis;
+            break;
+        case LL_XZ_PLANE:
+            normal = LLVector3::y_axis;
+            break;
+        case LL_XY_PLANE:
+            normal = LLVector3::z_axis;
+            break;
+        default:
+            normal.clearVec();
+            return;
+    }
 
-    LLJoint* grandParentJoint = parentJoint->getParent();
-    if (!grandParentJoint)
-        return false;
+    normal.rotVec(mDragRotation);
+}
 
-    jointName = grandParentJoint->getName();
-    if (jointName == "mPelvis" || jointName == "mRoot")
-        return false;
+// Only used for dragging, so works in the orientation held from the start of the drag
+bool FSManipTranslateJoint::getManipJointAxis(EManipPart manip, LLVector3& axis)
+{
+    switch (manip)
+    {
+        case LL_X_ARROW:
+            axis = LLVector3::x_axis;
+            break;
+        case LL_Y_ARROW:
+            axis = LLVector3::y_axis;
+            break;
+        case LL_Z_ARROW:
+            axis = LLVector3::z_axis;
+            break;
+        default:
+            return false;
+    }
 
+    axis.rotVec(mDragRotation);
     return true;
 }
 
 // virtual
 bool FSManipTranslateJoint::canAffectSelection()
 {
-    return isAvatarJointSafeToUse();
+    return isAvatarAndJointSafeToUse();
 }

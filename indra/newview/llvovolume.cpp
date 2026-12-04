@@ -4986,7 +4986,10 @@ bool LLVOVolume::lineSegmentIntersect(const LLVector4a& start, const LLVector4a&
         }
     }
 
-    if (getClickAction() == CLICK_ACTION_IGNORE && !LLFloater::isVisible(gFloaterTools))
+    // <FS:Zi> Optionally treat @touchthis exceptions as ignore touch
+    // if (getClickAction() == CLICK_ACTION_IGNORE && !LLFloater::isVisible(gFloaterTools))
+    if ((getClickAction() == CLICK_ACTION_IGNORE || RlvActions::isTouchThisIgnored(this)) && !LLFloater::isVisible(gFloaterTools))
+    // </FS:Zi>
     {
         return false;
     }
@@ -5408,19 +5411,7 @@ void LLRiggedVolume::update(
             if (rebuild_face_octrees)
             {
                 dst_face.destroyOctree();
-                // <FS:ND> Create a debug log for octree insertions if requested.
-                static LLCachedControl<bool> debugOctree(gSavedSettings,"FSCreateOctreeLog");
-                bool _debugOT( debugOctree );
-                if( _debugOT )
-                    nd::octree::debug::gOctreeDebug += 1;
-                // </FS:ND>
-
                 dst_face.createOctree();
-
-                // <FS:ND> Reset octree log
-                if( _debugOT )
-                    nd::octree::debug::gOctreeDebug -= 1;
-                // </FS:ND>
             }
         }
     }

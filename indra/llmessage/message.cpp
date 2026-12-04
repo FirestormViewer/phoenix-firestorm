@@ -82,8 +82,6 @@
 #include "llproxy.h"
 #include "llrand.h"
 
-#include "nd/ndexceptions.h" // <FS:ND/> For ndxran
-
 // Constants
 //const char* MESSAGE_LOG_FILENAME = "message.log";
 static const F32Seconds CIRCUIT_DUMP_TIMEOUT(30.f);
@@ -697,12 +695,15 @@ bool LLMessageSystem::checkMessages(LockMessageChecker&, S64 frame_count )
                 logValidMsg(cdp, host, recv_reliable, recv_resent, num_acks>0, recv_packet_id_checked );
 
                 // <FS:ND> Handle invalid packets by throwing an exception and a graceful continue
-
                 // valid_packet = mTemplateMessageReader->readMessage(buffer, host);
-
-                try { valid_packet = mTemplateMessageReader->readMessage(buffer, host); }
-                catch( nd::exceptions::xran &ex ) { LL_WARNS() << ex.what() << LL_ENDL; }
-
+                try
+                {
+                    valid_packet = mTemplateMessageReader->readMessage(buffer, host);
+                }
+                catch (const std::exception& ex)
+                {
+                    LL_WARNS() << ex.what() << LL_ENDL;
+                }
                 // </FS:ND>
             }
 

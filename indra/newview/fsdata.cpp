@@ -59,7 +59,7 @@
 #include "rlvhelper.h"
 // [/RLVa:KB]
 
-const std::string LEGACY_CLIENT_LIST_URL = "http://phoenixviewer.com/app/client_tags/client_list_v2.xml";
+const std::string LEGACY_CLIENT_LIST_URL = "https://phoenixviewer.com/app/client_tags/client_list_v2.xml";
 const LLUUID MAGIC_ID("3c115e51-04f4-523c-9fa6-98aff1034730");
 
 FSData::FSData() :
@@ -70,7 +70,7 @@ FSData::FSData() :
     mHeaders.insert("User-Agent", LLViewerMedia::getInstance()->getCurrentUserAgent());
     mHeaders.insert("viewer-version", LLVersionInfo::getInstance()->getChannelAndVersionFS());
 
-    mBaseURL = gSavedSettings.getBOOL("FSdataQAtest") ? "http://phoenixviewer.com/app/fsdatatest" : "http://phoenixviewer.com/app/fsdata";
+    mBaseURL = gSavedSettings.getBOOL("FSdataQAtest") ? "https://phoenixviewer.com/app/fsdatatest" : "https://phoenixviewer.com/app/fsdata";
     mFSDataURL = mBaseURL + "/" + "data.xml";
 }
 
@@ -795,32 +795,32 @@ void FSData::saveLLSD(const LLSD& data, const std::string& filename, const LLDat
     std::filesystem::last_write_time(fsyspath(filename), new_time);
 }
 
-S32 FSData::getAgentFlags(const LLUUID& avatar_id) const
+std::optional<S32> FSData::getAgentFlags(const LLUUID& avatar_id) const
 {
     std::map<LLUUID, S32>::const_iterator iter = mTeamAgents.find(avatar_id);
     if (iter == mTeamAgents.end())
     {
-        return -1;
+        return std::nullopt;
     }
     return iter->second;
 }
 
 bool FSData::isSupport(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & SUPPORT));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & SUPPORT));
 }
 
 bool FSData::isDeveloper(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & DEVELOPER));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & DEVELOPER));
 }
 
 bool FSData::isQA(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & QA));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & QA));
 }
 
 LLSD FSData::allowedLogin() const

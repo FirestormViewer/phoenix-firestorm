@@ -110,6 +110,7 @@ set(viewer_SOURCE_FILES
     fsavatarrenderpersistence.cpp
     fsavatarsearchmenu.cpp
     fsblocklistmenu.cpp
+    fscameralinks.cpp
     fschathistory.cpp
     fschatoptionsmenu.cpp
     fscommon.cpp
@@ -126,6 +127,7 @@ set(viewer_SOURCE_FILES
     fsfloateravatarrendersettings.cpp
     fsfloaterbigpreview.cpp
     fsfloaterblocklist.cpp
+    fsfloatercamerabookmarks.cpp
     fsfloatercontacts.cpp
     fsfloatercontactsetconfiguration.cpp
     fsfloaterexport.cpp
@@ -188,6 +190,7 @@ set(viewer_SOURCE_FILES
     fsscriptlibrary.cpp
     fsscrolllistctrl.cpp
     fsslurlcommand.cpp
+    fstoolhudmove.cpp
     fsvirtualtrackpad.cpp
     fsworldmapmessage.cpp
     lggbeamcolormapfloater.cpp
@@ -984,6 +987,7 @@ set(viewer_HEADER_FILES
     fsavatarrenderpersistence.h
     fsavatarsearchmenu.h
     fsblocklistmenu.h
+    fscameralinks.h
     fschathistory.h
     fschatoptionsmenu.h
     fschatparticipants.h
@@ -1001,6 +1005,7 @@ set(viewer_HEADER_FILES
     fsfloateravatarrendersettings.h
     fsfloaterbigpreview.h
     fsfloaterblocklist.h
+    fsfloatercamerabookmarks.h
     fsfloatercontacts.h
     fsfloatercontactsetconfiguration.h
     fsfloaterexport.h
@@ -1067,6 +1072,7 @@ set(viewer_HEADER_FILES
     fsscrolllistctrl.h
     fsslurl.h
     fsslurlcommand.h
+    fstoolhudmove.h
     fsvirtualtrackpad.h
     fsworldmapmessage.h
     lggbeamcolormapfloater.h
@@ -3188,6 +3194,21 @@ if (LL_TESTS)
   )
 
   LL_ADD_PROJECT_UNIT_TESTS(${VIEWER_BINARY_NAME} "${viewer_TEST_SOURCE_FILES}")
+
+  # The conversation formatter caches the clock setting, so exercise each mode
+  # in its own process. Serialize them because the runner uses one log filename.
+  set(conversation_test PROJECT_${VIEWER_BINARY_NAME}_TEST_llconversationlog)
+  set_tests_properties(${conversation_test} PROPERTIES
+    ENVIRONMENT "LL_CONVERSATIONLOG_TEST_CLOCK=24"
+    RESOURCE_LOCK conversation_log_test)
+  SET_TEST_PATH(conversation_test_libpath)
+  LL_TEST_COMMAND(conversation_test_command "${conversation_test_libpath}"
+    $<TARGET_FILE:${conversation_test}> --sourcedir=${CMAKE_CURRENT_SOURCE_DIR})
+  add_test(NAME ${conversation_test}_12h COMMAND ${conversation_test_command})
+  set_tests_properties(${conversation_test}_12h PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    ENVIRONMENT "LL_CONVERSATIONLOG_TEST_CLOCK=12"
+    RESOURCE_LOCK conversation_log_test)
 
   #set(TEST_DEBUG on)
   LL_ADD_INTEGRATION_TEST(cppfeatures

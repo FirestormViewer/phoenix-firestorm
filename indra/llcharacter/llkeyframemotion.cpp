@@ -43,8 +43,6 @@
 #include "message.h"
 #include "llfilesystem.h"
 
-#include "nd/ndexceptions.h" // <FS:ND/> For nd::exceptions::xran
-
 //-----------------------------------------------------------------------------
 // Static Definitions
 //-----------------------------------------------------------------------------
@@ -2476,7 +2474,7 @@ void LLKeyframeMotion::onLoadComplete(const LLUUID& asset_uuid,
 
             // <FS:ND> Handle invalid files that cannot be properly loaded
             }
-            catch( nd::exceptions::xran &ex )
+            catch (const std::exception& ex)
             {
                 // Maybe delete the file from the VFS here? It's corrupt, deleting it should be harmless?
 

@@ -265,28 +265,9 @@ if (DARWIN)
   )
 endif (DARWIN)
 
-# <FS:ND> Add all nd* files. memory pool, intrinsics, ...
-SET( llcommon_ND_SOURCE_FILES
-	 nd/ndexceptions.cpp
-	 nd/ndlogthrottle.cpp
-	 nd/ndetw.cpp
-	 )
-SET(  llcommon_ND_HEADER_FILES 
-	  nd/ndexceptions.h
-	  nd/ndlogthrottle.h
-	  nd/ndetw.h
-	  )
-
-SOURCE_GROUP( nd FILES ${llcommon_ND_SOURCE_FILES} ${llcommon_ND_HEADER_FILES} )
-
-list(APPEND llcommon_SOURCE_FILES  ${llcommon_ND_SOURCE_FILES} )
-list(APPEND llcommon_HEADER_FILES ${llcommon_ND_HEADER_FILES} )
-
-# </FS:ND>
-
 # <FS:ND> Add files from teapot (AW OpenSim currency support )
-list(APPEND llcommon_SOURCE_FILES  "tea.cpp" )
-list(APPEND llcommon_HEADER_FILES "tea.h" )
+list(APPEND llcommon_SOURCE_FILES "tea.cpp")
+list(APPEND llcommon_HEADER_FILES "tea.h")
 # </FS:ND>
 
 if (USE_TRACY)

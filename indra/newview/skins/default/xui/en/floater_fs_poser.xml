@@ -689,6 +689,12 @@
 								 label="Body Part"
 								 name="joint"
 								 relative_width="0.9"/>
+								<scroll_list.columns
+								 label="jointName"
+								 name="internal_name"
+								 relative_width="0.0"/>
+								<scroll_list.commit_callback
+								 function="Poser.ScrollListJointClick"/>
 							</scroll_list>
 						</panel>
 					</panel>
@@ -721,6 +727,12 @@
 							 label="Body Part"
 							 name="joint"
 							 relative_width="0.9"/>
+							<scroll_list.columns
+							 label="jointName"
+							 name="internal_name"
+							 relative_width="0.0"/>
+							<scroll_list.commit_callback
+							 function="Poser.ScrollListJointClick"/>
 						</scroll_list>
 					</panel>
 					<panel
@@ -752,6 +764,12 @@
 							 label="Body Part"
 							 name="joint"
 							 relative_width="0.9"/>
+							<scroll_list.columns
+							 label="jointName"
+							 name="internal_name"
+							 relative_width="0.0"/>
+							<scroll_list.commit_callback
+							 function="Poser.ScrollListJointClick"/>
 						</scroll_list>
 					</panel>
 					<tab_container
@@ -797,6 +815,12 @@
 								 label="Body Part"
 								 name="joint"
 								 relative_width="0.9"/>
+								<scroll_list.columns
+								 label="jointName"
+								 name="internal_name"
+								 relative_width="0.0"/>
+								<scroll_list.commit_callback
+								 function="Poser.ScrollListJointClick"/>
 							</scroll_list>
 						</panel>
 						<panel
@@ -894,6 +918,12 @@
 							 label="Body Part"
 							 name="joint"
 							 relative_width="0.9"/>
+							<scroll_list.columns
+							 label="jointName"
+							 name="internal_name"
+							 relative_width="0.0"/>
+							<scroll_list.commit_callback
+							 function="Poser.ScrollListJointClick"/>
 						</scroll_list>
 					</panel>
 					<panel
@@ -925,6 +955,12 @@
 							 label="Physics"
 							 name="joint"
 							 relative_width="0.9"/>
+							<scroll_list.columns
+							 label="jointName"
+							 name="internal_name"
+							 relative_width="0.0"/>
+							<scroll_list.commit_callback
+							 function="Poser.ScrollListJointClick"/>
 						</scroll_list>
 					</panel>
 					<panel
@@ -1030,123 +1066,363 @@
 							 function="Poser.SetToTPose"/>
 						</button>
 					</panel>
-					<panel
+					<tab_container
 					 follows="all"
-					 background_visible="false"
-					 height="299"
+					 halign="center"
+					 height="285"
 					 layout="topleft"
 					 left="0"
 					 title="Settings"
-					 name="settings_panel"
+					 name="settings_tabs"
+					 tab_height="20"
+					 tab_width="50"
+					 tab_group="1"
+					 tab_position="top"
 					 top="0"
-					 width="481">
-						<text
-						 follows="left|top"
-						 name="trackpad_sensitivity_label"
-						 height="10"
+					 width="235">
+						<panel
+						 follows="all"
+						 background_visible="false"
+						 height="299"
 						 layout="topleft"
-						 left_delta="3"
-						 top_pad="2"
-						 width="200">
-							Trackpad Sensitivity:
-						</text>
-						<slider
-						 decimal_digits="2"
-						 control_name="FSPoserTrackpadSensitivity"
-						 can_edit_text="true"
-						 follows="left|top"
-						 height="14"
-						 increment="0.01"
-						 initial_value="0"
+						 left="0"
+						 title="General"
+						 name="settings_panel"
+						 top="0"
+						 width="481">
+							<text
+							 follows="left|top"
+							 name="trackpad_sensitivity_label"
+							 height="10"
+							 layout="topleft"
+							 left_delta="3"
+							 top_pad="2"
+							 width="200">
+								Trackpad Sensitivity:
+							</text>
+							<slider
+							 decimal_digits="2"
+							 control_name="FSPoserTrackpadSensitivity"
+							 can_edit_text="true"
+							 follows="left|top"
+							 height="14"
+							 increment="0.01"
+							 initial_value="0"
+							 layout="topleft"
+							 left_delta="0"
+							 max_val="2"
+							 min_val="0.01"
+							 show_text="false"
+							 name="trackpad_sensitivity_slider"
+							 tool_tip="Adjusts the sensitivity of the trackball"
+							 top_pad="3"
+							 width="125" >
+								<slider.commit_callback
+								 function="Poser.AdjustTrackPadSensitivity"/>
+							</slider>
+							<spinner
+							 height="16"
+							 decimal_digits="2"
+							 follows="left|top"
+							 control_name="FSPoserTrackpadSensitivity"
+							 increment="0.01"
+							 top_pad="-19"
+							 left_pad="0"
+							 name="trackpad_sensitivity_spinner"
+							 min_val="0.01"
+							 max_val="2"
+							 width="47">
+								<spinner.commit_callback
+								 function="Poser.CommitSpinner"
+	                             parameter="3"/>
+							</spinner>
+							<check_box
+							 control_name="FSPoserStopPosingWhenClosed"
+							 name="stop_posing_on_close_checkbox"
+							 height="16"
+							 label="Stop posing when closed"
+							 follows="left|top"
+							 left="5"
+							 tool_tip="Not stopping your pose can be helpful if you do a lot of work, and don't want to accidentally lose it."
+							 top_pad="10"
+							 width="134" />
+							<check_box
+							 control_name="FSPoserSaveExternalFileAlso"
+							 name="also_save_bvh_checkbox"
+							 height="16"
+							 label="Write BVH when saving"
+							 follows="left|top"
+							 left="5"
+							 tool_tip="When you save your pose, also write a BVH file. BVH can be uploaded via the 'Build > Upload > Animation' to pose yourself or others in-world. This needs joints to reset their 'base' to zero, because BVH requires original work."
+							 top_pad="5"
+							 width="134" />
+							<check_box
+							 control_name="FSPoserOnSaveConfirmOverwrite"
+							 name="confirm_overwrite_on_save_checkbox"
+							 height="16"
+							 label="Confirm Overwrite"
+							 follows="left|top"
+							 left="5"
+							 tool_tip="When you save a pose, if the file already exists, you need to click the save button again to confirm you are sure you want to overwrite."
+							 top_pad="5"
+							 width="134" />
+							<check_box
+							 control_name="FSManipRotateJointUseNaturalDirection"
+							 name="natural_direction_checkbox"
+							 height="16"
+							 label="Use natural alignment"
+							 follows="left|top"
+							 left="5"
+							 tool_tip="The skeleton has unnatural joint rotations by default. This complicates posing. When checked, the joints will rotate in a more natural way."
+							 top_pad="5"
+							 width="134" />
+							<check_box
+							 control_name="FSManipShowJointMarkers"
+							 name="show_joint_markers_checkbox"
+							 height="16"
+							 label="Show joint markers"
+							 follows="left|top"
+							 left="5"
+							 tool_tip="Show small indicators to aid joint selection when posing."
+							 top_pad="5"
+							 width="134" />
+							<check_box
+							 control_name="RenderDepthOfFieldInEditMode"
+							 name="dof_edit_mode_checkbox"
+							 height="16"
+							 label="Enable DoF in Edit Mode"
+							 follows="left|top"
+							 left="5"
+							 tool_tip="When using the Manipulator, Depth of Field normally disables automatically. This keeps Depth of Field on when editing poses or prims."
+							 top_pad="5"
+							 width="134" />
+						</panel>
+						<panel
+						 follows="all"
+						 background_visible="false"
+						 height="265"
 						 layout="topleft"
-						 left_delta="0"
-						 max_val="2"
-						 min_val="0.01"
-						 show_text="false"
-						 name="trackpad_sensitivity_slider"
-						 tool_tip="Adjusts the sensitivity of the trackball"
-						 top_pad="3"
-						 width="125" >
-							<slider.commit_callback
-							 function="Poser.AdjustTrackPadSensitivity"/>
-						</slider>
-						<spinner
-						 height="16"
-						 decimal_digits="2"
-						 follows="left|top"
-						 control_name="FSPoserTrackpadSensitivity"
-						 increment="0.01"
-						 top_pad="-19"
-						 left_pad="0"
-						 name="trackpad_sensitivity_spinner"
-						 min_val="0.01"
-						 max_val="2"
-						 width="47">
-							<spinner.commit_callback
-							 function="Poser.CommitSpinner"
-                             parameter="3"/>
-						</spinner>
-						<check_box
-						 control_name="FSPoserStopPosingWhenClosed"
-						 name="stop_posing_on_close_checkbox"
-						 height="16"
-						 label="Stop posing when closed"
-						 follows="left|top"
-						 left="5"
-						 tool_tip="Not stopping your pose can be helpful if you do a lot of work, and don't want to accidentally lose it."
-						 top_pad="10"
-						 width="134" />
-						<check_box
-						 control_name="FSPoserSaveExternalFileAlso"
-						 name="also_save_bvh_checkbox"
-						 height="16"
-						 label="Write BVH when saving"
-						 follows="left|top"
-						 left="5"
-						 tool_tip="When you save your pose, also write a BVH file. BVH can be uploaded via the 'Build > Upload > Animation' to pose yourself or others in-world. This needs joints to reset their 'base' to zero, because BVH requires original work."
-						 top_pad="5"
-						 width="134" />
-						<check_box
-						 control_name="FSPoserOnSaveConfirmOverwrite"
-						 name="confirm_overwrite_on_save_checkbox"
-						 height="16"
-						 label="Confirm Overwrite"
-						 follows="left|top"
-						 left="5"
-						 tool_tip="When you save a pose, if the file already exists, you need to click the save button again to confirm you are sure you want to overwrite."
-						 top_pad="5"
-						 width="134" />
-						<check_box
-						 control_name="FSManipRotateJointUseNaturalDirection"
-						 name="natural_direction_checkbox"
-						 height="16"
-						 label="Use natural alignment"
-						 follows="left|top"
-						 left="5"
-						 tool_tip="The skeleton has unnatural joint rotations by default. This complicates posing. When checked, the joints will rotate in a more natural way."
-						 top_pad="5"
-						 width="134" />
-						<check_box
-						 control_name="FSManipShowJointMarkers"
-						 name="show_joint_markers_checkbox"
-						 height="16"
-						 label="Show joint markers"
-						 follows="left|top"
-						 left="5"
-						 tool_tip="Show small indicators to aid joint selection when posing."
-						 top_pad="5"
-						 width="134" />
-						<check_box
-						 control_name="RenderDepthOfFieldInEditMode"
-						 name="dof_edit_mode_checkbox"
-						 height="16"
-						 label="Enable DoF in Edit Mode"
-						 follows="left|top"
-						 left="5"
-						 tool_tip="When using the Manipulator, Depth of Field normally disables automatically. This keeps Depth of Field on when editing poses or prims."
-						 top_pad="5"
-						 width="134" />
-					</panel>
+						 left="0"
+						 title="Controls"
+						 name="marker_settings_panel"
+						 top="0"
+						 width="235">
+							<text
+							 follows="left|top"
+							 height="12"
+							 layout="topleft"
+							 left="5"
+							 name="marker_scale_joint_label"
+							 top="6"
+							 width="45">
+								Joint
+							</text>
+							<text
+							 follows="left|top"
+							 height="12"
+							 layout="topleft"
+							 left="55"
+							 name="marker_scale_label"
+							 top_delta="0"
+							 width="60">
+								Dot size
+							</text>
+							<text
+							 follows="left|top"
+							 height="12"
+							 layout="topleft"
+							 left="120"
+							 name="gimbal_scale_label"
+							 top_delta="0"
+							 width="60">
+								Gimbal
+							</text>
+							<text
+							 follows="left|top"
+							 height="16"
+							 layout="topleft"
+							 left="5"
+							 name="scale_body_label"
+							 top_pad="6"
+							 width="45">
+								Body
+							</text>
+							<spinner
+							 control_name="FSPoserMarkerScaleBody"
+							 decimal_digits="2"
+							 follows="left|top"
+							 height="16"
+							 increment="0.05"
+							 label_width="0"
+							 layout="topleft"
+							 left="55"
+							 max_val="4"
+							 min_val="0.1"
+							 name="marker_scale_body_spinner"
+							 tool_tip="Size of the joint dots for the body, miscellaneous joints and collision volumes."
+							 top_delta="-2"
+							 width="56" />
+							<spinner
+							 control_name="FSPoserGimbalScaleBody"
+							 decimal_digits="2"
+							 follows="left|top"
+							 height="16"
+							 increment="0.05"
+							 label_width="0"
+							 layout="topleft"
+							 left="120"
+							 max_val="4"
+							 min_val="0.1"
+							 name="gimbal_scale_body_spinner"
+							 tool_tip="Size of the rotate and move gimbals for the body and other joints."
+							 top_delta="0"
+							 width="56" />
+							<text
+							 follows="left|top"
+							 height="16"
+							 layout="topleft"
+							 left="5"
+							 name="scale_face_label"
+							 top_pad="6"
+							 width="45">
+								Face
+							</text>
+							<spinner
+							 control_name="FSPoserMarkerScaleFace"
+							 decimal_digits="2"
+							 follows="left|top"
+							 height="16"
+							 increment="0.05"
+							 label_width="0"
+							 layout="topleft"
+							 left="55"
+							 max_val="4"
+							 min_val="0.1"
+							 name="marker_scale_face_spinner"
+							 tool_tip="Size of the joint dots for the face."
+							 top_delta="-2"
+							 width="56" />
+							<spinner
+							 control_name="FSPoserGimbalScaleFace"
+							 decimal_digits="2"
+							 follows="left|top"
+							 height="16"
+							 increment="0.05"
+							 label_width="0"
+							 layout="topleft"
+							 left="120"
+							 max_val="4"
+							 min_val="0.1"
+							 name="gimbal_scale_face_spinner"
+							 tool_tip="Size of the rotate and move gimbals for face joints."
+							 top_delta="0"
+							 width="56" />
+							<text
+							 follows="left|top"
+							 height="16"
+							 layout="topleft"
+							 left="5"
+							 name="scale_hands_label"
+							 top_pad="6"
+							 width="45">
+								Hands
+							</text>
+							<spinner
+							 control_name="FSPoserMarkerScaleHands"
+							 decimal_digits="2"
+							 follows="left|top"
+							 height="16"
+							 increment="0.05"
+							 label_width="0"
+							 layout="topleft"
+							 left="55"
+							 max_val="4"
+							 min_val="0.1"
+							 name="marker_scale_hands_spinner"
+							 tool_tip="Size of the joint dots for the hands."
+							 top_delta="-2"
+							 width="56" />
+							<spinner
+							 control_name="FSPoserGimbalScaleHands"
+							 decimal_digits="2"
+							 follows="left|top"
+							 height="16"
+							 increment="0.05"
+							 label_width="0"
+							 layout="topleft"
+							 left="120"
+							 max_val="4"
+							 min_val="0.1"
+							 name="gimbal_scale_hands_spinner"
+							 tool_tip="Size of the rotate and move gimbals for hand joints."
+							 top_delta="0"
+							 width="56" />
+							<text
+							 follows="left|top"
+							 height="12"
+							 layout="topleft"
+							 left="5"
+							 name="marker_color_label"
+							 top_pad="12"
+							 width="200">
+								Joint dot colors:
+							</text>
+							<color_swatch
+							 can_apply_immediately="true"
+							 control_name="FSPoserMarkerColor"
+							 follows="left|top"
+							 height="24"
+							 label_height="0"
+							 layout="topleft"
+							 left="5"
+							 name="marker_color_swatch"
+							 tool_tip="Color of the joint dots."
+							 top_pad="5"
+							 width="32" />
+							<text
+							 follows="left|top"
+							 height="12"
+							 layout="topleft"
+							 left_pad="5"
+							 name="marker_color_swatch_label"
+							 top_delta="6"
+							 width="160">
+								Dots
+							</text>
+							<color_swatch
+							 can_apply_immediately="true"
+							 control_name="FSPoserMarkerHighlightColor"
+							 follows="left|top"
+							 height="24"
+							 label_height="0"
+							 layout="topleft"
+							 left="5"
+							 name="marker_highlight_color_swatch"
+							 tool_tip="Color of the joint dot under the mouse."
+							 top_pad="8"
+							 width="32" />
+							<text
+							 follows="left|top"
+							 height="12"
+							 layout="topleft"
+							 left_pad="5"
+							 name="marker_highlight_color_swatch_label"
+							 top_delta="6"
+							 width="160">
+								Highlighted dot
+							</text>
+							<check_box
+							 control_name="FSPoserShowMarkerLines"
+							 follows="left|top"
+							 height="16"
+							 label="Show connecting lines"
+							 left="5"
+							 name="show_marker_lines_checkbox"
+							 tool_tip="Draw lines between the joint dots. The lines are only drawn when joint markers are shown."
+							 top_pad="14"
+							 width="134" />
+						</panel>
+					</tab_container>
 				</tab_container>
 				<button
 				 follows="bottom|left"
@@ -1759,7 +2035,7 @@
 					 left_pad="1"
 					 left="2"
 					 top_pad="0"
-					 tool_tip="Make rotational changes relative to World"
+					 tool_tip="Make changes relative to World"
 					 width="20">
 						<button.commit_callback
 						 function="Poser.ToggleRotationFrame"/>
@@ -1780,7 +2056,7 @@
 					 name="poser_avatar_frame_toggle"
 					 left_pad="0"
 					 top_delta="0"
-					 tool_tip="Make rotational changes relative to Avatar"
+					 tool_tip="Make changes relative to Avatar"
 					 width="16">
 						<button.commit_callback
 						 function="Poser.ToggleRotationFrame"/>
@@ -1801,7 +2077,7 @@
 					 name="poser_screen_frame_toggle"
 					 left_pad="0"
 					 top_delta="0"
-					 tool_tip="Make rotational changes relative to Screen"
+					 tool_tip="Make changes relative to Screen"
 					 width="16">
 						<button.commit_callback
 						 function="Poser.ToggleRotationFrame"/>

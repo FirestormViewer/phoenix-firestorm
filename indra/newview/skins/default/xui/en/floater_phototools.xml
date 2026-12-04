@@ -722,7 +722,6 @@
 				</text>
 				<combo_box
 				 control_name="RenderReflectionProbeResolution"
-				 enabled_control="VertexShaderEnable"
 				 height="20"
 				 layout="topleft"
 				 left_pad="0"
@@ -2301,7 +2300,6 @@
 				</text>
 				<combo_box
 				 control_name="RenderTonemapType"
-				 enabled_control="VertexShaderEnable"
 				 height="20"
 				 layout="topleft"
 				 left_pad="0"

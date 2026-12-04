@@ -279,7 +279,13 @@ void FSFloaterIMContainer::addFloater(LLFloater* floaterp,
 
             bool insert_at_top = gSavedSettings.getBOOL("FSAutoOrderIMTabsAtTop");
 
-            if (type == IM_SESSION_INVITE)
+            // distinguish between group chats and conference chats
+            const LLIMModel::LLIMSession* new_session = LLIMModel::getInstance()->findIMSession(floaterp->getKey());
+            if (new_session && new_session->mSessionType == LLIMModel::LLIMSession::ADHOC_SESSION)
+            {
+                type = IM_SESSION_CONFERENCE_START;
+            }
+            else if (type == IM_SESSION_INVITE)
             {
                 // make sure group IMs are always the same value
                 type = IM_SESSION_GROUP_START;
@@ -302,7 +308,12 @@ void FSFloaterIMContainer::addFloater(LLFloater* floaterp,
                 }
 
                 EInstantMessage session_type = session->mType;
-                if (session_type == IM_SESSION_INVITE)
+                // distinguish between group chats and conference chats
+                if (session->mSessionType == LLIMModel::LLIMSession::ADHOC_SESSION)
+                {
+                    session_type = IM_SESSION_CONFERENCE_START;
+                }
+                else if (session_type == IM_SESSION_INVITE)
                 {
                     // make sure group IMs are always the same value
                     session_type = IM_SESSION_GROUP_START;

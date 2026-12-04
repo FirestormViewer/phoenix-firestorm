@@ -64,22 +64,22 @@
  * @return void
  *
  */
-static void renderPulsingSphere(const LLVector3& joint_world_position, const LLColor4& color = LLColor4(0.f, 0.f, 1.f, 0.3f))
+static void renderPulsingSphere(const LLVector3& joint_world_position,
+                                const LLColor4&  color  = LLColor4(0.f, 0.f, 1.f, 0.3f),
+                                float            radius = 0.02f)
 {
-    constexpr float MAX_SPHERE_RADIUS = 0.02f;      // Base radius in agent-space units.
-    constexpr float PULSE_AMPLITUDE = 0.005f;         // Additional radius variation.
-    constexpr float PULSE_FREQUENCY = 1.f;         // Pulses per second.
-    constexpr float PULSE_TIME_DOMAIN = 5.f;         // Keep the time input small.
+    constexpr float PULSE_FREQUENCY   = 1.f; // Pulses per second.
+    constexpr float PULSE_TIME_DOMAIN = 5.f; // Keep the time input small.
 
     // Get the current time (in seconds) from the global timer.
     const U64 timeMicrosec = gFrameTime; 
     // Convert microseconds to seconds
     const F64 timeSec = std::fmod(static_cast<F64>(timeMicrosec) / 1000000.0, PULSE_TIME_DOMAIN);
-    // Compute the pulse factor using a sine wave. This value oscillates between 0 and 1.
-    float pulseFactor = 0.75f + 0.25f * std::sin(PULSE_FREQUENCY * 2.f * F_PI * static_cast<F32>(timeSec));
+    // Compute the pulse factor using a sine wave. This value oscillates between 0.8 and 1.0.
+    float pulseFactor = 0.9f + 0.1f * std::sin(PULSE_FREQUENCY * 2.f * F_PI * static_cast<F32>(timeSec));
 
     // Calculate the current sphere radius.
-    float currentRadius = MAX_SPHERE_RADIUS - PULSE_AMPLITUDE * pulseFactor;
+    float currentRadius = radius * pulseFactor;
 
     LLGLSUIDefault gls_ui;
     gGL.getTexUnit(0)->bind(LLViewerFetchedTexture::sWhiteImagep);
@@ -124,7 +124,9 @@ static void renderPulsingSphere(const LLVector3& joint_world_position, const LLC
     }
 }
 
-static void renderStaticSphere(const LLVector3& joint_world_position, const LLColor4& color = LLColor4(1.f, 1.f, 0.f, .6f), float radius=0.01f)
+static void renderStaticSphere(const LLVector3& joint_world_position,
+                               const LLColor4&  color  = LLColor4(1.f, 1.f, 0.f, .6f),
+                               float            radius = 0.01f)
 {
     LLGLSUIDefault gls_ui;
     gGL.getTexUnit(0)->bind(LLViewerFetchedTexture::sWhiteImagep);
@@ -169,18 +171,129 @@ static void renderStaticSphere(const LLVector3& joint_world_position, const LLCo
     }
 }
 
+/**
+ * @brief Gets the colour of a joint marker, and of the line ends which meet it.
+ *
+ * @param nearness 0 for the rear of the selectable joints, 1 for the front.
+ *
+ * @return The chosen marker colour, made darker and more transparent towards the rear.
+ */
+static LLColor4 getMarkerColor(F32 nearness)
+{
+    constexpr F32 REAR_BRIGHTNESS = 0.45f;
+    constexpr F32 REAR_ALPHA      = 0.4f;
+    constexpr F32 FRONT_ALPHA     = 0.85f;
+
+    static LLCachedControl<LLColor4> marker_color(gSavedSettings, "FSPoserMarkerColor", LLColor4(1.f, 0.6f, 0.1f, 1.f));
+    const LLColor4 color      = marker_color;
+    const F32      brightness = lerp(REAR_BRIGHTNESS, 1.f, nearness);
+
+    return LLColor4(color.mV[VRED] * brightness,
+                    color.mV[VGREEN] * brightness,
+                    color.mV[VBLUE] * brightness,
+                    lerp(REAR_ALPHA, FRONT_ALPHA, nearness));
+}
+
+void FSManipRotateJoint::renderJointLines(const std::vector<JointMarker>& markers)
+{
+    constexpr F32 LINE_WIDTH = 2.f;
+
+    const auto find_marker = [&markers](const auto& predicate) -> const JointMarker*
+    {
+        const auto found = std::find_if(markers.begin(), markers.end(), predicate);
+        return found != markers.end() ? &*found : nullptr;
+    };
+
+    std::vector<std::pair<const JointMarker*, const JointMarker*>> lines;
+
+    // Most face joints share one parent, so outline the features of the face instead.
+    const auto find_by_name = [&find_marker](std::string_view name)
+    { return find_marker([name](const JointMarker& marker) { return marker.joint->getName() == name; }); };
+
+    for (const auto& [start_name, end_name] : sFaceContourLines)
+    {
+        const JointMarker* start = find_by_name(start_name);
+        const JointMarker* end   = find_by_name(end_name);
+        if (start && end)
+            lines.emplace_back(start, end);
+    }
+
+    for (const JointMarker& marker : markers)
+    {
+        if (marker.area == POSER_JOINT_AREA_FACE)
+            continue;
+
+        // Find the nearest ancestor which also has a marker in this area.
+        const JointMarker* ancestor_marker = nullptr;
+        for (LLJoint* ancestor = marker.joint->getParent(); ancestor && !ancestor_marker; ancestor = ancestor->getParent())
+            ancestor_marker = find_marker([ancestor, &marker](const JointMarker& other)
+                                          { return other.joint == ancestor && other.area == marker.area; });
+
+        if (ancestor_marker)
+            lines.emplace_back(ancestor_marker, &marker);
+    }
+
+    if (lines.empty())
+        return;
+
+    LLGLDepthTest gls_depth(GL_FALSE);
+    gUIProgram.bind();
+    gGL.setLineWidth(LINE_WIDTH);
+    gGL.begin(LLRender::LINES);
+
+    for (const auto& [start, end] : lines)
+    {
+        gGL.color4fv(getMarkerColor(start->nearness).mV);
+        gGL.vertex3fv(start->position.mV);
+        gGL.color4fv(getMarkerColor(end->nearness).mV);
+        gGL.vertex3fv(end->position.mV);
+    }
+
+    gGL.end();
+    gGL.flush();
+    gGL.setLineWidth(1.f);
+}
+
+// static
+F32 FSManipRotateJoint::getGimbalScale(const LLJoint* joint)
+{
+    static LLCachedControl<F32> body_scale(gSavedSettings, "FSPoserGimbalScaleBody", 0.75f);
+    static LLCachedControl<F32> face_scale(gSavedSettings, "FSPoserGimbalScaleFace", 0.35f);
+    static LLCachedControl<F32> hands_scale(gSavedSettings, "FSPoserGimbalScaleHands", 0.5f);
+
+    // The same limits as the poser's controls, in case a setting is changed elsewhere.
+    constexpr F32 MIN_SCALE = 0.1f;
+    constexpr F32 MAX_SCALE = 4.f;
+
+    F32 scale = body_scale;
+    if (joint)
+    {
+        const auto is_listed = [&name = joint->getName()](const std::vector<std::string_view>& joints)
+        { return std::find(joints.begin(), joints.end(), name) != joints.end(); };
+
+        if (is_listed(sSelectableFaceJoints))
+            scale = face_scale;
+        else if (is_listed(sSelectableHandJoints))
+            scale = hands_scale;
+    }
+
+    return llclamp(scale, MIN_SCALE, MAX_SCALE);
+}
+
 bool FSManipRotateJoint::isMouseOverJoint(S32 mouseX, S32 mouseY, const LLVector3& jointWorldPos, F32 jointRadius, F32& outDistanceFromCamera, F32& outRayDistanceFromCenter) const
 {
-    if (!mJoint || !mAvatar)
+    if (!mAvatar)
         return false;
 
     if (mAvatar->isDead() || !mAvatar->isFullyLoaded())
         return false;
 
-    auto joint_center = mAvatar->getPosGlobalFromAgent(jointWorldPos);
+    // the position conversions are not const, so cannot be called through mAvatar in this const method
+    LLVOAvatar* avatar       = mAvatar.get();
+    auto        joint_center = avatar->getPosGlobalFromAgent(jointWorldPos);
 
     // centre in *agent* space
-    LLVector3 agent_space_center = mAvatar->getPosAgentFromGlobal(joint_center);
+    LLVector3 agent_space_center = avatar->getPosAgentFromGlobal(joint_center);
     LLVector3 ray_pt, ray_dir;
     LLManipRotate::mouseToRay(mouseX, mouseY, &ray_pt, &ray_dir);
 
@@ -188,7 +301,6 @@ bool FSManipRotateJoint::isMouseOverJoint(S32 mouseX, S32 mouseY, const LLVector
     LLVector3 to_center = agent_space_center - ray_pt;
     // Project that onto the ray direction
     F32 proj_len = ray_dir * to_center;
-
     if (proj_len > 0.f)
     {
         // Closest approach squared = |to_center|^2 – (proj_len)^2
@@ -197,7 +309,7 @@ bool FSManipRotateJoint::isMouseOverJoint(S32 mouseX, S32 mouseY, const LLVector
         {
             // ray *does* hit the sphere; compute the entrance intersection distance
             F32 offset = sqrtf(jointRadius*jointRadius - closest_dist_sq);
-            outDistanceFromCamera = proj_len - offset;  // distance along the ray to the front intersection            
+            outDistanceFromCamera = proj_len - offset;  // distance along the ray to the front intersection
             outRayDistanceFromCenter = offset;
             return true;
         }
@@ -209,7 +321,7 @@ bool FSManipRotateJoint::isMouseOverJoint(S32 mouseX, S32 mouseY, const LLVector
 std::unordered_map<std::string, LLVector3> FSManipRotateJoint::sReferenceUpVectors = {};
 
 //static
-const std::vector<std::string_view> FSManipRotateJoint::sSelectableJoints = 
+const std::vector<std::string_view> FSManipRotateJoint::sSelectableBodyJoints = 
 {
     // head, torso, legs
     { "mHead" },
@@ -233,6 +345,102 @@ const std::vector<std::string_view> FSManipRotateJoint::sSelectableJoints =
     { "mAnkleRight" },
 };
 
+//static
+const std::vector<std::string_view> FSManipRotateJoint::sSelectableFaceJoints = 
+{
+    // Face
+    { "mFaceForeheadLeft" }, { "mFaceForeheadCenter" }, { "mFaceForeheadRight" },
+    { "mFaceEyebrowOuterLeft" }, { "mFaceEyebrowOuterRight" },
+    { "mFaceEyebrowCenterLeft" }, { "mFaceEyebrowCenterRight" },
+    { "mFaceEyebrowInnerLeft" }, { "mFaceEyebrowInnerRight" },
+    { "mEyeLeft" }, { "mEyeRight" },
+    { "mFaceEyeLidUpperLeft" }, { "mFaceEyeLidUpperRight" },
+    { "mFaceEyeLidLowerLeft" }, { "mFaceEyeLidLowerRight" },
+    { "mFaceEyecornerInnerLeft" }, { "mFaceEyecornerInnerRight" },
+    { "mFaceEar1Left" }, { "mFaceEar1Right" },
+    { "mFaceEar2Left" }, { "mFaceEar2Right" },
+    { "mFaceNoseBase" },   { "mFaceNoseBridge" }, { "mFaceNoseLeft" }, { "mFaceNoseRight" }, { "mFaceNoseCenter" },
+    { "mFaceCheekUpperLeft" }, { "mFaceCheekLowerLeft" }, { "mFaceCheekUpperRight" }, { "mFaceCheekLowerRight" },
+    { "mFaceLipUpperLeft" }, { "mFaceLipUpperRight" },
+    { "mFaceLipLowerLeft" }, { "mFaceLipLowerRight" },
+    { "mFaceLipUpperCenter" },
+    { "mFaceTeethUpper" }, { "mFaceTeethLower" },
+    { "mFaceTongueBase" }, { "mFaceTongueTip" },
+    { "mFaceLipLowerCenter" },
+    { "mFaceJaw" },
+};
+
+//static
+const std::vector<std::pair<std::string_view, std::string_view>> FSManipRotateJoint::sFaceContourLines =
+{
+    // forehead
+    { "mFaceForeheadLeft", "mFaceForeheadCenter" }, { "mFaceForeheadCenter", "mFaceForeheadRight" },
+    // eyebrows
+    { "mFaceEyebrowOuterLeft", "mFaceEyebrowCenterLeft" }, { "mFaceEyebrowCenterLeft", "mFaceEyebrowInnerLeft" },
+    { "mFaceEyebrowOuterRight", "mFaceEyebrowCenterRight" }, { "mFaceEyebrowCenterRight", "mFaceEyebrowInnerRight" },
+    // eyelids
+    { "mFaceEyecornerInnerLeft", "mFaceEyeLidUpperLeft" }, { "mFaceEyecornerInnerLeft", "mFaceEyeLidLowerLeft" },
+    { "mFaceEyecornerInnerRight", "mFaceEyeLidUpperRight" }, { "mFaceEyecornerInnerRight", "mFaceEyeLidLowerRight" },
+    // nose
+    { "mFaceNoseBridge", "mFaceNoseCenter" }, { "mFaceNoseCenter", "mFaceNoseBase" },
+    { "mFaceNoseLeft", "mFaceNoseCenter" }, { "mFaceNoseCenter", "mFaceNoseRight" },
+    // cheeks
+    { "mFaceNoseLeft", "mFaceCheekUpperLeft" }, { "mFaceCheekUpperLeft", "mFaceCheekLowerLeft" },
+    { "mFaceNoseRight", "mFaceCheekUpperRight" }, { "mFaceCheekUpperRight", "mFaceCheekLowerRight" },
+    // lips
+    { "mFaceLipUpperLeft", "mFaceLipUpperCenter" }, { "mFaceLipUpperCenter", "mFaceLipUpperRight" },
+    { "mFaceLipLowerLeft", "mFaceLipLowerCenter" }, { "mFaceLipLowerCenter", "mFaceLipLowerRight" },
+    { "mFaceLipUpperLeft", "mFaceLipLowerLeft" }, { "mFaceLipUpperRight", "mFaceLipLowerRight" },
+    // jaw
+    { "mFaceEar1Left", "mFaceCheekLowerLeft" }, { "mFaceEar1Right", "mFaceCheekLowerRight" },
+    // ears and tongue
+    { "mFaceEar1Left", "mFaceEar2Left" }, { "mFaceEar1Right", "mFaceEar2Right" },
+    { "mFaceTongueBase", "mFaceTongueTip" },
+};
+
+//static
+const std::vector<std::string_view> FSManipRotateJoint::sSelectableHandJoints = 
+{
+    // Hands
+    { "mHandThumb1Left" }, { "mHandThumb2Left" }, { "mHandThumb3Left" },
+    { "mHandIndex1Left" }, { "mHandIndex2Left" }, { "mHandIndex3Left" },
+    { "mHandMiddle1Left" }, { "mHandMiddle2Left" }, { "mHandMiddle3Left" },
+    { "mHandRing1Left" }, { "mHandRing2Left" }, { "mHandRing3Left" },
+    { "mHandPinky1Left" }, { "mHandPinky2Left" }, { "mHandPinky3Left" },
+    { "mHandThumb1Right" }, { "mHandThumb2Right" }, { "mHandThumb3Right" },
+    { "mHandIndex1Right" }, { "mHandIndex2Right" }, { "mHandIndex3Right" },
+    { "mHandMiddle1Right" }, { "mHandMiddle2Right" }, { "mHandMiddle3Right" },
+    { "mHandRing1Right" }, { "mHandRing2Right" }, { "mHandRing3Right" },
+    { "mHandPinky1Right" }, { "mHandPinky2Right" }, { "mHandPinky3Right" },
+};
+
+//static
+const std::vector<std::string_view> FSManipRotateJoint::sSelectableMiscJoints = 
+{
+    // Tail, groin, hind limbs and wings
+    { "mTail1" },{ "mTail2" }, { "mTail3" }, { "mTail4" }, { "mTail5" }, { "mTail6" }, { "mGroin" },
+    { "mHindLimbsRoot" },
+    { "mHindLimb1Left" }, { "mHindLimb2Left" }, { "mHindLimb3Left" }, { "mHindLimb4Left" },
+    { "mHindLimb1Right" }, { "mHindLimb2Right" }, { "mHindLimb3Right" }, { "mHindLimb4Right" },
+    { "mWingsRoot" },
+    { "mWing1Left" }, { "mWing2Left" }, { "mWing3Left" }, { "mWing4Left" }, { "mWing4FanLeft" },
+    { "mWing1Right" }, { "mWing2Right" }, { "mWing3Right" }, { "mWing4Right" }, { "mWing4FanRight" },
+};
+
+//static
+const std::vector<std::string_view> FSManipRotateJoint::sSelectableCollisionVolumes = 
+{
+    // Collision volumes
+    { "HEAD" },{ "NECK" },
+    { "L_CLAVICLE" }, { "R_CLAVICLE" }, { "CHEST" }, { "LEFT_PEC" }, { "RIGHT_PEC" },
+    { "UPPER_BACK" }, { "LEFT_HANDLE" }, { "RIGHT_HANDLE" }, { "BELLY" }, { "PELVIS" }, { "BUTT" },
+    { "L_UPPER_ARM" }, { "R_UPPER_ARM" }, { "L_LOWER_ARM" }, { "R_LOWER_ARM" }, { "L_HAND" }, { "R_HAND" },
+    { "L_UPPER_LEG" }, { "R_UPPER_LEG" }, { "L_LOWER_LEG" }, { "R_LOWER_LEG" }, { "L_FOOT" }, { "R_FOOT" },
+};
+
+// static
+const F32 FSManipRotateJoint::sHintSphereRadius = 0.0075f;
+
 const std::unordered_map<FSManipRotateJoint::e_manip_part, FSManipRotateJoint::RingRenderParams> FSManipRotateJoint::sRingParams = 
 {
     { LL_ROT_Z,   { LL_ROT_Z,   LLVector4(1.f, 1.f, SELECTED_MANIPULATOR_SCALE, 1.f), 0.f,  LLVector3(),            2 } }, // blue
@@ -243,7 +451,7 @@ const std::unordered_map<FSManipRotateJoint::e_manip_part, FSManipRotateJoint::R
 // Helper function: Builds an alignment quaternion from the computed bone axes.
 // This quaternion rotates from the default coordinate system (assumed to be
 // X = (1,0,0), Y = (0,1,0), Z = (0,0,1)) into the bone’s natural coordinate system.
-LLQuaternion FSManipRotateJoint::computeAlignmentQuat(const BoneAxes& boneAxes) const
+LLQuaternion FSManipRotateJoint::computeAlignmentQuat(const BoneAxes& boneAxes)
 {
     LLQuaternion alignmentQuat(boneAxes.naturalX, boneAxes.naturalY, boneAxes.naturalZ);
     alignmentQuat.normalize();
@@ -262,7 +470,7 @@ LLQuaternion FSManipRotateJoint::computeAlignmentQuat(const BoneAxes& boneAxes) 
  *
  * @return BoneAxes A struct containing the computed natural X, Y, and Z axes for the bone.
  */
-FSManipRotateJoint::BoneAxes FSManipRotateJoint::computeBoneAxes() const
+FSManipRotateJoint::BoneAxes FSManipRotateJoint::computeBoneAxes(const LLJoint* joint)
 {
     BoneAxes axes;
 
@@ -270,7 +478,7 @@ FSManipRotateJoint::BoneAxes FSManipRotateJoint::computeBoneAxes() const
     LLVector3 joint_local_pos(0.f,0.f,0.f);
 
     // Transform the local endpoint (mEnd) into world space.
-    LLVector3 localEnd = mJoint->getEnd();
+    LLVector3 localEnd = joint->getEnd();
 
     axes.naturalZ = localEnd - joint_local_pos;
     axes.naturalZ.normalize();
@@ -278,7 +486,7 @@ FSManipRotateJoint::BoneAxes FSManipRotateJoint::computeBoneAxes() const
     // Choose a reference vector. We'll use world up (0,1,0) as the default,
     // but check for an override.
     LLVector3 reference(0.f, 0.f, 1.f);
-    std::string jointName = mJoint->getName();
+    std::string jointName = joint->getName();
     auto iter = sReferenceUpVectors.find(jointName);
     if (iter != sReferenceUpVectors.end())
     {
@@ -305,6 +513,72 @@ FSManipRotateJoint::BoneAxes FSManipRotateJoint::computeBoneAxes() const
     return axes;
 }
 
+std::vector<FSManipRotateJoint::JointMarker> FSManipRotateJoint::getSortedJointMarkers()
+{
+    // Marker size relative to the base size, at the rear and front of the selectable joints.
+    constexpr F32 REAR_MARKER_SCALE  = 0.65f;
+    constexpr F32 FRONT_MARKER_SCALE = 1.25f;
+    // Stops joints at almost the same depth from being drawn very differently.
+    constexpr F32 MIN_DEPTH_RANGE = 0.05f;
+
+    std::vector<JointMarker> markers;
+    if (!mAvatar || mAvatar->isDead())
+        return markers;
+
+    std::vector<E_PoserJointArea> areas{ mJointAreaSelection };
+    if (mJointAreaSelection == POSER_JOINT_AREA_ALL)
+        areas = { POSER_JOINT_AREA_BODY, POSER_JOINT_AREA_FACE, POSER_JOINT_AREA_HANDS, POSER_JOINT_AREA_MISC,
+                  POSER_JOINT_AREA_COLLISION_VOLUMES };
+
+    const LLVector3 camera_origin = LLViewerCamera::getInstance()->getOrigin();
+    const LLVector3 camera_at     = LLViewerCamera::getInstance()->getAtAxis();
+
+    for (const E_PoserJointArea area : areas)
+    {
+        const size_t first_of_area = markers.size();
+        F32          farthest      = -F32_MAX;
+        F32          nearest       = F32_MAX;
+
+        for (const auto& entry : getSelectableJoints(area))
+        {
+            LLJoint* joint = mAvatar->getJoint(std::string(entry));
+            if (!joint)
+                continue;
+
+            // Update the joint's world matrix to ensure its position is current.
+            joint->updateWorldMatrixParent();
+            joint->updateWorldMatrix();
+
+            // Some groups of lip and eyelid joints share a position, but their bones point to different places.
+            const bool mark_bone_end =
+                entry.find("Lip") != std::string_view::npos || entry.find("EyeLid") != std::string_view::npos;
+            const LLVector3 position = mark_bone_end ? joint->getEnd() * joint->getWorldMatrix() : joint->getWorldPosition();
+            const F32       depth    = (position - camera_origin) * camera_at;
+
+            markers.push_back({ joint, area, position, depth, 0.f, 0.f });
+            farthest = llmax(farthest, depth);
+            nearest  = llmin(nearest, depth);
+        }
+
+        // Depth is relative to the joints of the area, so the contrast does not change with camera distance.
+        const F32 middle      = 0.5f * (farthest + nearest);
+        const F32 depth_range = llmax(farthest - nearest, MIN_DEPTH_RANGE);
+        const F32 base_radius = sHintSphereRadius * getJointHintSizeMultiplier(area);
+
+        for (size_t index = first_of_area; index < markers.size(); ++index)
+        {
+            JointMarker& marker = markers[index];
+            marker.nearness     = llclamp(0.5f + (middle - marker.cameraDepth) / depth_range, 0.f, 1.f);
+            marker.radius       = base_radius * lerp(REAR_MARKER_SCALE, FRONT_MARKER_SCALE, marker.nearness);
+        }
+    }
+
+    std::sort(markers.begin(), markers.end(),
+              [](const JointMarker& a, const JointMarker& b) { return a.cameraDepth > b.cameraDepth; });
+
+    return markers;
+}
+
 /**
  * @brief Highlights the joint sphere that the mouse is hovering over.
  *
@@ -329,41 +603,18 @@ void FSManipRotateJoint::highlightHoverSpheres(S32 mouseX, S32 mouseY)
 
     mHighlightedJoint = nullptr; // reset the highlighted joint
 
-    // Iterate through the avatar's joint map.
-    F32      nearest_hit_distance = 0.f;
-    F32      nearest_ray_distance = 0.f;
-    LLJoint* nearest_joint        = nullptr;
-    LLCachedControl<F32> target_radius(gSavedSettings, "FSManipRotateJointTargetSize", 0.03f);
-
-    for (const auto& entry : getSelectableJoints())
+    // Markers are drawn farthest first, so search in reverse to find the one drawn on top.
+    const std::vector<JointMarker> markers = getSortedJointMarkers();
+    for (auto marker = markers.rbegin(); marker != markers.rend(); ++marker)
     {
-        LLJoint* joint = mAvatar->getJoint(std::string(entry));
-        if (!joint)
-            continue;
-
-        // Update the joint's world matrix to ensure its position is current.
-        joint->updateWorldMatrixParent();
-        joint->updateWorldMatrix();
-
-        // Retrieve the joint's world position (in agent space).
-        LLVector3 jointWorldPos = joint->getWorldPosition();
         F32 distance_from_camera;
         F32 distance_from_joint;
-        if (!isMouseOverJoint(mouseX, mouseY, jointWorldPos, target_radius, distance_from_camera, distance_from_joint))
-            continue;
-
-        // we want to highlight the closest
-        // If there is no joint or this joint is a closer hit than the previous one
-        if (!nearest_joint || nearest_ray_distance > distance_from_camera || 
-            (nearest_ray_distance == distance_from_camera && nearest_hit_distance > distance_from_joint))
+        if (isMouseOverJoint(mouseX, mouseY, marker->position, marker->radius, distance_from_camera, distance_from_joint))
         {
-            nearest_joint = joint;
-            nearest_hit_distance = distance_from_joint;
-            nearest_ray_distance = distance_from_camera;
+            mHighlightedJoint = marker->joint;
+            return;
         }
     }
-
-    mHighlightedJoint = nearest_joint;
 }
 
 FSManipRotateJoint::FSManipRotateJoint(LLToolComposite* composite)
@@ -372,26 +623,31 @@ FSManipRotateJoint::FSManipRotateJoint(LLToolComposite* composite)
 
 // -------------------------------------
 
+FSManipRotateJoint::~FSManipRotateJoint() = default;
+
 void FSManipRotateJoint::setJoint(LLJoint* joint)
 {
-    mJoint = joint;
+    // only a joint of the held avatar is sure to remain valid
+    const bool belongs_to_avatar = mAvatar && joint && mAvatar->getJoint(joint->getName()) == joint;
+    mJoint = belongs_to_avatar ? joint : nullptr;
     if (!mJoint)
         return;
 
     // Save initial rotation as baseline for delta rotation
-    mSavedJointRot        = getSelectedJointWorldRotation();
-    mBoneAxes             = computeBoneAxes();
-    mNaturalAlignmentQuat = computeAlignmentQuat(mBoneAxes);
+    mSavedJointRot = getSelectedJointWorldRotation();
 }
 
 void FSManipRotateJoint::setAvatar(LLVOAvatar* avatar)
 {
-    mAvatar = avatar;
-    if (!avatar)
-        mJoint = nullptr;
+    // forget the joints of any previous avatar before releasing it
+    if (mAvatar.get() != avatar)
+    {
+        mJoint            = nullptr;
+        mHighlightedJoint = nullptr;
+    }
 
-    if (mAvatar && mJoint)
-        setJoint(avatar->getJoint(mJoint->getJointNum()));
+    mAvatar  = avatar;
+    mVisible = mAvatar.notNull();
 }
 
 /**
@@ -425,7 +681,7 @@ void FSManipRotateJoint::handleSelect()
  */
 bool FSManipRotateJoint::updateVisiblity()
 {
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return false;
 
     if (!hasMouseCapture())
@@ -460,7 +716,7 @@ bool FSManipRotateJoint::updateVisiblity()
             F32 apparent_angle = fraction_of_fov * viewer_camera->getView();  // radians
             mRadiusMeters = z_dist * tan(apparent_angle);
             mRadiusMeters *= ui_scale_factor;
-            mRadiusMeters *= getUserEditHandleScaling();
+            mRadiusMeters *= getGimbalScale(mJoint);
 
             mCenterToProfilePlaneMag = mRadiusMeters * mRadiusMeters / mCenterToCamMag;
             mCenterToProfilePlane = -mCenterToProfilePlaneMag * mCenterToCamNorm;
@@ -704,7 +960,10 @@ void FSManipRotateJoint::renderCenterSphere(const F32 radius, const LLColor4& no
  */
 void FSManipRotateJoint::render()
 {
-    if (!isAvatarJointSafeToUse())
+    if (!mVisible)
+        return;
+
+    if (!isAvatarSafeToUse())
         return;
 
     // update visibility and rotation center.
@@ -716,52 +975,51 @@ void FSManipRotateJoint::render()
     LLGLDepthTest gls_depth(GL_TRUE);
     LLGLEnable gl_blend(GL_BLEND);
 
-    // Iterate through the avatar's joint map.
-    // If a joint other than the currently selected is highlighted, render a pulsing sphere.
-    // otherwise a small static sphere
+    // Render a small static sphere for each joint other than the selected one, farthest first so
+    // that nearer markers overlap farther ones. Nearer markers are also larger and brighter.
+    // The highlighted joint is rendered as a pulsing sphere, last so that nothing covers it.
     LLCachedControl<bool> show_joint_markers(gSavedSettings, "FSManipShowJointMarkers", true);
-    LLVector3             jointLocation;
-    for (const auto& entry : getSelectableJoints())
+    const std::vector<JointMarker> markers = getSortedJointMarkers();
+
+    // The lines go first, so that every marker is drawn over them.
+    static LLCachedControl<bool> show_marker_lines(gSavedSettings, "FSPoserShowMarkerLines", true);
+    if (show_joint_markers && show_marker_lines)
+        renderJointLines(markers);
+
+    const JointMarker* highlighted_marker = nullptr;
+    for (const JointMarker& marker : markers)
     {
-        LLJoint* joint = mAvatar->getJoint(std::string(entry));  
-        if (!joint)
+        // The selected joint has no marker, except when previewing the marker settings.
+        if (marker.joint == mJoint && mJointAreaSelection != POSER_JOINT_AREA_ALL)
             continue;
 
-        // Update the joint's world matrix to ensure its position is current.
-        joint->updateWorldMatrixParent();
-        joint->updateWorldMatrix();
-
-        if (joint == mJoint)
-            continue;
-
-        jointLocation = joint->getWorldPosition();
-        if (joint == mHighlightedJoint)
+        if (marker.joint == mHighlightedJoint)
         {
-            renderPulsingSphere(jointLocation);
+            highlighted_marker = &marker;
             continue;
         }
 
         if (show_joint_markers)
-            renderStaticSphere(jointLocation, LLColor4(1.f, 0.5f, 0.f, 0.5f), 0.01f);
+            renderStaticSphere(marker.position, getMarkerColor(marker.nearness), marker.radius);
+    }
+
+    if (highlighted_marker)
+    {
+        static LLCachedControl<LLColor4> highlight_color(gSavedSettings, "FSPoserMarkerHighlightColor", LLColor4(0.f, 0.f, 1.f, 1.f));
+        LLColor4 pulse_color = highlight_color;
+        pulse_color.mV[VALPHA] = 0.3f;
+        renderPulsingSphere(highlighted_marker->position, pulse_color, highlighted_marker->radius);
     }
 
     if (!activeJointVisible)
         return;
 
-    const LLQuaternion joint_world_rotation = getSelectedJointWorldRotation();
-    const LLQuaternion parentWorldRot = (mJoint->getParent()) ? mJoint->getParent()->getWorldRotation() : LLQuaternion::DEFAULT;
-
-    LLQuaternion currentLocalRot = mJoint->getRotation();
-    LLQuaternion rotatedNaturalAlignment = mNaturalAlignmentQuat * currentLocalRot;
-
-    // Compute the final world alignment:
-    LLQuaternion final_world_alignment = rotatedNaturalAlignment * parentWorldRot;
+    if (!isJointSafeToUse())
+        return;
 
     const LLVector3 agent_space_center = mAvatar->getPosAgentFromGlobal(mRotationCenter);
 
-    LLCachedControl<bool> use_natural_direction(gSavedSettings, "FSManipRotateJointUseNaturalDirection", true);
-    LLQuaternion active_rotation = use_natural_direction ? final_world_alignment : joint_world_rotation;
-    active_rotation.normalize();
+    const LLQuaternion active_rotation = getGimbalRotation();
 
     // Render the manipulator rings in a separate function.
     gGL.matrixMode(LLRender::MM_MODELVIEW);
@@ -996,7 +1254,9 @@ void FSManipRotateJoint::renderActiveRing( F32 radius, F32 width, const LLColor4
 // Not sure we use it though...TBC (see mouse down on part instead)
 bool FSManipRotateJoint::handleMouseDown(S32 x, S32 y, MASK mask)
 {
-    if (!isAvatarJointSafeToUse())
+    if (!mVisible)
+        return false;
+    if (!isAvatarAndJointSafeToUse())
         return false;
 
     // Highlight the manipulator as before.
@@ -1053,7 +1313,7 @@ bool FSManipRotateJoint::handleMouseDown(S32 x, S32 y, MASK mask)
 bool FSManipRotateJoint::handleMouseDownOnPart(S32 x, S32 y, MASK mask)
 {
     // For joint manipulation, require both a valid joint and avatar.
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return false;
 
     auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser");
@@ -1173,15 +1433,13 @@ void FSManipRotateJoint::highlightManipulators(S32 x, S32 y)
     mHighlightedPart = LL_NO_PART;
     // Instead of using mObjectSelection->getFirstMoveableObject(),
     // simply require that the joint (and the avatar) is valid.
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
     {
         highlightHoverSpheres(x, y);
         gViewerWindow->setCursor(UI_CURSOR_ARROW);
         return;
     }
 
-    // Decide which rotation to use based on a user toggle.
-    LLCachedControl<bool> use_natural_direction(gSavedSettings, "FSManipRotateJointUseNaturalDirection", true);
     // Compute the rotation center in agent space.
     LLVector3 agent_space_rotation_center = mAvatar->getPosAgentFromGlobal(mRotationCenter);
 
@@ -1189,19 +1447,7 @@ void FSManipRotateJoint::highlightManipulators(S32 x, S32 y)
     mJoint->updateWorldMatrixParent();
     mJoint->updateWorldMatrix();
     
-    const LLQuaternion joint_world_rotation = getSelectedJointWorldRotation();
-
-    const LLQuaternion parentWorldRot = (mJoint->getParent()) ? mJoint->getParent()->getWorldRotation() : LLQuaternion::DEFAULT;
-
-    LLQuaternion currentLocalRot = mJoint->getRotation();
-
-    LLQuaternion rotatedNaturalAlignment = mNaturalAlignmentQuat * currentLocalRot;
-    rotatedNaturalAlignment.normalize();
-    // Compute the final world alignment:
-    LLQuaternion final_world_alignment = rotatedNaturalAlignment * parentWorldRot;
-    final_world_alignment.normalize();
-
-    LLQuaternion joint_rot = use_natural_direction ? final_world_alignment : joint_world_rotation;
+    const LLQuaternion joint_rot = getGimbalRotation();
 
     // Compute the three local axes in world space.
     LLVector3 rot_x_axis = LLVector3::x_axis * joint_rot;
@@ -1297,7 +1543,6 @@ void FSManipRotateJoint::highlightManipulators(S32 x, S32 y)
     {
         F32 roll_distance = intersection_roll.magVec();
         F32 width_meters  = WIDTH_PIXELS * mRadiusMeters / RADIUS_PIXELS;
-        width_meters *= getUserEditHandleScaling();
 
         if (llabs(roll_distance - (mRadiusMeters + (width_meters * 2.f))) < distance_threshold * 2.f)
         {
@@ -1344,7 +1589,7 @@ bool FSManipRotateJoint::handleHover(S32 x, S32 y, MASK mask)
 
 LLQuaternion FSManipRotateJoint::dragUnconstrained(S32 x, S32 y)
 {
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return LLQuaternion();
 
     // Get the camera position and the joint’s pivot (in agent space)
@@ -1373,7 +1618,7 @@ LLQuaternion FSManipRotateJoint::dragUnconstrained(S32 x, S32 y)
     }
     // If the mouse is still near the center of the manipulator in screen space,
     // simply return the computed sphere rotation.
-    else if (dist_from_sphere_center < RADIUS_PIXELS * getUserEditHandleScaling())
+    else if (dist_from_sphere_center < RADIUS_PIXELS * getGimbalScale(mJoint))
     {
         return sphere_rot;
     }
@@ -1433,7 +1678,7 @@ static LLQuaternion extractTwist(const LLQuaternion& rot, const LLVector3& axis)
 
 LLQuaternion FSManipRotateJoint::dragConstrained(S32 x, S32 y)
 {
-    if (!isAvatarJointSafeToUse())
+    if (!isAvatarAndJointSafeToUse())
         return LLQuaternion();
 
     // Get the constraint axis from our joint manipulator.
@@ -1495,13 +1740,10 @@ void FSManipRotateJoint::drag(S32 x, S32 y)
 
     switch (mReferenceFrame)
     {
+        case POSER_FRAME_WORLD:
         case POSER_FRAME_CAMERA:
         case POSER_FRAME_AVATAR:
             delta_send.conjugate();
-            break;
-
-        case POSER_FRAME_WORLD:
-            delta_send.mQ[VX] *= -1;
             break;
 
         case POSER_FRAME_BONE:
@@ -1511,7 +1753,7 @@ void FSManipRotateJoint::drag(S32 x, S32 y)
 
     auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser");
     if (poser && mJoint)
-        poser->updatePosedBones(mJoint->getName(), delta_send, LLVector3::zero, LLVector3::zero);
+        poser->updatePosedBones(mJoint->getName(), delta_send);
 }
 
 // set mConstrainedAxis based on mManipParat and returns it too. 
@@ -1539,23 +1781,7 @@ LLVector3 FSManipRotateJoint::setConstraintAxis()
         // Transform the local axis into world space using the joint's world rotation.
         if (mJoint)
         {
-            LLCachedControl<bool> use_natural_direction(gSavedSettings, "FSManipRotateJointUseNaturalDirection", true);
-            LLQuaternion active_rotation;
-            if (use_natural_direction)
-            {
-                // Get the joint's current local rotation.
-                LLQuaternion currentLocalRot = mJoint->getRotation();
-                const LLQuaternion parentWorldRot = (mJoint->getParent()) ? mJoint->getParent()->getWorldRotation() : LLQuaternion::DEFAULT;
-                LLQuaternion rotatedNaturalAlignment = mNaturalAlignmentQuat * currentLocalRot;
-                rotatedNaturalAlignment.normalize();
-                LLQuaternion final_world_alignment = rotatedNaturalAlignment * parentWorldRot;
-                final_world_alignment.normalize();
-                active_rotation = final_world_alignment;
-            }
-            else
-            {
-                active_rotation = getSelectedJointWorldRotation();
-            }
+            const LLQuaternion active_rotation = getGimbalRotation();
             axis = axis * active_rotation;
             axis.normalize();
         }
@@ -1564,6 +1790,30 @@ LLVector3 FSManipRotateJoint::setConstraintAxis()
     mConstraintAxis = axis;
 
     return axis;
+}
+
+LLQuaternion FSManipRotateJoint::getFrameRotation(LLJoint* joint, E_PoserReferenceFrame frame)
+{
+    static LLCachedControl<bool> use_natural_direction(gSavedSettings, "FSManipRotateJointUseNaturalDirection", true);
+
+    LLQuaternion rotation;
+    if (!joint)
+        return rotation;
+
+    // Natural alignment follows the bone, so it only applies in the bone frame. The other frames have their own axes.
+    if (use_natural_direction && frame == POSER_FRAME_BONE)
+    {
+        LLJoint*           parent                = joint->getParent();
+        const LLQuaternion parent_world_rotation = parent ? parent->getWorldRotation() : LLQuaternion::DEFAULT;
+        rotation = computeAlignmentQuat(computeBoneAxes(joint)) * joint->getRotation() * parent_world_rotation;
+    }
+    else if (auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser"))
+    {
+        rotation = poser->getManipGimbalRotation(joint->getName());
+    }
+
+    rotation.normalize();
+    return rotation;
 }
 
 LLQuaternion FSManipRotateJoint::getSelectedJointWorldRotation()
@@ -1579,9 +1829,14 @@ LLQuaternion FSManipRotateJoint::getSelectedJointWorldRotation()
     return poser->getManipGimbalRotation(mJoint->getName());
 }
 
-bool FSManipRotateJoint::isAvatarJointSafeToUse()
+bool FSManipRotateJoint::isAvatarAndJointSafeToUse()
 {
-    if (!mJoint || !mAvatar)
+    return isJointSafeToUse() && isAvatarSafeToUse();
+}
+
+bool FSManipRotateJoint::isAvatarSafeToUse()
+{
+    if (!mAvatar)
         return false;
 
     if (mAvatar->isDead() || !mAvatar->isFullyLoaded())
@@ -1591,4 +1846,56 @@ bool FSManipRotateJoint::isAvatarJointSafeToUse()
     }
 
     return true;
+}
+
+bool FSManipRotateJoint::isJointSafeToUse()
+{
+    if (!mJoint)
+        return false;
+
+    return true;
+}
+
+const std::vector<std::string_view> FSManipRotateJoint::getSelectableJoints(E_PoserJointArea area)
+{
+    switch (area)
+    {
+        case POSER_JOINT_AREA_BODY:
+            return sSelectableBodyJoints;
+        case POSER_JOINT_AREA_FACE:
+            return sSelectableFaceJoints;
+        case POSER_JOINT_AREA_HANDS:
+            return sSelectableHandJoints;
+        case POSER_JOINT_AREA_MISC:
+            return sSelectableMiscJoints;
+        case POSER_JOINT_AREA_COLLISION_VOLUMES:
+            return sSelectableCollisionVolumes;
+        default:
+            return std::vector<std::string_view>{};
+    }
+}
+
+const F32 FSManipRotateJoint::getJointHintSizeMultiplier(E_PoserJointArea area)
+{
+    static LLCachedControl<F32> body_scale(gSavedSettings, "FSPoserMarkerScaleBody", 1.f);
+    static LLCachedControl<F32> face_scale(gSavedSettings, "FSPoserMarkerScaleFace", 0.5f);
+    static LLCachedControl<F32> hands_scale(gSavedSettings, "FSPoserMarkerScaleHands", 0.5f);
+
+    // The same limits as the poser's controls, in case a setting is changed elsewhere.
+    constexpr F32 MIN_SCALE = 0.1f;
+    constexpr F32 MAX_SCALE = 4.f;
+
+    switch (area)
+    {
+        case POSER_JOINT_AREA_FACE:
+            return llclamp((F32)face_scale, MIN_SCALE, MAX_SCALE);
+        case POSER_JOINT_AREA_HANDS:
+            return llclamp((F32)hands_scale, MIN_SCALE, MAX_SCALE);
+
+        case POSER_JOINT_AREA_MISC:
+        case POSER_JOINT_AREA_COLLISION_VOLUMES:
+        case POSER_JOINT_AREA_BODY:
+        default:
+            return llclamp((F32)body_scale, MIN_SCALE, MAX_SCALE);
+    }
 }

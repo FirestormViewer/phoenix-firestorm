@@ -93,9 +93,6 @@ set(llmath_HEADER_FILES
     xform.h
     )
 
-set( llmath_SOURCE_FILES ${llmath_SOURCE_FILES} nd/ndoctreelog.cpp )
-set( llmath_HEADER_FILES ${llmath_HEADER_FILES} nd/ndoctreelog.h )
-
 list(APPEND llmath_SOURCE_FILES ${llmath_HEADER_FILES})
 
 add_library(llmath ${llmath_SOURCE_FILES})
