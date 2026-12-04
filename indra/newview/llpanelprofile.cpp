@@ -1646,7 +1646,7 @@ void LLPanelProfileSecondLife::fillAccountStatus(const LLAvatarData* avatar_data
     }
 
     // <FS:Ansariel> Add Firestorm team badge
-    if (FSData::getInstance()->getAgentFlags(avatar_data->avatar_id) != -1)
+    if (FSData::getInstance()->getAgentFlags(avatar_data->avatar_id).has_value())
     {
         setBadge("Profile_Badge_Team", "BadgeTeam", BadgeLocation::top);
     }

@@ -66,7 +66,7 @@ public:
     bool isSupportGroup(const LLUUID& id) const;
     bool isTestingGroup(const LLUUID& id) const;
 
-    // returns -1 if agent is not found.
+    // returns std::nullopt if agent is not found.
     std::optional<S32> getAgentFlags(const LLUUID& avatar_id) const;
 
     LLSD allowedLogin() const;
