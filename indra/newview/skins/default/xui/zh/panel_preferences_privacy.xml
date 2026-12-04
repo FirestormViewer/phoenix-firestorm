@@ -72,6 +72,13 @@
 			<text name="autoresponse_item_label" width="295">自動回覆訊息附帶的物件：</text>
 			<fs_copytrans_inventory_drop_target name="autoresponse_item" tool_tip="將庫存中的物件拖放到此處。" />
 			<button label="清除" name="clear_autoresponse_item" />
+			<text name="autoresponse_variables_label">
+				所有自動回覆皆可使用的變數：
+ • #n 收件者名稱
+ • #tl、#tu、#ts 分別為本地時間、UTC 或 SLT 時間
+ • #p 您目前的位置
+ • #i 離開時間（分鐘）
+			</text>
 		</panel>
 	</tab_container>
 </panel>

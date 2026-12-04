@@ -78,7 +78,7 @@
 				<combo_box.item label="瞬間傳送至此處" name="2" />
 			</combo_box>
 			<check_box label="允許在指令碼化物件上雙擊" name="FSAllowDoubleClickOnScriptedObjects" />
-			<button label="遊戲手把設定" name="joystick_setup_button" />
+			<button label="3Dconnexion 裝置" name="joystick_setup_button" />
 		</panel>
 		<panel label="瞬間傳送" name="tab-teleports">
 			<check_box label="瞬間傳送時播放音效" name="PlayTeleportSound" />

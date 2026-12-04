@@ -230,6 +230,8 @@
 			<text name="FSCmdLineBandWidth_txt">最大頻寬（例如：cmd kbps）</text>
 			<text name="FSCmdLineCopyCam_txt">複製相機位置</text>
 			<text name="FSCmdLinePasteCam_txt">設定攝影機位置（例如：pos focus roll）</text>
+			<text name="FSCmdLineCamBookmark_txt">相機書籤（例如：cmd add | go）</text>
+			<line_editor tool_tip="cmd add [name]、cmd follow [name]、cmd followturn [name]：將目前視角加入書籤。cmd go [name]：前往某個書籤。cmd print [name]：在附近聊天中說出相機連結。cmd tour [name]：播放導覽。cmd stop：結束導覽。cmd list：列出所有書籤。" name="FSCmdLineCamBookmark" />
 			<text name="FSCmdLineAO_txt">啟用/禁用環境光遮蔽（例如：cmd on/off）</text>
 			<text name="FSCmdLineClearChat_txt">清除記錄（例如：cmd）</text>
 			<line_editor tool_tip="清除聊天記錄以減少垃圾影響。" name="FSCmdLineClearChat" />

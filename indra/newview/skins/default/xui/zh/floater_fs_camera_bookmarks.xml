@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<floater name="fs_camera_bookmarks" title="相機書籤">
+	<string name="invalid_link">
+		（無效連結）
+	</string>
+	<string name="following">
+		跟隨 [NAME]
+	</string>
+	<string name="following_unnamed">
+		跟隨物件
+	</string>
+	<string name="show_tours">
+		導覽 >>
+	</string>
+	<string name="hide_tours">
+		&lt;&lt; 導覽
+	</string>
+	<string name="compact_view">
+		精簡
+	</string>
+	<string name="full_view">
+		完整
+	</string>
+	<string name="no_tours">
+		（尚無導覽）
+	</string>
+	<string name="new_tour_name">
+		我的導覽
+	</string>
+	<string name="pasted_tour_name">
+		貼上的導覽
+	</string>
+	<string name="tour_play">
+		播放
+	</string>
+	<string name="tour_stop">
+		停止
+	</string>
+	<string name="tour_status">
+		[TOUR]：第 [NUMBER] 站，共 [COUNT] 站，[NAME]
+	</string>
+	<string name="tour_status_skipped">
+		[TOUR]：第 [NUMBER] 站，共 [COUNT] 站，[NAME]（第 [SKIPPED] 站超出範圍，已略過）
+	</string>
+	<string name="tour_duration">
+		站點： [COUNT] 個。跑完一趟： [TIME]
+	</string>
+	<string name="duration_seconds">
+		[SECONDS] 秒
+	</string>
+	<string name="duration_minutes">
+		[MINUTES]:[SECONDS]
+	</string>
+	<string name="invalid_stop">
+		[NAME]（無效連結）
+	</string>
+	<string name="unit_degrees">
+		度
+	</string>
+	<string name="unit_percent">
+		%
+	</string>
+	<string name="unit_metres">
+		公尺
+	</string>
+	<string name="move_none">
+		-
+	</string>
+	<string name="move_orbit_left">
+		向左環繞 [AMOUNT]°
+	</string>
+	<string name="move_orbit_right">
+		向右環繞 [AMOUNT]°
+	</string>
+	<string name="move_pan_left">
+		向左水平轉 [AMOUNT]°
+	</string>
+	<string name="move_pan_right">
+		向右水平轉 [AMOUNT]°
+	</string>
+	<string name="move_push_in">
+		推近 [AMOUNT]%
+	</string>
+	<string name="move_pull_out">
+		拉遠 [AMOUNT]%
+	</string>
+	<string name="move_rise">
+		上升 [AMOUNT] 公尺
+	</string>
+	<string name="move_sink">
+		下降 [AMOUNT] 公尺
+	</string>
+	<panel name="bookmarks_panel">
+		<filter_editor label="依名稱或區域篩選" name="filter" />
+		<button label="精簡" name="compact_toggle" tool_tip="精簡模式僅保留書籤清單。" />
+		<button label="&lt;&lt; 導覽" name="tours_toggle" tool_tip="顯示或隱藏導覽面板。" />
+		<scroll_list name="bookmarks" tool_tip="連按兩下可前往該視角；若視角位於其他區域，會先提供傳送，而跟隨某物的視角會持續跟隨。按右鍵可看到更多選項。按住 Ctrl 或 Shift 可選取多個，一起複製、刪除或加入導覽。">
+			<scroll_list.columns label="名稱" name="name" />
+			<scroll_list.columns label="區域" name="region" />
+		</scroll_list>
+		<button label="新增跟隨目標的視角" name="add_following" tool_tip="儲存目前視角，並保持相對於相機所對準的目標：您 Alt 點擊的物件或化身；若無，則為選取的物件；若無，則為您的化身。" />
+		<check_box label="隨目標轉向" name="follow_turns" tool_tip="相機會隨移動中的目標一起轉向。未勾選時，相機保持自身方向，僅跟著移動。" />
+		<button label="新增目前視角" name="add" tool_tip="以名稱儲存目前的相機視角，包含其視野範圍與翻滾角度" />
+		<button label="貼上連結" name="paste" tool_tip="將剪貼簿中的相機連結加入。" />
+		<button label="前往" name="go" tool_tip="將相機移到所選視角；若位於其他區域，會先傳送。" />
+		<button label="複製連結" name="copy" tool_tip="複製所選視角的相機連結，可貼到聊天或記事卡。若選取多個，會以「名稱: 連結」的格式逐行複製。" />
+		<button label="重新命名" name="rename" />
+		<button label="設為目前視角" name="update_view" tool_tip="以目前的相機視角取代所選書籤的視角。" />
+		<button label="刪除" name="delete" />
+		<button label="上移" name="move_up" tool_tip="將所選書籤上移" />
+		<button label="下移" name="move_down" tool_tip="將所選書籤下移" />
+	</panel>
+	<panel name="tours_panel">
+		<text name="tour_label">
+			導覽：
+		</text>
+		<combo_box name="tour_combo" tool_tip="要編輯與播放的導覽" />
+		<button label="新增" name="new_tour" tool_tip="開始新的空白導覽" />
+		<button label="重新命名" name="rename_tour" />
+		<button label="刪除" name="delete_tour" />
+		<scroll_list name="stops" tool_tip="導覽的書籤。選取一個或多個，即可在下方變更其時間與相機動作。連按兩下可前往該書籤。">
+			<scroll_list.columns label="#" name="number" />
+			<scroll_list.columns label="站" name="name" />
+			<scroll_list.columns label="飛行 秒" name="fly" tool_tip="從上一站飛到此處所需的秒數" />
+			<scroll_list.columns label="停留 秒" name="hold" tool_tip="停留此處的秒數" />
+			<scroll_list.columns label="相機動作" name="move" tool_tip="相機在此停留時所做的動作" />
+		</scroll_list>
+		<button label="加入書籤" name="add_stops" tool_tip="將左側選取的書籤依序加到本導覽的末端（若尚未有導覽，會建立新的導覽）。" />
+		<button label="新增目前視角" name="add_current_stop" tool_tip="將目前的相機視角加到本導覽的末端，但不儲存為書籤" />
+		<button label="移除" name="remove_stops" tool_tip="從本導覽移除所選站點。" />
+		<button label="上移" name="stop_up" tool_tip="將所選站點上移" />
+		<button label="下移" name="stop_down" tool_tip="將所選站點下移" />
+		<text name="stop_editor_label">
+			已選站點：
+		</text>
+		<spinner label="飛行 秒" name="stop_travel" tool_tip="相機從上一站飛到本站所需的秒數" />
+		<spinner label="停留 秒" name="stop_hold" tool_tip="相機停留在本站的秒數，並依下方設定移動" />
+		<combo_box name="stop_ease" tool_tip="相機飛到此處時加減速的方式。平滑：起步與抵達都較慢；線性：維持固定速度，適合不停留的站點間一鏡到底；緩入：起步較慢；緩出：抵達較慢。">
+			<combo_box.item label="平滑" name="smooth" />
+			<combo_box.item label="線性" name="linear" />
+			<combo_box.item label="緩入" name="ease_in" />
+			<combo_box.item label="緩出" name="ease_out" />
+		</combo_box>
+		<combo_box name="stop_move" tool_tip="相機停留在原地時的移動方式。環繞：繞著注視點旋轉；水平轉：在原地轉動相機；推近與拉遠：朝該點靠近或遠離；上升與下降：垂直上下移動。">
+			<combo_box.item label="靜止" name="none" />
+			<combo_box.item label="向左環繞" name="orbit_left" />
+			<combo_box.item label="向右環繞" name="orbit_right" />
+			<combo_box.item label="向左水平轉" name="pan_left" />
+			<combo_box.item label="向右水平轉" name="pan_right" />
+			<combo_box.item label="推近" name="push_in" />
+			<combo_box.item label="拉遠" name="pull_out" />
+			<combo_box.item label="上升" name="rise" />
+			<combo_box.item label="下降" name="sink" />
+		</combo_box>
+		<spinner name="stop_amount" tool_tip="相機在停留期間移動的距離：環繞與水平轉為角度，推近與拉遠為距離的百分比，上升與下降為公尺。" />
+		<combo_box name="tour_repeat" tool_tip="最後一站之後：留在原地、從第一站重新開始，或沿站點返回並再次循環。">
+			<combo_box.item label="播放一次" name="once" />
+			<combo_box.item label="循環" name="loop" />
+			<combo_box.item label="往返" name="bounce" />
+		</combo_box>
+		<combo_box name="tour_path" tool_tip="直線：從一站到下一站以直線飛行；曲線：以平滑曲線穿過各站，適合流暢的一鏡到底（搭配不停留的線性站點）。">
+			<combo_box.item label="直線路徑" name="straight" />
+			<combo_box.item label="曲線路徑" name="curved" />
+		</combo_box>
+		<spinner label="速度" name="tour_speed" tool_tip="播放速度。" />
+		<check_box label="隱藏介面" name="tour_hide_ui" tool_tip="播放導覽時隱藏介面。按 ESC 可結束導覽並恢復介面。" />
+		<button label="播放" name="play_tour" tool_tip="讓相機依序飛過各站，從所選（或第一站）開始。需要傳送或超出相機限制的站點會被略過。按 Esc 或走動即可結束導覽。" />
+		<button label="前往站點" name="go_stop" tool_tip="將相機移到所選站點" />
+		<button label="複製導覽" name="copy_tour" tool_tip="將本導覽複製為文字，包含名稱、選項及各站的時間與動作，方便分享。貼上導覽可將其還原為導覽。" />
+		<button label="貼上導覽" name="paste_tour" tool_tip="將剪貼簿中的導覽新增為新的導覽。" />
+	</panel>
+</floater>
