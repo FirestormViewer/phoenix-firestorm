@@ -484,14 +484,6 @@ void LLSidepanelInventory::onOpen(const LLSD& key)
         gSavedPerAccountSettings.setU32("LastInventoryInboxActivity", (U32)time_corrected());
     }
 #endif
-
-    if(key.size() == 0)
-    {
-        // set focus on filter editor when side tray inventory shows up
-        LLFilterEditor* filter_editor = mPanelMainInventory->getChild<LLFilterEditor>("inventory search editor");
-        filter_editor->setFocus(true);
-        return;
-    }
 }
 
 void LLSidepanelInventory::performActionOnSelection(const std::string &action)
