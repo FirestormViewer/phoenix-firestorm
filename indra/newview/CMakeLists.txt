@@ -178,6 +178,7 @@ set(viewer_SOURCE_FILES
     fspanelradar.cpp
     fsparticipantlist.cpp
     fspose.cpp
+    fsposehistory.cpp
     fsposeranimator.cpp
     fsposestate.cpp
     fsposingmotion.cpp
@@ -1059,6 +1060,7 @@ set(viewer_HEADER_FILES
     fspanelradar.h
     fsparticipantlist.h
     fspose.h
+    fsposehistory.h
     fsposeranimator.h
 	fsposestate.h
     fsposingmotion.h

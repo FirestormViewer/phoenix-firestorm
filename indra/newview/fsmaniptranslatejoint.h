@@ -63,6 +63,7 @@ public:
     static void restoreGL();
     bool        handleMouseDown(S32 x, S32 y, MASK mask) override;
     bool        handleMouseUp(S32 x, S32 y, MASK mask) override;
+    void        onMouseCaptureLost() override;
     bool        handleHover(S32 x, S32 y, MASK mask) override;
     void        render() override;
     void        handleSelect() override;

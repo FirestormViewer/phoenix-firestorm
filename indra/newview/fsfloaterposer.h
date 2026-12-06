@@ -84,6 +84,7 @@ class FSFloaterPoser : public LLFloater, public LLEditMenuHandler
 public:
     void updatePosedBones(const std::string& jointName, const LLQuaternion& rotation);
     void beginPosedBoneDrag() { mPoserAnimator.beginJointDrag(); }
+    void endPosedBoneDrag() { mPoserAnimator.endJointDrag(); }
     void dragPosedBone(const std::string& jointName, const LLVector3& offset);
     LLQuaternion getManipGimbalRotation(const std::string& jointName);
     void selectJointByName(const std::string& jointName);
@@ -317,6 +318,16 @@ public:
     void refreshScaleSlidersAndSpinners();
     void refreshTrackpadCursor();
     void enableOrDisableRedoAndUndoButton();
+
+    /// <summary>
+    /// Gets the selected joints which are being posed: those undo and redo act on.
+    /// </summary>
+    std::vector<const FSPoserAnimator::FSPoserJoint*> getPosedSelectedJoints(LLVOAvatar* avatar);
+
+    /// <summary>
+    /// Makes the tool-tip for the undo or redo button.
+    /// </summary>
+    std::string describeHistoryEntry(const FSPoseHistoryEntry* entry, const std::string& stringPrefix);
 
 
     /// <summary>

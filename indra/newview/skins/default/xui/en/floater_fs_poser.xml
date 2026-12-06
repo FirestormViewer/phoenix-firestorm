@@ -286,6 +286,21 @@
 	<string name="header_L_UPPER_ARM">Arms</string>
 	<string name="header_L_UPPER_LEG">Legs</string>
 
+	<!-- Undo and redo tool-tips -->
+	<string name="history_undo_tip">Undo: [EDIT]</string>
+	<string name="history_undo_none">Undo the last change</string>
+	<string name="history_redo_tip">Redo: [EDIT]</string>
+	<string name="history_redo_none">Re-do the last change</string>
+	<string name="history_kind_rotate">rotate</string>
+	<string name="history_kind_move">move</string>
+	<string name="history_kind_scale">scale</string>
+	<string name="history_kind_reset">reset</string>
+	<string name="history_kind_flip">flip</string>
+	<string name="history_kind_recapture">recapture</string>
+	<string name="history_kind_flip_pose">flip pose</string>
+	<string name="history_kind_symmetrize">symmetrize</string>
+	<string name="history_kind_load">load pose</string>
+
 	<!-- These are names to appear on the UI for the joints -->
 	<!-- If a name is not here, it does not appear -->
 	<string name="title_mPelvis">Whole Avatar</string>

@@ -661,6 +661,13 @@ void FSManipTranslateJoint::highlightManipulators(S32 x, S32 y)
     }
 }
 
+void FSManipTranslateJoint::onMouseCaptureLost()
+{
+    // capture can be taken away without a mouse-up, such as on a change of focus, which must still end the drag
+    if (auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser"))
+        poser->endPosedBoneDrag();
+}
+
 bool FSManipTranslateJoint::handleMouseUp(S32 x, S32 y, MASK mask)
 {
     // first, perform normal processing in case this was a quick-click
@@ -668,6 +675,9 @@ bool FSManipTranslateJoint::handleMouseUp(S32 x, S32 y, MASK mask)
 
     if (hasMouseCapture())
     {
+        if (auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser"))
+            poser->endPosedBoneDrag();
+
         // make sure arrow colors go back to normal
         mManipPart = LL_NO_PART;
         LLSelectMgr::getInstance()->enableSilhouette(true);
