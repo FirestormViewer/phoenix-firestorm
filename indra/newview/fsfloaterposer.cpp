@@ -816,11 +816,11 @@ void FSFloaterPoser::onClickFlipSelectedJoints()
                     continue;
             }
 
+            mPoserAnimator.releasePinsAffectedBy(avatar, *item, true); // a flipped limb is no longer where its pin was
             mPoserAnimator.reflectJoint(avatar, item);
         }
     }
 
-    mPoserAnimator.clearAllPins(avatar); // a flipped limb is no longer where its pin was
     refreshPinButton();
     refreshRotationSlidersAndSpinners();
     enableOrDisableRedoAndUndoButton();
@@ -862,7 +862,6 @@ void FSFloaterPoser::onClickRecaptureSelectedBones()
         FSScopedPoseEdit edit(mPoserAnimator, avatar, POSER_EDIT_RECAPTURE);
 
         mPoserAnimator.updatePosingState(avatar, selectedJoints);
-        mPoserAnimator.clearAllPins(avatar); // recapturing takes the joint from the animation again, which a pin would undo
 
         for (auto item : selectedJoints)
         {
@@ -870,6 +869,8 @@ void FSFloaterPoser::onClickRecaptureSelectedBones()
             if (currentlyPosing)
                 continue;
 
+            // recapturing takes the joint from the animation again, which a pin would undo
+            mPoserAnimator.releasePinsAffectedBy(avatar, *item, false);
             mPoserAnimator.recaptureJoint(avatar, *item);
         }
     }
@@ -1264,54 +1265,56 @@ void FSFloaterPoser::onClickLoadHandPose(bool isRightHand)
     if (!mPoserAnimator.isPosingAvatar(avatar))
         return;
 
-    FSScopedPoseEdit edit(mPoserAnimator, avatar, POSER_EDIT_LOAD);
-
-    try
     {
-        LLSD       pose;
-        llifstream infile;
-        LLVector3  vec3;
+        FSScopedPoseEdit edit(mPoserAnimator, avatar, POSER_EDIT_LOAD);
 
-        infile.open(fullPath);
-        if (!infile.is_open())
-            return;
-
-        while (!infile.eof())
+        try
         {
-            S32 lineCount = LLSDSerialize::fromXML(pose, infile);
-            if (lineCount == LLSDParser::PARSE_FAILURE)
-            {
-                LL_WARNS("Posing") << "Failed to parse loading a file for a hand: " << poseName << LL_ENDL;
+            LLSD       pose;
+            llifstream infile;
+            LLVector3  vec3;
+
+            infile.open(fullPath);
+            if (!infile.is_open())
                 return;
-            }
 
-            for (LLSD::map_const_iterator itr = pose.beginMap(); itr != pose.endMap(); ++itr)
+            while (!infile.eof())
             {
-                std::string const& name        = itr->first;
-                LLSD const&        control_map = itr->second;
+                S32 lineCount = LLSDSerialize::fromXML(pose, infile);
+                if (lineCount == LLSDParser::PARSE_FAILURE)
+                {
+                    LL_WARNS("Posing") << "Failed to parse loading a file for a hand: " << poseName << LL_ENDL;
+                    return;
+                }
 
-                if (name.find("Hand") == std::string::npos)
-                    continue;
-                if (isRightHand != (name.find("Left") == std::string::npos))
-                    continue;
+                for (LLSD::map_const_iterator itr = pose.beginMap(); itr != pose.endMap(); ++itr)
+                {
+                    std::string const& name        = itr->first;
+                    LLSD const&        control_map = itr->second;
 
-                const FSPoserAnimator::FSPoserJoint* poserJoint = mPoserAnimator.getPoserJointByName(name);
-                if (!poserJoint)
-                    continue;
+                    if (name.find("Hand") == std::string::npos)
+                        continue;
+                    if (isRightHand != (name.find("Left") == std::string::npos))
+                        continue;
 
-                vec3.setValue(control_map["rotation"]);
-                mPoserAnimator.loadJointRotation(avatar, poserJoint, true, true, vec3);
+                    const FSPoserAnimator::FSPoserJoint* poserJoint = mPoserAnimator.getPoserJointByName(name);
+                    if (!poserJoint)
+                        continue;
+
+                    vec3.setValue(control_map["rotation"]);
+                    mPoserAnimator.loadJointRotation(avatar, poserJoint, true, true, vec3);
+                }
             }
+
+            addBoldToScrollList(mHandJointsScrollList, avatar);
         }
-
-        addBoldToScrollList(mHandJointsScrollList, avatar);
-    }
-    catch ( const std::exception& e )
-    {
-        LL_WARNS("Posing") << "Threw an exception trying to load a hand pose: " << poseName << " exception: " << e.what() << LL_ENDL;
+        catch ( const std::exception& e )
+        {
+            LL_WARNS("Posing") << "Threw an exception trying to load a hand pose: " << poseName << " exception: " << e.what() << LL_ENDL;
+        }
     }
 
-    enableOrDisableRedoAndUndoButton();
+    onJointTabSelect(); // the edit has ended, so this refreshes the sliders, undo buttons and manipulators
 }
 
 bool FSFloaterPoser::poseFileStartsFromTeePose(const std::string& poseFileName)

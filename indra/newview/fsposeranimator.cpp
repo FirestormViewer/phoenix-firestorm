@@ -52,6 +52,29 @@ LLJoint* getPinFrameJoint(LLVOAvatar* avatar)
 }
 
 /// <summary>
+/// Determines whether the supplied name is that of the last bone of a finger, such as mHandIndex3Left.
+/// </summary>
+bool isFingertipName(const std::string& jointName)
+{
+    return jointName.compare(0, 5, "mHand") == 0 && (jointName.find("3Left") != std::string::npos || jointName.find("3Right") != std::string::npos);
+}
+
+/// <summary>
+/// Gets the world position which a pin on the supplied joint holds: the joint itself, or for a fingertip the end of its bone.
+/// The end of a finger's last bone is fixed to that bone, so a finger can be bent at its other two joints to hold it.
+/// </summary>
+LLVector3 getPinPointWorldPosition(LLJoint* joint)
+{
+    if (!isFingertipName(joint->getName()))
+        return joint->getWorldPosition();
+
+    LLVector3 end = joint->getEnd();
+    end.scaleVec(joint->getScale());
+
+    return joint->getWorldPosition() + end * joint->getWorldRotation();
+}
+
+/// <summary>
 /// Determines whether the supplied rotation is one a joint can be given: a number, with unit length.
 /// </summary>
 bool isUsableRotation(const LLQuaternion& rotation)
@@ -2076,7 +2099,8 @@ bool FSPoserAnimator::jointIsPinnable(const FSPoserJoint& joint)
 {
     const std::string jointName = joint.jointName();
 
-    return jointName == "mWristLeft" || jointName == "mWristRight" || jointName == "mAnkleLeft" || jointName == "mAnkleRight";
+    return jointName == "mWristLeft" || jointName == "mWristRight" || jointName == "mAnkleLeft" || jointName == "mAnkleRight" ||
+           jointName == "mHead" || isFingertipName(jointName);
 }
 
 bool FSPoserAnimator::getJointIsPinned(LLVOAvatar* avatar, const FSPoserJoint& joint) const
@@ -2112,7 +2136,7 @@ bool FSPoserAnimator::pinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint)
     LLJoint* pinnedJoint = avatar->getJoint(joint.jointName());
     LLJoint* parentJoint = pinnedJoint ? pinnedJoint->getParent() : nullptr;
     LLJoint* grandParent = parentJoint ? parentJoint->getParent() : nullptr;
-    if (!grandParent || !parentJointIsHinge(parentJoint))
+    if (!grandParent || !(parentJointIsHinge(parentJoint) || jointMovesWithGrandParent(pinnedJoint)))
         return false;
 
     FSJointPose* parentPose      = posingMotion->getJointPoseByJointName(parentJoint->getName());
@@ -2201,20 +2225,66 @@ void FSPoserAnimator::releasePinsOfLimb(LLVOAvatar* avatar, const FSPoserJoint& 
     }
 }
 
-void FSPoserAnimator::showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed)
+void FSPoserAnimator::releasePinsAffectedBy(LLVOAvatar* avatar, const FSPoserJoint& joint, bool includeOpposite)
 {
-    displayed.clear();
-    if (!posingMotion)
+    if (!isAvatarSafeToUse(avatar))
         return;
 
     for (const FSPoserJoint& poserJoint : PoserJoints)
     {
-        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(poserJoint.jointName());
-        if (!jointPose || jointPose->isCollisionVolume() || !posingMotion->currentlyPosingJoint(jointPose))
+        if (!jointIsPinnable(poserJoint))
             continue;
 
-        LLJoint* joint = jointPose->getJointState()->getJoint();
-        if (!joint)
+        // changing a joint moves everything below it, so look up from the pinned joint
+        for (LLJoint* ancestor = avatar->getJoint(poserJoint.jointName()); ancestor; ancestor = ancestor->getParent())
+        {
+            const std::string& name = ancestor->getName();
+            if (name == joint.jointName() || (includeOpposite && name == joint.mirrorJointName()))
+            {
+                unpinJoint(avatar, poserJoint);
+                break;
+            }
+        }
+    }
+}
+
+void FSPoserAnimator::showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed, LLJoint* tip, LLJoint* limbTop)
+{
+    displayed.clear();
+    if (!posingMotion || !tip)
+        return;
+
+    std::set<LLJoint*> needed;
+    auto               addWithAncestors = [&needed](LLJoint* joint)
+    {
+        // once one is already present, so are all above it
+        while (joint && needed.insert(joint).second)
+            joint = joint->getParent();
+    };
+
+    addWithAncestors(tip);
+
+    if (limbTop)
+    {
+        for (FSJointPose& pose : posingMotion->getJointPoses())
+        {
+            if (!pose.getWorldRotationLockState() || pose.isCollisionVolume() || !posingMotion->currentlyPosingJoint(&pose))
+                continue;
+
+            LLJoint* lockedJoint = pose.getJointState()->getJoint();
+            LLJoint* ancestor    = lockedJoint;
+            while (ancestor && ancestor != limbTop)
+                ancestor = ancestor->getParent();
+
+            if (ancestor)
+                addWithAncestors(lockedJoint);
+        }
+    }
+
+    for (LLJoint* joint : needed)
+    {
+        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint->getName());
+        if (!jointPose || jointPose->isCollisionVolume() || !posingMotion->currentlyPosingJoint(jointPose))
             continue;
 
         FSDisplayedJoint record;
@@ -2248,9 +2318,9 @@ bool FSPoserAnimator::tryGetTargetPositionRelativeToRoot(LLVOAvatar* avatar, FSP
         return false;
 
     std::vector<FSDisplayedJoint> displayed;
-    showTargetPose(posingMotion, displayed);
+    showTargetPose(posingMotion, displayed, avatarJoint, nullptr);
 
-    LLVector3 worldPosition = avatarJoint->getWorldPosition();
+    LLVector3 worldPosition = getPinPointWorldPosition(avatarJoint);
     LLJoint*  frameJoint    = getPinFrameJoint(avatar);
     if (frameJoint)
         rootRelativePosition = (worldPosition - frameJoint->getWorldPosition()) * ~frameJoint->getWorldRotation();
@@ -2281,16 +2351,25 @@ void FSPoserAnimator::reapplyPins(LLVOAvatar* avatar, FSPosingMotion* posingMoti
     if (!posingMotion || !isAvatarSafeToUse(avatar))
         return;
 
-    for (const FSPoserJoint& poserJoint : PoserJoints)
+    // The chest swings the arms with the head, and an arm carries its fingers: hold the head, then the limbs, then the fingers.
+    for (S32 pass = 0; pass < 3; ++pass)
     {
-        if (!jointIsPinnable(poserJoint))
-            continue;
+        for (const FSPoserJoint& poserJoint : PoserJoints)
+        {
+            if (!jointIsPinnable(poserJoint))
+                continue;
 
-        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(poserJoint.jointName());
-        if (!jointPose || !jointPose->getPinned())
-            continue;
+            const std::string& name = poserJoint.jointName();
+            const S32          order = name == "mHead" ? 0 : (isFingertipName(name) ? 2 : 1);
+            if (order != pass)
+                continue;
 
-        pullPinnedJointToPin(avatar, posingMotion, jointPose);
+            FSJointPose* jointPose = posingMotion->getJointPoseByJointName(poserJoint.jointName());
+            if (!jointPose || !jointPose->getPinned())
+                continue;
+
+            pullPinnedJointToPin(avatar, posingMotion, jointPose);
+        }
     }
 }
 
@@ -2306,7 +2385,9 @@ void FSPoserAnimator::pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* p
     LLJoint* movedJoint       = avatar->getJoint(pinnedPose->jointName());
     LLJoint* parentJoint      = movedJoint ? movedJoint->getParent() : nullptr;
     LLJoint* grandParentJoint = parentJoint ? parentJoint->getParent() : nullptr;
-    if (!grandParentJoint || !parentJointIsHinge(parentJoint))
+    // a limb bends at its hinge; the head instead swings on the chest, with the neck keeping the head's orientation
+    const bool swingsOnGrandParent = jointMovesWithGrandParent(movedJoint);
+    if (!grandParentJoint || !(parentJointIsHinge(parentJoint) || swingsOnGrandParent))
         return;
 
     auto parentPoserJoint      = getPoserJointByName(parentJoint->getName());
@@ -2323,12 +2404,20 @@ void FSPoserAnimator::pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* p
     if (!posingMotion->currentlyPosingJoint(parentPose) || !posingMotion->currentlyPosingJoint(grandParentPose))
         return;
 
+    // Solving in BVH mode zeroes the base rotations of the limb, which would snap it away from the captured animation.
+    // So the first solve of such a limb releases its pin instead, and no captured rotation is ever rewritten by a pin.
+    if (mSavingToBvh && (!pinnedPose->isBaseRotationZero() || !parentPose->isBaseRotationZero() || !grandParentPose->isBaseRotationZero()))
+    {
+        pinnedPose->clearPin();
+        return;
+    }
+
     LLJoint* frameJoint = getPinFrameJoint(avatar);
 
     for (S32 iteration = 0; iteration < MAXIMUM_ITERATIONS; ++iteration)
     {
         std::vector<FSDisplayedJoint> displayed;
-        showTargetPose(posingMotion, displayed);
+        showTargetPose(posingMotion, displayed, movedJoint, grandParentJoint);
 
         LLVector3 pinWorldPosition = pinnedPose->getPinPosition();
         if (frameJoint)
@@ -2336,10 +2425,10 @@ void FSPoserAnimator::pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* p
 
         const LLVector3 posA = grandParentJoint->getWorldPosition();
         const LLVector3 posB = parentJoint->getWorldPosition();
-        const LLVector3 posC = movedJoint->getWorldPosition();
+        const LLVector3 posC = getPinPointWorldPosition(movedJoint);
 
         // as far as the limb can reach toward the pin
-        const LLVector3 reachableOffset = getReachablePosition(posA, posB, posC, pinWorldPosition) - posC;
+        const LLVector3 reachableOffset = swingsOnGrandParent ? pinWorldPosition - posC : getReachablePosition(posA, posB, posC, pinWorldPosition) - posC;
         const bool      settled         = reachableOffset.length() < CLOSE_ENOUGH;
         if (settled)
         {
@@ -2353,7 +2442,14 @@ void FSPoserAnimator::pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* p
 
         // a limb which is perfectly straight has no bend-plane, so it can only be aimed
         const bool limbIsStraight = ((posB - posA) % (posC - posA)).length() < STRAIGHT_LIMB * (posC - posA).length();
-        if (limbIsStraight)
+        if (swingsOnGrandParent)
+        {
+            // the chest swings the head toward the pin, and the neck counters that so the head keeps its orientation
+            grandParentLengthRotChange = frameRotChange;
+            frameRotChange             = LLQuaternion::DEFAULT;
+            parentLengthRotChange      = ~grandParentLengthRotChange;
+        }
+        else if (limbIsStraight)
         {
             grandParentLengthRotChange = LLQuaternion::DEFAULT;
             parentLengthRotChange      = LLQuaternion::DEFAULT;

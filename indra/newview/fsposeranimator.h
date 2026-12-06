@@ -717,7 +717,7 @@ public:
     void setRotationIsWorldLocked(LLVOAvatar* avatar, const FSPoserJoint& joint, bool newState);
 
     /// <summary>
-    /// Gets whether the supplied joint is one whose position may be pinned: a wrist or an ankle.
+    /// Gets whether the supplied joint is one whose position may be pinned: a wrist, an ankle, the head or the end of a finger.
     /// </summary>
     /// <param name="joint">The joint to query.</param>
     /// <returns>True if the joint may be pinned, otherwise false.</returns>
@@ -756,6 +756,15 @@ public:
     /// <param name="joint">The joint about to be changed.</param>
     /// <param name="style">The deflection style; styles which also change the opposite joint release its limb too.</param>
     void releasePinsOfLimb(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style);
+
+    /// <summary>
+    /// Releases every pin which changing the supplied joint would move: the pin on the joint itself or on any joint below it.
+    /// Pins elsewhere stay.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint about to be changed.</param>
+    /// <param name="includeOpposite">Whether the joint's opposite is to be changed too.</param>
+    void releasePinsAffectedBy(LLVOAvatar* avatar, const FSPoserJoint& joint, bool includeOpposite);
 
     /// <summary>
     /// Sets whether pin solving should zero the base rotation of the joints it rotates, as other edits do in BVH mode.
@@ -1017,12 +1026,16 @@ public:
     };
 
     /// <summary>
-    /// Sets each posed joint to the pose the user has asked for, rather than where the animation has eased to so far, so that world
-    /// positions and rotations may be read from it.
+    /// Sets the joints which determine where the supplied joint is to the pose the user has asked for, rather than where the
+    /// animation has eased to so far, so that world positions and rotations may be read from it.
+    /// Those are the joint itself and everything above it, and, if a limb's top joint is supplied, the joints between that and any
+    /// world-locked joint below it. Showing only these keeps the cost to a handful of joints, not the whole skeleton.
     /// </summary>
     /// <param name="posingMotion">The posing motion.</param>
     /// <param name="displayed">Receives what the joints were showing, for restoreDisplayedJoints().</param>
-    void showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed);
+    /// <param name="tip">The joint whose world position is to be read.</param>
+    /// <param name="limbTop">Optional: the highest joint of a limb about to be rotated, whose world-locked descendants are read.</param>
+    void showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed, LLJoint* tip, LLJoint* limbTop);
 
     /// <summary>
     /// Returns the skeleton to how it was before showTargetPose().
