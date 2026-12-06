@@ -302,6 +302,14 @@ public:
     void onCommitSlider(const LLUICtrl* slider, const S32 id);
     void onClickSymmetrize(const S32 ID);
     void onClickLockWorldRotBtn();
+    /// <summary>
+    /// Pins the selected wrists and ankles where they are, or releases them if all are already pinned.
+    /// </summary>
+    void onClickPinJointBtn();
+    /// <summary>
+    /// Enables the pin button when a wrist or ankle that is being posed is selected, and shows whether the selection is pinned.
+    /// </summary>
+    void refreshPinButton();
 
     // UI Refreshments
     void refreshRotationSlidersAndSpinners();
@@ -576,6 +584,7 @@ public:
     LLButton* mRecaptureBtn{ nullptr };
     LLButton* mTogglePosingBonesBtn{ nullptr };
     LLButton* mToggleLockWorldRotBtn{ nullptr };
+    LLButton* mTogglePinJointBtn{ nullptr };
     LLButton* mToggleMirrorRotationBtn{ nullptr };
     LLButton* mToggleSympatheticRotationBtn{ nullptr };
     LLButton* mToggleDeltaModeBtn{ nullptr };

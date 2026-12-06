@@ -246,6 +246,33 @@ class FSJointPose
     void setWorldRotationLockState(bool newState);
 
     /// <summary>
+    /// Gets whether the position of this joint is pinned: held at a place in the world as its parent joints change.
+    /// </summary>
+    /// <returns>True if the joint is pinned, otherwise false.</returns>
+    bool getPinned() const { return mPinned; }
+
+    /// <summary>
+    /// Gets the position this joint is pinned to, relative to the avatar's root joint.
+    /// </summary>
+    LLVector3 getPinPosition() const { return mPinPosition; }
+
+    /// <summary>
+    /// Pins the joint to the supplied position.
+    /// </summary>
+    /// <param name="position">The position to hold the joint at, relative to the avatar's root joint.</param>
+    void setPin(const LLVector3& position);
+
+    /// <summary>
+    /// Moves an existing pin to the supplied position, without changing its other properties.
+    /// </summary>
+    void movePin(const LLVector3& position) { mPinPosition = position; }
+
+    /// <summary>
+    /// Removes the pin from the joint, if any.
+    /// </summary>
+    void clearPin() { mPinned = false; }
+
+    /// <summary>
     /// Gets whether the rotation of a joint has been mirrored.
     /// </summary>
     /// <returns>True if the joint has been mirrored, otherwise false.</returns>
@@ -484,6 +511,15 @@ class FSJointPose
     /// Whether this joint has ever been changed by poser.
     /// </summary>
     bool mModifiedThisSession{ false };
+
+    /// <summary>
+    /// Whether the position of this joint is held at mPinPosition.
+    /// </summary>
+    /// <remarks>
+    /// This is not part of FSJointState, so undo and redo never add or remove a pin; FSPoserAnimator moves it with its limb.
+    /// </remarks>
+    bool      mPinned{ false };
+    LLVector3 mPinPosition; // relative to the avatar's root joint, so the pin travels with the avatar
 
     std::deque<FSJointState>              mLastSetJointStates;
     size_t                                mUndoneJointStatesIndex      = 0;

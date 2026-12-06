@@ -704,6 +704,61 @@ public:
     void setRotationIsWorldLocked(LLVOAvatar* avatar, const FSPoserJoint& joint, bool newState);
 
     /// <summary>
+    /// Gets whether the supplied joint is one whose position may be pinned: a wrist or an ankle.
+    /// </summary>
+    /// <param name="joint">The joint to query.</param>
+    /// <returns>True if the joint may be pinned, otherwise false.</returns>
+    /// <remarks>
+    /// These are the joints at the end of a two-bone limb with a hinge in the middle, which is what the limb solver handles.
+    /// </remarks>
+    static bool jointIsPinnable(const FSPoserJoint& joint);
+
+    /// <summary>
+    /// Gets whether the supplied joint for the supplied avatar is pinned to a place in the world.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint to query.</param>
+    /// <returns>True if the joint is pinned, otherwise false.</returns>
+    bool getJointIsPinned(LLVOAvatar* avatar, const FSPoserJoint& joint) const;
+
+    /// <summary>
+    /// Pins the supplied joint at the position it has now. Whenever other joints change, its limb is re-posed to keep it there.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint to pin; the joint, its parent and its grandparent must all be posed.</param>
+    /// <returns>True if the joint is now pinned, otherwise false.</returns>
+    bool pinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint);
+
+    /// <summary>
+    /// Releases the pin on the supplied joint, if it has one.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint to release.</param>
+    void unpinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint);
+
+    /// <summary>
+    /// Releases the pin of any limb which the supplied joint is part of. For use before resetting joints.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint about to be changed.</param>
+    /// <param name="style">The deflection style; styles which also change the opposite joint release its limb too.</param>
+    void releasePinsOfLimb(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style);
+
+    /// <summary>
+    /// Sets whether pin solving should zero the base rotation of the joints it rotates, as other edits do in BVH mode.
+    /// </summary>
+    void setSavingToBvh(bool savingToBvh) { mSavingToBvh = savingToBvh; }
+
+    /// <summary>
+    /// Releases all of the pins on the supplied avatar.
+    /// </summary>
+    /// <param name="avatar">The avatar whose pins should be released.</param>
+    /// <remarks>
+    /// For when something sets the pose wholesale (such as loading a pose); a pin would drag the limb back to its old place.
+    /// </remarks>
+    void clearAllPins(LLVOAvatar* avatar);
+
+    /// <summary>
     /// Gets whether the supplied joint for the supplied avatar has been mirrored.
     /// </summary>
     /// <param name="avatar">The avatar owning the supplied joint.</param>
@@ -902,6 +957,78 @@ public:
     /// </summary>
     void moveJointFromDragStart(LLVOAvatar* avatar, FSPosingMotion* posingMotion, LLJoint* movedJoint, bool resetBaseRotationToZero,
                                 E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLVector3& offset);
+
+    /// <summary>
+    /// Whether the BVH saving option is on; see setSavingToBvh().
+    /// </summary>
+    bool mSavingToBvh{ false };
+
+    /// <summary>
+    /// Determines whether the named joint is part of the limb which ends at the named pinnable joint.
+    /// </summary>
+    bool pinnedLimbContains(LLVOAvatar* avatar, const std::string& pinnedJointName, const std::string& jointName) const;
+
+    /// <summary>
+    /// For after undo or redo: moves the pins of limbs the changed joint belongs to, then holds all pins.
+    /// </summary>
+    void followOrHoldPins(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& changedJoint, E_BoneDeflectionStyles style);
+
+    /// <summary>
+    /// What a joint was displaying before showTargetPose().
+    /// </summary>
+    struct FSDisplayedJoint
+    {
+        LLJoint*     joint = nullptr;
+        LLQuaternion rotation;
+        LLVector3    position;
+    };
+
+    /// <summary>
+    /// Sets each posed joint to the pose the user has asked for, rather than where the animation has eased to so far, so that world
+    /// positions and rotations may be read from it.
+    /// </summary>
+    /// <param name="posingMotion">The posing motion.</param>
+    /// <param name="displayed">Receives what the joints were showing, for restoreDisplayedJoints().</param>
+    void showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed);
+
+    /// <summary>
+    /// Returns the skeleton to how it was before showTargetPose().
+    /// </summary>
+    void restoreDisplayedJoints(const std::vector<FSDisplayedJoint>& displayed);
+
+    /// <summary>
+    /// Re-poses the limb of every pinned joint on the avatar so the joint returns to its pin.
+    /// </summary>
+    /// <param name="avatar">The avatar to hold the pins of.</param>
+    /// <param name="posingMotion">The avatar's posing motion.</param>
+    /// <remarks>
+    /// Call after anything which may move a pinned joint: it does nothing when no joint is pinned.
+    /// </remarks>
+    void reapplyPins(LLVOAvatar* avatar, FSPosingMotion* posingMotion);
+
+    /// <summary>
+    /// Brings one pinned joint back to its pin, by bending its limb.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the joint.</param>
+    /// <param name="posingMotion">The avatar's posing motion.</param>
+    /// <param name="pinnedPose">The pose of the pinned joint.</param>
+    void pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* posingMotion, FSJointPose* pinnedPose);
+
+    /// <summary>
+    /// Gets the world position of the supplied joint, in the pose the user has asked for, as a position relative to the avatar's root.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the joint.</param>
+    /// <param name="posingMotion">The avatar's posing motion.</param>
+    /// <param name="joint">The joint to get the position of.</param>
+    /// <param name="rootRelativePosition">Receives the position.</param>
+    /// <returns>True if the position could be found, otherwise false.</returns>
+    bool tryGetTargetPositionRelativeToRoot(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& joint,
+                                            LLVector3& rootRelativePosition);
+
+    /// <summary>
+    /// Moves the pin of the supplied joint to where the joint now is. For when the user drags a pinned joint.
+    /// </summary>
+    void movePinToJoint(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& joint);
 
     /// <summary>
     /// Translates the supplied rotation vector from UI to a Quaternion for the bone.

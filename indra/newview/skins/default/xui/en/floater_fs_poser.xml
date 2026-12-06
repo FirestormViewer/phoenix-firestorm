@@ -1977,6 +1977,22 @@
 					 width="18">
 					</button>
 					<button
+					 follows="left|top"
+					 height="21"
+					 layout="topleft"
+					 is_toggle="true"
+					 enabled="false"
+					 image_overlay="Icon_Pin_Foreground"
+					 image_hover_unselected="Toolbar_Middle_Over"
+					 image_selected="Toolbar_Middle_Selected"
+					 image_unselected="Toolbar_Middle_Off"
+					 name="toggle_PinJoint"
+					 left_pad="1"
+					 top_delta="0"
+					 tool_tip="Pin the selected hand(s) or foot/feet where they are now. Pinned joints stay in place while you move the rest of the body: pin both feet, then lower the pelvis to crouch. Works for wrists and ankles, with the arm or leg bending to suit. Click again to release."
+					 width="19">
+					</button>
+					<button
 					follows="left|top"
 					height="21"
 					is_toggle="true"
@@ -1993,7 +2009,7 @@
 					tool_tip="Mirror changes to the opposite joint."
 					left_pad="1"
 					top_delta="0"
-					width="53">
+					width="44">
 						<button.commit_callback
 						function="Poser.ToggleMirrorChanges"/>
 					</button>
@@ -2014,7 +2030,7 @@
 					tool_tip="Copy changes to the opposite joint."
 					left_pad="1"
 					top_delta="0"
-					width="53">
+					width="42">
 						<button.commit_callback
 						function="Poser.ToggleSympatheticChanges"/>
 					</button>

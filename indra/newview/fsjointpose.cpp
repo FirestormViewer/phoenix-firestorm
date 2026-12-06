@@ -98,6 +98,13 @@ void FSJointPose::resetJoint()
     addStateToUndo(mCurrentState);
     mCurrentState.resetJoint();
     mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
+    mPinned = false;
+}
+
+void FSJointPose::setPin(const LLVector3& position)
+{
+    mPinPosition = position;
+    mPinned      = true;
 }
 
 void FSJointPose::addStateToUndo(const FSJointState& stateToAddToUndo)

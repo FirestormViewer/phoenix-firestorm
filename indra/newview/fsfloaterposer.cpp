@@ -199,6 +199,8 @@ bool FSFloaterPoser::postBuild()
     mTogglePosingBonesBtn = getChild<LLButton>("toggle_PosingSelectedBones");
     mToggleLockWorldRotBtn = getChild<LLButton>("toggle_LockWorldRotation");
     mToggleLockWorldRotBtn->setClickedCallback([this](LLUICtrl*, const LLSD&) { onClickLockWorldRotBtn(); });
+    mTogglePinJointBtn = getChild<LLButton>("toggle_PinJoint");
+    mTogglePinJointBtn->setClickedCallback([this](LLUICtrl*, const LLSD&) { onClickPinJointBtn(); });
 
     mToggleMirrorRotationBtn = getChild<LLButton>("button_toggleMirrorRotation");
     mToggleSympatheticRotationBtn = getChild<LLButton>("button_toggleSympatheticRotation");
@@ -232,6 +234,7 @@ bool FSFloaterPoser::postBuild()
 
     mUnlockPelvisInBvhSaveCbx = getChild<LLCheckBoxCtrl>("unlock_pelvis_for_bvh_save_checkbox");
     mUnlockPelvisInBvhSaveCbx->setVisible(getSavingToBvh());
+    mPoserAnimator.setSavingToBvh(getSavingToBvh());
     mAlsoSaveBvhCbx = getChild<LLCheckBoxCtrl>("also_save_bvh_checkbox");
     mAlsoSaveBvhCbx->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickSavingToBvh(); });
 
@@ -771,6 +774,7 @@ void FSFloaterPoser::onClickToggleSelectedBoneEnabled()
     refreshRotationSlidersAndSpinners();
     refreshTrackpadCursor();
     refreshTextHighlightingOnJointScrollLists();
+    refreshPinButton();
 }
 
 void FSFloaterPoser::onClickFlipSelectedJoints()
@@ -812,6 +816,8 @@ void FSFloaterPoser::onClickFlipSelectedJoints()
         mPoserAnimator.reflectJoint(avatar, item);
     }
 
+    mPoserAnimator.clearAllPins(avatar); // a flipped limb is no longer where its pin was
+    refreshPinButton();
     refreshRotationSlidersAndSpinners();
     enableOrDisableRedoAndUndoButton();
     refreshTrackpadCursor();
@@ -826,8 +832,10 @@ void FSFloaterPoser::onClickFlipPose()
     if (!mPoserAnimator.isPosingAvatar(avatar))
         return;
 
+    mPoserAnimator.clearAllPins(avatar); // the pins would be on the wrong side
     mPoserAnimator.flipEntirePose(avatar);
 
+    refreshPinButton();
     refreshRotationSlidersAndSpinners();
     refreshTrackpadCursor();
 }
@@ -846,6 +854,7 @@ void FSFloaterPoser::onClickRecaptureSelectedBones()
         return;
 
     mPoserAnimator.updatePosingState(avatar, selectedJoints);
+    mPoserAnimator.clearAllPins(avatar); // recapturing takes the joint from the animation again, which a pin would undo
 
     for (auto item : selectedJoints)
     {
@@ -855,6 +864,8 @@ void FSFloaterPoser::onClickRecaptureSelectedBones()
 
         mPoserAnimator.recaptureJoint(avatar, *item);
     }
+
+    refreshPinButton();
 
     setSavePosesButtonText(true);
     refreshRotationSlidersAndSpinners();
@@ -951,8 +962,10 @@ void FSFloaterPoser::onClickSymmetrize(const S32 ID)
     if (!mPoserAnimator.isPosingAvatar(avatar))
         return;
 
+    mPoserAnimator.clearAllPins(avatar); // copying one side over the other would fight any pin
     mPoserAnimator.symmetrizeLeftToRightOrRightToLeft(avatar, ID == 2);
 
+    refreshPinButton();
     refreshRotationSlidersAndSpinners();
     enableOrDisableRedoAndUndoButton();
     refreshTrackpadCursor();
@@ -1335,6 +1348,10 @@ bool FSFloaterPoser::loadPoseFromXml(LLVOAvatar* avatar, const std::string& pose
 
     if (!mPoserAnimator.isPosingAvatar(avatar))
         return loadSuccess;
+
+    // a loaded pose replaces the limbs wholesale; a pin would pull them back to where they were
+    mPoserAnimator.clearAllPins(avatar);
+    refreshPinButton();
 
     std::string fullPath =
         gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY, poseFileName + POSE_INTERNAL_FORMAT_FILE_EXT);
@@ -1792,7 +1809,9 @@ void FSFloaterPoser::onSetAvatarToTpose()
         return;
 
     setSavePosesButtonText(false);
+    mPoserAnimator.clearAllPins(avatar);
     mPoserAnimator.setAllAvatarStartingRotationsToZero(avatar);
+    refreshPinButton();
     refreshTextHighlightingOnJointScrollLists();
     enableOrDisableRedoAndUndoButton();
 }
@@ -1812,6 +1831,13 @@ void FSFloaterPoser::onResetJoint(const LLSD& data)
     if (selectedJoints.empty())
         return;
 
+    // release pins before resetting anything, or they would re-bend joints which have just been reset
+    for (auto item : selectedJoints)
+    {
+        if (mPoserAnimator.isPosingAvatarJoint(avatar, *item))
+            mPoserAnimator.releasePinsOfLimb(avatar, *item, getUiSelectedBoneDeflectionStyle());
+    }
+
     for (auto item : selectedJoints)
     {
         bool currentlyPosing = mPoserAnimator.isPosingAvatarJoint(avatar, *item);
@@ -1821,6 +1847,7 @@ void FSFloaterPoser::onResetJoint(const LLSD& data)
         mPoserAnimator.resetJoint(avatar, *item, getUiSelectedBoneDeflectionStyle());
     }
 
+    refreshPinButton();
     refreshRotationSlidersAndSpinners();
     refreshPositionSlidersAndSpinners();
     refreshScaleSlidersAndSpinners();
@@ -2500,6 +2527,7 @@ void FSFloaterPoser::onJointTabSelect()
     markSelectedJointsToHighlight();
     specifyVisualManipulatorArea();
     updateVisualManipulators();
+    refreshPinButton();
 }
 
 E_BoneAxisTranslation FSFloaterPoser::getJointTranslation(E_PoserReferenceFrame frame, const std::string& jointName) const
@@ -3229,7 +3257,69 @@ bool FSFloaterPoser::getSavingToBvh() const
 void FSFloaterPoser::onClickSavingToBvh()
 {
     mUnlockPelvisInBvhSaveCbx->setVisible(getSavingToBvh());
+    mPoserAnimator.setSavingToBvh(getSavingToBvh());
     refreshTextHighlightingOnJointScrollLists();
+}
+
+void FSFloaterPoser::onClickPinJointBtn()
+{
+    LLVOAvatar* avatar = getUiSelectedAvatar();
+    if (!avatar || !mPoserAnimator.isPosingAvatar(avatar))
+        return;
+
+    std::vector<const FSPoserAnimator::FSPoserJoint*> pinnableJoints;
+    for (auto item : getUiSelectedPoserJoints())
+    {
+        if (FSPoserAnimator::jointIsPinnable(*item))
+            pinnableJoints.push_back(item);
+    }
+
+    if (pinnableJoints.empty())
+        return;
+
+    // If everything selected is pinned, release them. Otherwise pin them all, so a mixed selection ends up consistent.
+    bool allPinned = true;
+    for (auto item : pinnableJoints)
+        allPinned = allPinned && mPoserAnimator.getJointIsPinned(avatar, *item);
+
+    for (auto item : pinnableJoints)
+    {
+        if (allPinned)
+            mPoserAnimator.unpinJoint(avatar, *item);
+        else if (!mPoserAnimator.getJointIsPinned(avatar, *item))
+            mPoserAnimator.pinJoint(avatar, *item);
+    }
+
+    refreshPinButton();
+}
+
+void FSFloaterPoser::refreshPinButton()
+{
+    bool enablePin = false;
+    bool showPinned = false;
+
+    LLVOAvatar* avatar = getUiSelectedAvatar();
+    if (avatar && mPoserAnimator.isPosingAvatar(avatar) && havePermissionToAnimateAvatar(avatar))
+    {
+        bool allPinned = true;
+        for (auto item : getUiSelectedPoserJoints())
+        {
+            if (!FSPoserAnimator::jointIsPinnable(*item))
+                continue;
+
+            // a joint which is not being posed cannot be held where it is
+            if (!mPoserAnimator.isPosingAvatarJoint(avatar, *item))
+                continue;
+
+            enablePin = true;
+            allPinned = allPinned && mPoserAnimator.getJointIsPinned(avatar, *item);
+        }
+
+        showPinned = enablePin && allPinned;
+    }
+
+    mTogglePinJointBtn->setEnabled(enablePin);
+    mTogglePinJointBtn->setToggleState(showPinned);
 }
 
 void FSFloaterPoser::onClickLockWorldRotBtn()

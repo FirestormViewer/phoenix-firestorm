@@ -25,6 +25,7 @@
  */
 
 #include <boost/algorithm/string.hpp>
+#include <boost/scope/scope_exit.hpp>
 #include "fsposeranimator.h"
 #include "llcharacter.h"
 #include "llagent.h"
@@ -37,6 +38,36 @@ std::map<LLUUID, LLAssetID> FSPoserAnimator::sAvatarIdToRegisteredAnimationId;
 
 namespace
 {
+/// <summary>
+/// Gets the joint whose frame a pin is measured in: the root of the skeleton, which only moves when the avatar does.
+/// </summary>
+LLJoint* getPinFrameJoint(LLVOAvatar* avatar)
+{
+    LLJoint* root = avatar->getJoint("mRoot");
+    if (root)
+        return root;
+
+    LLJoint* pelvis = avatar->getJoint("mPelvis");
+    return pelvis ? pelvis->getParent() : nullptr;
+}
+
+/// <summary>
+/// Determines whether the supplied rotation is one a joint can be given: a number, with unit length.
+/// </summary>
+bool isUsableRotation(const LLQuaternion& rotation)
+{
+    F32 sumOfSquares = 0.f;
+    for (S32 axis = 0; axis < 4; ++axis)
+    {
+        if (llisnan(rotation.mQ[axis]))
+            return false;
+
+        sumOfSquares += rotation.mQ[axis] * rotation.mQ[axis];
+    }
+
+    return fabs(sqrt(sumOfSquares) - 1.f) < 0.01f;
+}
+
 const LLJointData* findJointData(const std::vector<LLJointData>& joints, const std::string& name)
 {
     for (const LLJointData& data : joints)
@@ -132,6 +163,9 @@ void FSPoserAnimator::undoLastJointChange(LLVOAvatar* avatar, const FSPoserJoint
     if (!jointPose)
         return;
 
+    // undoing a change to a pinned limb takes its pin with it, otherwise the pin would immediately redo the change
+    boost::scope::scope_exit holdPins([&]() { followOrHoldPins(avatar, posingMotion, joint, style); });
+
     E_PoserChangeType changeType = jointPose->undoLastChange();
     if (changeType == POSER_CHANGE_ROTATION)
         undoOrRedoWorldLockedDescendants(joint, posingMotion, false);
@@ -184,7 +218,9 @@ void FSPoserAnimator::resetJoint(LLVOAvatar* avatar, const FSPoserJoint& joint, 
     if (!jointPose)
         return;
 
-    jointPose->resetJoint();
+    boost::scope::scope_exit holdPins([&]() { reapplyPins(avatar, posingMotion); });
+
+    jointPose->resetJoint(); // also releases the joint's own pin
 
     if (style == NONE || style == DELTAMODE)
         return;
@@ -233,6 +269,9 @@ void FSPoserAnimator::redoLastJointChange(LLVOAvatar* avatar, const FSPoserJoint
     FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
     if (!jointPose)
         return;
+
+    // undoing a change to a pinned limb takes its pin with it, otherwise the pin would immediately redo the change
+    boost::scope::scope_exit holdPins([&]() { followOrHoldPins(avatar, posingMotion, joint, style); });
 
     E_PoserChangeType changeType = jointPose->redoLastChange();
     undoOrRedoWorldLockedDescendants(joint, posingMotion, true);
@@ -289,6 +328,8 @@ void FSPoserAnimator::setJointPosition(LLVOAvatar* avatar, const FSPoserJoint* j
     FSJointPose* jointPose = posingMotion->getJointPoseByJointName(jn);
     if (!jointPose)
         return;
+
+    boost::scope::scope_exit holdPins([&]() { reapplyPins(avatar, posingMotion); });
 
     LLVector3 jointPosition = jointPose->getPublicPosition();
 
@@ -513,6 +554,8 @@ void FSPoserAnimator::updateJointRotationFromManip(LLVOAvatar* avatar, const FSP
     if (!jointPose)
         return;
 
+    boost::scope::scope_exit holdPins([&]() { reapplyPins(avatar, posingMotion); });
+
     LLQuaternion framedRotation = changeToRotationFrame(avatar, rotation, frame, jointPose);
     jointPose->setPublicRotation(resetBaseRotationToZero, true, POSER_CHANGE_ROTATION, framedRotation * jointPose->getPublicRotation());
 
@@ -574,6 +617,10 @@ void FSPoserAnimator::updateJointPositionFromManip(LLVOAvatar* avatar, const FSP
     showDragStartPose();
     moveJointFromDragStart(avatar, posingMotion, movedJoint, resetBaseRotationToZero, style, frame, offset);
     restoreDisplayedPose();
+
+    // dragging a pinned joint takes its pin with it; whatever else is pinned stays put
+    movePinToJoint(avatar, posingMotion, *joint);
+    reapplyPins(avatar, posingMotion);
 }
 
 void FSPoserAnimator::saveDragStartPose(FSPosingMotion* posingMotion, LLJoint* movedJoint, bool resetBaseRotationToZero)
@@ -1099,6 +1146,8 @@ void FSPoserAnimator::setJointRotation(LLVOAvatar* avatar, const FSPoserJoint* j
     FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint->jointName());
     if (!jointPose)
         return;
+
+    boost::scope::scope_exit holdPins([&]() { reapplyPins(avatar, posingMotion); });
 
     bool translationRequiresDelta = frame != POSER_FRAME_BONE;
 
@@ -1723,6 +1772,7 @@ bool FSPoserAnimator::tryPosingAvatar(LLVOAvatar* avatar)
         if (avatar->isSelf())
             gAgent.stopFidget();
 
+        clearAllPins(avatar);
         mPosingState.captureMotionStates(avatar);
         avatar->startDefaultMotions();
         avatar->startMotion(posingMotion->motionId());
@@ -1764,6 +1814,7 @@ void FSPoserAnimator::stopPosingAvatar(LLVOAvatar* avatar)
     if (!posingMotion)
         return;
 
+    clearAllPins(avatar);
     mPosingState.purgeMotionStates(avatar);
     avatar->stopMotion(posingMotion->motionId());
 }
@@ -1989,5 +2040,343 @@ void FSPoserAnimator::undoOrRedoJointOrFirstLockedChild(const FSPoserJoint& join
             continue;
 
         undoOrRedoJointOrFirstLockedChild(*nextJoint, posingMotion, redo);
+    }
+}
+
+bool FSPoserAnimator::jointIsPinnable(const FSPoserJoint& joint)
+{
+    const std::string jointName = joint.jointName();
+
+    return jointName == "mWristLeft" || jointName == "mWristRight" || jointName == "mAnkleLeft" || jointName == "mAnkleRight";
+}
+
+bool FSPoserAnimator::getJointIsPinned(LLVOAvatar* avatar, const FSPoserJoint& joint) const
+{
+    if (!isAvatarSafeToUse(avatar))
+        return false;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion)
+        return false;
+
+    FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
+    if (!jointPose)
+        return false;
+
+    return jointPose->getPinned();
+}
+
+bool FSPoserAnimator::pinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint)
+{
+    if (!isAvatarSafeToUse(avatar) || !jointIsPinnable(joint))
+        return false;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion || posingMotion->isStopped())
+        return false;
+
+    FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
+    if (!jointPose || !posingMotion->currentlyPosingJoint(jointPose))
+        return false;
+
+    // the limb's other two joints must be posed, or there is nothing which could hold the pin
+    LLJoint* pinnedJoint = avatar->getJoint(joint.jointName());
+    LLJoint* parentJoint = pinnedJoint ? pinnedJoint->getParent() : nullptr;
+    LLJoint* grandParent = parentJoint ? parentJoint->getParent() : nullptr;
+    if (!grandParent || !parentJointIsHinge(parentJoint))
+        return false;
+
+    FSJointPose* parentPose      = posingMotion->getJointPoseByJointName(parentJoint->getName());
+    FSJointPose* grandParentPose = posingMotion->getJointPoseByJointName(grandParent->getName());
+    if (!parentPose || !grandParentPose || !posingMotion->currentlyPosingJoint(parentPose) ||
+        !posingMotion->currentlyPosingJoint(grandParentPose))
+        return false;
+
+    LLVector3 position;
+    if (!tryGetTargetPositionRelativeToRoot(avatar, posingMotion, joint, position))
+        return false;
+
+    jointPose->setPin(position);
+
+    return true;
+}
+
+void FSPoserAnimator::unpinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint)
+{
+    if (!isAvatarSafeToUse(avatar))
+        return;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion)
+        return;
+
+    FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
+    if (jointPose)
+        jointPose->clearPin();
+}
+
+void FSPoserAnimator::clearAllPins(LLVOAvatar* avatar)
+{
+    if (!isAvatarSafeToUse(avatar))
+        return;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion)
+        return;
+
+    for (const FSPoserJoint& poserJoint : PoserJoints)
+    {
+        if (!jointIsPinnable(poserJoint))
+            continue;
+
+        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(poserJoint.jointName());
+        if (jointPose)
+            jointPose->clearPin();
+    }
+}
+
+bool FSPoserAnimator::pinnedLimbContains(LLVOAvatar* avatar, const std::string& pinnedJointName, const std::string& jointName) const
+{
+    LLJoint* limbJoint = avatar->getJoint(pinnedJointName);
+
+    // the limb is the pinned joint, its parent and its grandparent
+    for (S32 depth = 0; limbJoint && depth < 3; ++depth)
+    {
+        if (limbJoint->getName() == jointName)
+            return true;
+
+        limbJoint = limbJoint->getParent();
+    }
+
+    return false;
+}
+
+void FSPoserAnimator::followOrHoldPins(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& changedJoint,
+                                       E_BoneDeflectionStyles style)
+{
+    if (!posingMotion || !isAvatarSafeToUse(avatar))
+        return;
+
+    const bool includeOpposite = style != NONE && style != DELTAMODE;
+
+    for (const FSPoserJoint& poserJoint : PoserJoints)
+    {
+        if (!jointIsPinnable(poserJoint))
+            continue;
+
+        if (pinnedLimbContains(avatar, poserJoint.jointName(), changedJoint.jointName()) ||
+            (includeOpposite && pinnedLimbContains(avatar, poserJoint.jointName(), changedJoint.mirrorJointName())))
+            movePinToJoint(avatar, posingMotion, poserJoint);
+    }
+
+    reapplyPins(avatar, posingMotion);
+}
+
+void FSPoserAnimator::releasePinsOfLimb(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style)
+{
+    if (!isAvatarSafeToUse(avatar))
+        return;
+
+    const bool includeOpposite = style != NONE && style != DELTAMODE;
+
+    for (const FSPoserJoint& poserJoint : PoserJoints)
+    {
+        if (!jointIsPinnable(poserJoint))
+            continue;
+
+        if (pinnedLimbContains(avatar, poserJoint.jointName(), joint.jointName()) ||
+            (includeOpposite && pinnedLimbContains(avatar, poserJoint.jointName(), joint.mirrorJointName())))
+            unpinJoint(avatar, poserJoint);
+    }
+}
+
+void FSPoserAnimator::showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed)
+{
+    displayed.clear();
+    if (!posingMotion)
+        return;
+
+    for (const FSPoserJoint& poserJoint : PoserJoints)
+    {
+        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(poserJoint.jointName());
+        if (!jointPose || jointPose->isCollisionVolume() || !posingMotion->currentlyPosingJoint(jointPose))
+            continue;
+
+        LLJoint* joint = jointPose->getJointState()->getJoint();
+        if (!joint)
+            continue;
+
+        FSDisplayedJoint record;
+        record.joint    = joint;
+        record.rotation = joint->getRotation();
+        record.position = joint->getPosition();
+        displayed.push_back(record);
+
+        joint->setRotation(jointPose->getTargetRotation());
+        joint->setPosition(jointPose->getTargetPosition());
+    }
+}
+
+void FSPoserAnimator::restoreDisplayedJoints(const std::vector<FSDisplayedJoint>& displayed)
+{
+    for (const FSDisplayedJoint& record : displayed)
+    {
+        record.joint->setRotation(record.rotation);
+        record.joint->setPosition(record.position);
+    }
+}
+
+bool FSPoserAnimator::tryGetTargetPositionRelativeToRoot(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& joint,
+                                                         LLVector3& rootRelativePosition)
+{
+    if (!isAvatarSafeToUse(avatar) || !posingMotion)
+        return false;
+
+    LLJoint* avatarJoint = avatar->getJoint(joint.jointName());
+    if (!avatarJoint)
+        return false;
+
+    std::vector<FSDisplayedJoint> displayed;
+    showTargetPose(posingMotion, displayed);
+
+    LLVector3 worldPosition = avatarJoint->getWorldPosition();
+    LLJoint*  frameJoint    = getPinFrameJoint(avatar);
+    if (frameJoint)
+        rootRelativePosition = (worldPosition - frameJoint->getWorldPosition()) * ~frameJoint->getWorldRotation();
+    else
+        rootRelativePosition = worldPosition;
+
+    restoreDisplayedJoints(displayed);
+
+    return true;
+}
+
+void FSPoserAnimator::movePinToJoint(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& joint)
+{
+    if (!posingMotion || !jointIsPinnable(joint))
+        return;
+
+    FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
+    if (!jointPose || !jointPose->getPinned())
+        return;
+
+    LLVector3 position;
+    if (tryGetTargetPositionRelativeToRoot(avatar, posingMotion, joint, position))
+        jointPose->movePin(position);
+}
+
+void FSPoserAnimator::reapplyPins(LLVOAvatar* avatar, FSPosingMotion* posingMotion)
+{
+    if (!posingMotion || !isAvatarSafeToUse(avatar))
+        return;
+
+    for (const FSPoserJoint& poserJoint : PoserJoints)
+    {
+        if (!jointIsPinnable(poserJoint))
+            continue;
+
+        FSJointPose* jointPose = posingMotion->getJointPoseByJointName(poserJoint.jointName());
+        if (!jointPose || !jointPose->getPinned())
+            continue;
+
+        pullPinnedJointToPin(avatar, posingMotion, jointPose);
+    }
+}
+
+void FSPoserAnimator::pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* posingMotion, FSJointPose* pinnedPose)
+{
+    constexpr S32 MAXIMUM_ITERATIONS = 3;       // one is nearly always enough; more cover the limb solver's rounding error
+    constexpr F32 CLOSE_ENOUGH       = 0.0005f; // meters
+    constexpr F32 STRAIGHT_LIMB      = 1e-4f;   // below this the limb has no plane to bend in
+
+    if (!pinnedPose || !posingMotion->currentlyPosingJoint(pinnedPose))
+        return;
+
+    LLJoint* movedJoint       = avatar->getJoint(pinnedPose->jointName());
+    LLJoint* parentJoint      = movedJoint ? movedJoint->getParent() : nullptr;
+    LLJoint* grandParentJoint = parentJoint ? parentJoint->getParent() : nullptr;
+    if (!grandParentJoint || !parentJointIsHinge(parentJoint))
+        return;
+
+    auto parentPoserJoint      = getPoserJointByName(parentJoint->getName());
+    auto grandParentPoserJoint = getPoserJointByName(grandParentJoint->getName());
+    if (!parentPoserJoint || !grandParentPoserJoint)
+        return;
+
+    FSJointPose* parentPose      = posingMotion->getJointPoseByJointName(parentJoint->getName());
+    FSJointPose* grandParentPose = posingMotion->getJointPoseByJointName(grandParentJoint->getName());
+    if (!parentPose || !grandParentPose)
+        return;
+
+    // a limb with a joint switched off cannot be held; the user turned it off to stop posing it
+    if (!posingMotion->currentlyPosingJoint(parentPose) || !posingMotion->currentlyPosingJoint(grandParentPose))
+        return;
+
+    LLJoint* frameJoint = getPinFrameJoint(avatar);
+
+    for (S32 iteration = 0; iteration < MAXIMUM_ITERATIONS; ++iteration)
+    {
+        std::vector<FSDisplayedJoint> displayed;
+        showTargetPose(posingMotion, displayed);
+
+        LLVector3 pinWorldPosition = pinnedPose->getPinPosition();
+        if (frameJoint)
+            pinWorldPosition = pinWorldPosition * frameJoint->getWorldRotation() + frameJoint->getWorldPosition();
+
+        const LLVector3 posA = grandParentJoint->getWorldPosition();
+        const LLVector3 posB = parentJoint->getWorldPosition();
+        const LLVector3 posC = movedJoint->getWorldPosition();
+
+        // as far as the limb can reach toward the pin
+        const LLVector3 reachableOffset = getReachablePosition(posA, posB, posC, pinWorldPosition) - posC;
+        const bool      settled         = reachableOffset.length() < CLOSE_ENOUGH;
+        if (settled)
+        {
+            restoreDisplayedJoints(displayed);
+            return;
+        }
+
+        // This is the same limb solution as dragging the joint: aim the limb, then bend it to the new length.
+        LLQuaternion frameRotChange = getRotationToAim(posA, posC, reachableOffset);
+        LLQuaternion grandParentLengthRotChange, parentLengthRotChange;
+
+        // a limb which is perfectly straight has no bend-plane, so it can only be aimed
+        const bool limbIsStraight = ((posB - posA) % (posC - posA)).length() < STRAIGHT_LIMB * (posC - posA).length();
+        if (limbIsStraight)
+        {
+            grandParentLengthRotChange = LLQuaternion::DEFAULT;
+            parentLengthRotChange      = LLQuaternion::DEFAULT;
+        }
+        else
+        {
+            getPlanarRotationAtAandB(posA, posB, posC, reachableOffset, grandParentLengthRotChange, parentLengthRotChange);
+        }
+
+        // convert rotations to local frame
+        const LLQuaternion grandParentWorldRot = grandParentJoint->getWorldRotation();
+        const LLQuaternion parentWorldRot      = parentJoint->getWorldRotation();
+
+        frameRotChange             = grandParentWorldRot * frameRotChange * ~grandParentWorldRot;
+        grandParentLengthRotChange = grandParentWorldRot * grandParentLengthRotChange * ~grandParentWorldRot;
+        parentLengthRotChange      = parentWorldRot * parentLengthRotChange * ~parentWorldRot;
+
+        if (!isUsableRotation(frameRotChange) || !isUsableRotation(grandParentLengthRotChange) || !isUsableRotation(parentLengthRotChange))
+        {
+            restoreDisplayedJoints(displayed);
+            return;
+        }
+
+        pinnedPose->setPublicRotation(mSavingToBvh, true, POSER_CHANGE_CHILDMOVE, pinnedPose->getPublicRotation()); // set up undo
+        parentPose->setPublicRotation(mSavingToBvh, true, POSER_CHANGE_ROTATION, parentLengthRotChange * parentPose->getPublicRotation());
+        // each change is pre-multiplied, so the length change, applied last, acts first
+        grandParentPose->setPublicRotation(mSavingToBvh, true, POSER_CHANGE_ROTATION, frameRotChange * grandParentPose->getPublicRotation());
+        grandParentPose->setPublicRotation(mSavingToBvh, true, POSER_CHANGE_ROTATION,
+                                           grandParentLengthRotChange * grandParentPose->getPublicRotation());
+
+        // world-locked joints below the limb keep their rotation; the parent must be compensated first
+        deRotateWorldLockedDescendants(parentPoserJoint, posingMotion, parentLengthRotChange);
+        deRotateWorldLockedDescendants(grandParentPoserJoint, posingMotion, grandParentLengthRotChange * frameRotChange);
+
+        restoreDisplayedJoints(displayed);
     }
 }
