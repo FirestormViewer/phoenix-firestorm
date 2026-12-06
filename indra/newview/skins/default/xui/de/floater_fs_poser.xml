@@ -19,6 +19,20 @@
 	<string name="header_L_UPPER_ARM">Arme</string>
 	<string name="header_L_UPPER_LEG">Beine</string>
 
+	<string name="history_undo_tip">Rückgängig: [EDIT]</string>
+	<string name="history_undo_none">Letzte Änderung rückgängig machen</string>
+	<string name="history_redo_tip">Wiederholen: [EDIT]</string>
+	<string name="history_redo_none">Letzte Änderung wiederholen</string>
+	<string name="history_kind_rotate">drehen</string>
+	<string name="history_kind_move">bewegen</string>
+	<string name="history_kind_scale">skalieren</string>
+	<string name="history_kind_reset">zurücksetzen</string>
+	<string name="history_kind_flip">umdrehen</string>
+	<string name="history_kind_recapture">erneut einfangen</string>
+	<string name="history_kind_flip_pose">Pose umdrehen</string>
+	<string name="history_kind_symmetrize">symmetrisch machen</string>
+	<string name="history_kind_load">Pose laden</string>
+
 	<!-- These are names to appear on the UI for the joints/bones/thingos -->
 	<string name="title_mPelvis">Ganzer Avatar</string>
 	<string name="title_mTorso">Oberkörper</string>
@@ -351,8 +365,9 @@
 					<button name="poser_joint_reset" tool_tip="Klicken, um alle ausgewählten Körperteile auf die Ursprungswerte zurückzusetzen."/>
 					<button name="delta_mode_toggle" tool_tip="Falls mehrere Gelenke geändert werden, diese um denselben Wert ändern anstatt in dieselbe Rotation zu versetzen. Wird auch zur Verhinderung von Gimbal Lock verwendet."/>
 					<button name="toggle_LockWorldRotation" tool_tip="Rotation In-World für die ausgewählten Glieder sperren. Gesperrte Glieder behalten dieselbe Rotation, wenn ihre Eltern-Glieder bewegt werden. Beispiel: Wenn die Augen gesperrt sind und der Kopf gedreht wird, schauen die Augen weiterhin (fast) in dieselbe Richtung."/>
+					<button name="toggle_PinJoint" tool_tip="Ausgewählte Hand/Hände oder Fuß/Füße in der aktuellen Position verankern. Verankerte Gelenke verbleiben in der aktuellen Position während der Rest des Körpers bewegt wird; Beide Füße verankern und Becken senken zum kriechen. Funktioniert mit Handgelenken und Knöcheln, wobei Arme und Beine und passende Position bewegt werden. Erneut klicken, um Verankerung aufzuheben."/>
 					<button label="Spieg." name="button_toggleMirrorRotation" tool_tip="Änderungen an gegenüberliegendem Gelenk spiegeln."/>
-					<button label="Sym." name="button_toggleSympatheticRotation" tool_tip="Gegenüberliegendes Gelenk gleichermaßen anpassen."/>
+					<button label="Kop." name="button_toggleSympatheticRotation" tool_tip="Änderungen zu gegenüberliegendem Gelenk kopieren."/>
 					<button label="W" name="poser_world_frame_toggle" tool_tip="Änderung relativ zur Welt durchführen"/>
 					<button label="A" name="poser_avatar_frame_toggle" tool_tip="Änderung relativ zum Avatar durchführen"/>
 					<button label="B" name="poser_screen_frame_toggle" tool_tip="Änderung relativ zum Bildschirm durchführen"/>
