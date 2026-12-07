@@ -3699,6 +3699,25 @@ void process_teleport_finish(LLMessageSystem* msg, void**)
         {
             // Race condition? Make sure all variables are set correctly for teleport to work
             LL_WARNS("Teleport","Messaging") << "Teleport 'finish' message without 'start'. Setting state to TELEPORT_REQUESTED" << LL_ENDL;
+            // <Kitely> When a teleport fails, the viewer remembers the failed request. From
+            // then on, until the next time that the user starts a teleport, the viewer ignores all
+            // teleport messages. This behavior is meant to ignore late-arriving messages from the
+            // failed teleport. But there's a problem: the server can also teleport the avatar, for
+            // example using llTeleportAgent. Since the user didn't start that teleport, the viewer
+            // thinks that the new teleport's messages still belong to the old failed teleport, so
+            // it ignores them. This doesn't actually prevent the teleport, because the code below
+            // connects to the new region anyway. But the viewer treats the arrival like a region
+            // crossing instead of a teleport, so the new region doesn't get into the teleport
+            // history.
+            //
+            // That's a mistake: a TeleportFinish should never be ignored, because it means that the
+            // server has *already* moved the avatar. So we forget about the failed request, and we
+            // handle this like a normal teleport. We also restart the teleport timer, because it's
+            // still counting from the failed teleport, so if we didn't restart it then it would
+            // look like the *new* teleport has timed out.
+            gAgent.clearTeleportRequest();
+            gTeleportDisplayTimer.reset();
+            // </Kitely>
             gTeleportDisplay = true;
             LLViewerMessage::getInstance()->mTeleportStartedSignal();
             gAgent.setTeleportState(LLAgent::TELEPORT_REQUESTED);
