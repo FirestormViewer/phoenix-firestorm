@@ -750,43 +750,161 @@
 							 function="Poser.ScrollListJointClick"/>
 						</scroll_list>
 					</panel>
-					<panel
+					<tab_container
 					 follows="all"
-					 background_visible="false"
-					 height="299"
+					 halign="center"
+					 height="285"
 					 layout="topleft"
 					 left="0"
 					 title="Face"
-					 name="face_joints_panel"
+					 name="face_tabs"
+					 tab_height="20"
+					 tab_width="50"
+					 tab_group="1"
+					 tab_position="top"
 					 top="0"
-					 width="481">
-						<scroll_list
-						 column_padding="2"
-						 height="300"
+					 width="235">
+						<panel
 						 follows="all"
-						 can_sort="false"
+						 background_visible="false"
+						 height="299"
 						 layout="topleft"
-						 left="2"
-						 width="479"
-						 multi_select="true"
-						 name="face_joints_scroll"
-						 top="0">
-							<scroll_list.columns
-							 label=""
-							 name="icon"
-							 relative_width="0.1"/>
-							<scroll_list.columns
-							 label="Body Part"
-							 name="joint"
-							 relative_width="0.9"/>
-							<scroll_list.columns
-							 label="jointName"
-							 name="internal_name"
-							 relative_width="0.0"/>
-							<scroll_list.commit_callback
-							 function="Poser.ScrollListJointClick"/>
-						</scroll_list>
-					</panel>
+						 left="0"
+						 title="Adjust"
+						 name="face_joints_panel"
+						 top="0"
+						 width="481">
+							<scroll_list
+							 column_padding="2"
+							 height="300"
+							 follows="all"
+							 can_sort="false"
+							 layout="topleft"
+							 left="2"
+							 width="479"
+							 multi_select="true"
+							 name="face_joints_scroll"
+							 top="0">
+								<scroll_list.columns
+								 label=""
+								 name="icon"
+								 relative_width="0.1"/>
+								<scroll_list.columns
+								 label="Body Part"
+								 name="joint"
+								 relative_width="0.9"/>
+								<scroll_list.columns
+								 label="jointName"
+								 name="internal_name"
+								 relative_width="0.0"/>
+								<scroll_list.commit_callback
+								 function="Poser.ScrollListJointClick"/>
+							</scroll_list>
+						</panel>
+						<panel
+						 follows="all"
+						 background_visible="false"
+						 height="299"
+						 layout="topleft"
+						 left="0"
+						 title="Presets"
+						 name="face_presets_panel"
+						 top="0"
+						 width="481">
+							<scroll_list
+							 column_padding="2"
+							 height="224"
+							 follows="all"
+							 can_sort="false"
+							 layout="topleft"
+							 left="2"
+							 width="479"
+							 multi_select="false"
+							 name="face_presets_scroll"
+							 top="0">
+								<scroll_list.columns
+								 label="Preset Name"
+								 name="load_file_name_column"
+								 width="170"/>
+								<scroll_list.columns
+								 label="Date"
+								 name="load_file_date_column"
+								 sort_column="load_file_date_sort_column"
+								 width="-1"/>
+								<scroll_list.columns
+								 label="Date"
+								 name="load_file_date_sort_column"
+								 width="-1"/>
+							</scroll_list>
+							<text
+							 follows="left|top"
+							 name="face_preset_strength_label"
+							 height="10"
+							 layout="topleft"
+							 left="5"
+							 top_delta="201"
+							 width="172">
+								Strength:
+							</text>
+							<slider
+							 decimal_digits="0"
+							 show_text="false"
+							 follows="left|top"
+							 height="16"
+							 increment="5"
+							 initial_value="100"
+							 layout="topleft"
+							 left_delta="5"
+							 min_val="0"
+							 max_val="200"
+							 name="face_preset_strength_slider"
+							 top_pad="5"
+							 width="120"
+							 tool_tip="How strongly to apply the preset, as a percentage of the preset itself"
+							 can_edit_text="true" />
+							<spinner
+							 height="16"
+							 decimal_digits="0"
+							 follows="left|top"
+							 increment="5"
+							 initial_value="100"
+							 top_pad="-19"
+							 left_pad="0"
+							 name="face_preset_strength_spinner"
+							 tool_tip="How strongly to apply the preset, as a percentage of the preset itself"
+							 min_val="0"
+							 max_val="200"
+							 width="47" />
+							<button
+							 follows="top|left"
+							 height="21"
+							 layout="topleft"
+							 label="Apply"
+							 image_unselected="Toolbar_Middle_Off"
+							 name="button_loadFacePose"
+							 tool_tip="Click to set the face to the selected preset, at the chosen strength. Changing the strength afterwards reworks the expression applied."
+							 top_pad="6"
+							 left="10"
+							 width="82" >
+								<button.commit_callback
+								 function="Poser.LoadFace"/>
+							</button>
+							<button
+							 follows="left|top"
+							 height="21"
+							 layout="topleft"
+							 image_unselected="Toolbar_Middle_Off"
+							 label="To Selected"
+							 name="button_loadFacePoseSelected"
+							 tool_tip="Click to set only the face bones selected on the Adjust tab to the selected preset, at the chosen strength"
+							 left_pad="3"
+							 top_delta="0"
+							 width="82" >
+								<button.commit_callback
+								 function="Poser.LoadFaceSelected"/>
+							</button>
+						</panel>
+					</tab_container>
 					<tab_container
 					 follows="all"
 					 halign="center"

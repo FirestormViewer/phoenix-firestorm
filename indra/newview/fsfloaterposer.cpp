@@ -59,6 +59,7 @@ constexpr char             POSE_INTERNAL_FORMAT_FILE_EXT[]     = ".xml";
 constexpr char             POSE_EXTERNAL_FORMAT_FILE_EXT[]     = ".bvh";
 constexpr char             POSE_SAVE_SUBDIRECTORY[]            = "poses";
 constexpr std::string_view POSE_PRESETS_HANDS_SUBDIRECTORY     = "hand_presets";
+constexpr std::string_view POSE_PRESETS_FACE_SUBDIRECTORY      = "face_presets";
 constexpr char             XML_LIST_HEADER_STRING_PREFIX[]     = "header_";
 constexpr char             XML_LIST_TITLE_STRING_PREFIX[]      = "title_";
 constexpr char             XML_JOINT_TRANSFORM_STRING_PREFIX[] = "joint_transform_";
@@ -111,6 +112,8 @@ FSFloaterPoser::FSFloaterPoser(const LLSD& key) : LLFloater(key)
     mCommitCallbackRegistrar.add("Poser.BrowseCache", [this](LLUICtrl*, const LLSD&) { onClickBrowsePoseCache(); });
     mCommitCallbackRegistrar.add("Poser.LoadLeftHand", [this](LLUICtrl*, const LLSD&) { onClickLoadLeftHandPose(); });
     mCommitCallbackRegistrar.add("Poser.LoadRightHand", [this](LLUICtrl*, const LLSD&) { onClickLoadRightHandPose(); });
+    mCommitCallbackRegistrar.add("Poser.LoadFace", [this](LLUICtrl*, const LLSD&) { onClickLoadFacePose(false); });
+    mCommitCallbackRegistrar.add("Poser.LoadFaceSelected", [this](LLUICtrl*, const LLSD&) { onClickLoadFacePose(true); });
 
     mCommitCallbackRegistrar.add("Poser.FlipPose", [this](LLUICtrl*, const LLSD&) { onClickFlipPose(); });
     mCommitCallbackRegistrar.add("Poser.FlipJoint", [this](LLUICtrl*, const LLSD&) { onClickFlipSelectedJoints(); });
@@ -168,6 +171,21 @@ bool FSFloaterPoser::postBuild()
     mPoseSaveNameEditor->setPrevalidate(&LLTextValidate::validateASCIIPrintableNoPipe);
 
     mHandPresetsScrollList = getChild<LLScrollListCtrl>("hand_presets_scroll");
+    mFacePresetsScrollList = getChild<LLScrollListCtrl>("face_presets_scroll");
+    mFacePresetStrengthSlider = getChild<LLSliderCtrl>("face_preset_strength_slider");
+    mFacePresetStrengthSpnr   = getChild<LLUICtrl>("face_preset_strength_spinner");
+    mFacePresetStrengthSlider->setCommitCallback(
+        [this](LLUICtrl*, const LLSD&)
+        {
+            mFacePresetStrengthSpnr->setValue(mFacePresetStrengthSlider->getValue());
+            onFacePresetStrengthChanged();
+        });
+    mFacePresetStrengthSpnr->setCommitCallback(
+        [this](LLUICtrl*, const LLSD&)
+        {
+            mFacePresetStrengthSlider->setValue(mFacePresetStrengthSpnr->getValue());
+            onFacePresetStrengthChanged();
+        });
 
     mPosXSlider = getChild<LLSliderCtrl>("av_position_inout");
     mPosYSlider = getChild<LLSliderCtrl>("av_position_leftright");
@@ -223,7 +241,8 @@ bool FSFloaterPoser::postBuild()
     mTrackballButtonPnl = getChild<LLPanel>("trackball_button_panel");
     mPositionRotationPnl = getChild<LLPanel>("positionRotation_panel");
     mBodyJointsPnl = getChild<LLPanel>("body_joints_panel");
-    mFaceJointsPnl = getChild<LLPanel>("face_joints_panel");
+    mFaceTabs = getChild<LLTabContainer>("face_tabs");
+    mFaceJointsPnl = mFaceTabs->getChild<LLPanel>("face_joints_panel");
     mHandsTabs = getChild<LLTabContainer>("hands_tabs");
     mHandsJointsPnl = mHandsTabs->getChild<LLPanel>("hands_joints_panel");
     mMiscJointsPnl = getChild<LLPanel>("misc_joints_panel");
@@ -267,6 +286,7 @@ void FSFloaterPoser::onOpen(const LLSD& key)
     refreshJointScrollListMembers();
     onJointTabSelect();
     refreshPoseScroll(mHandPresetsScrollList, POSE_PRESETS_HANDS_SUBDIRECTORY);
+    refreshPoseScroll(mFacePresetsScrollList, POSE_PRESETS_FACE_SUBDIRECTORY);
     startPosingSelf();
 
     enableVisualManipulators();
@@ -419,7 +439,7 @@ void FSFloaterPoser::specifyVisualManipulatorArea() const
     {
         if (activeTab == mBodyJointsPnl)
             area = POSER_JOINT_AREA_BODY;
-        else if (activeTab == mFaceJointsPnl)
+        else if (activeTab == mFaceTabs)
             area = POSER_JOINT_AREA_FACE;
         else if (activeTab == mHandsTabs)
             area = POSER_JOINT_AREA_HANDS;
@@ -621,53 +641,52 @@ void FSFloaterPoser::createUserPoseDirectoryIfNeeded()
     std::string userPath =
         gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY);
 
-    std::string userHandPresetsPath = userPath + gDirUtilp->getDirDelimiter() + std::string(POSE_PRESETS_HANDS_SUBDIRECTORY);
-
     try
     {
-        if (!gDirUtilp->fileExists(userHandPresetsPath))
+        if (!gDirUtilp->fileExists(userPath))
         {
-            if (!gDirUtilp->fileExists(userPath))
-            {
-                LL_WARNS("Poser") << "Couldn't find folder: " << userPath << " - creating one." << LL_ENDL;
-                LLFile::mkdir(userPath);
-            }
-
-            if (!gDirUtilp->fileExists(userHandPresetsPath))
-            {
-                LL_WARNS("Poser") << "Couldn't find folder: " << userHandPresetsPath << " - creating one." << LL_ENDL;
-                LLFile::mkdir(userHandPresetsPath);
-            }
+            LL_WARNS("Poser") << "Couldn't find folder: " << userPath << " - creating one." << LL_ENDL;
+            LLFile::mkdir(userPath);
         }
 
-        std::string sourcePresetPath =
-            gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, POSE_SAVE_SUBDIRECTORY, std::string(POSE_PRESETS_HANDS_SUBDIRECTORY));
-
-        if (!gDirUtilp->fileExists(sourcePresetPath))
+        for (std::string_view presetSubDirectory : { POSE_PRESETS_HANDS_SUBDIRECTORY, POSE_PRESETS_FACE_SUBDIRECTORY })
         {
-            LL_WARNS("Poser") << "Can not copy poser presets because failed to find path: " << sourcePresetPath << LL_ENDL;
-            return;
-        }
+            std::string userPresetsPath = userPath + gDirUtilp->getDirDelimiter() + std::string(presetSubDirectory);
+            if (!gDirUtilp->fileExists(userPresetsPath))
+            {
+                LL_WARNS("Poser") << "Couldn't find folder: " << userPresetsPath << " - creating one." << LL_ENDL;
+                LLFile::mkdir(userPresetsPath);
+            }
 
-        auto posesToCopy = gDirUtilp->getFilesInDir(sourcePresetPath);
-        for (const auto& pose : posesToCopy)
-        {
-            std::string source      = sourcePresetPath + gDirUtilp->getDirDelimiter() + pose;
-            std::string destination = userHandPresetsPath + gDirUtilp->getDirDelimiter() + pose;
+            std::string sourcePresetPath =
+                gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, POSE_SAVE_SUBDIRECTORY, std::string(presetSubDirectory));
 
-            S32 sourceVersion = tryGetPoseVersion(source);
-            S32 destinationVersion = tryGetPoseVersion(destination);
-            if (destinationVersion >= sourceVersion)
+            if (!gDirUtilp->fileExists(sourcePresetPath))
+            {
+                LL_WARNS("Poser") << "Can not copy poser presets because failed to find path: " << sourcePresetPath << LL_ENDL;
                 continue;
-
-            if (gDirUtilp->fileExists(destination))
-            {
-                LL_WARNS("Poser") << "Removing pose file " << destination << " to replace with updated version " << LL_ENDL;
-                LLFile::remove(destination);
             }
 
-            if (!LLFile::copy(source, destination))
-                LL_WARNS("Poser") << "Failed to copy " << source << " to " << destination << LL_ENDL;
+            auto posesToCopy = gDirUtilp->getFilesInDir(sourcePresetPath);
+            for (const auto& pose : posesToCopy)
+            {
+                std::string source      = sourcePresetPath + gDirUtilp->getDirDelimiter() + pose;
+                std::string destination = userPresetsPath + gDirUtilp->getDirDelimiter() + pose;
+
+                S32 sourceVersion = tryGetPoseVersion(source);
+                S32 destinationVersion = tryGetPoseVersion(destination);
+                if (destinationVersion >= sourceVersion)
+                    continue;
+
+                if (gDirUtilp->fileExists(destination))
+                {
+                    LL_WARNS("Poser") << "Removing pose file " << destination << " to replace with updated version " << LL_ENDL;
+                    LLFile::remove(destination);
+                }
+
+                if (!LLFile::copy(source, destination))
+                    LL_WARNS("Poser") << "Failed to copy " << source << " to " << destination << LL_ENDL;
+            }
         }
     }
     catch (const std::exception& e)
@@ -1245,11 +1264,20 @@ S32 FSFloaterPoser::tryGetPoseVersion(std::string pathToPoseFile)
 
 void FSFloaterPoser::onClickLoadHandPose(bool isRightHand)
 {
+    if (!mHandPresetsScrollList)
+        return;
+
     LLScrollListItem* item = mHandPresetsScrollList->getFirstSelected();
     if (!item)
         return;
 
-    std::string poseName = item->getColumn(0)->getValue().asString();
+    LLScrollListCell* nameCell = item->getColumn(0);
+    if (!nameCell)
+        return;
+
+    std::string poseName = nameCell->getValue().asString();
+    if (poseName.empty())
+        return;
     std::string pathname = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY, std::string(POSE_PRESETS_HANDS_SUBDIRECTORY));
     if (!gDirUtilp->fileExists(pathname))
         return;
@@ -1315,6 +1343,184 @@ void FSFloaterPoser::onClickLoadHandPose(bool isRightHand)
     }
 
     onJointTabSelect(); // the edit has ended, so this refreshes the sliders, undo buttons and manipulators
+}
+
+void FSFloaterPoser::onClickLoadFacePose(bool selectedJointsOnly)
+{
+    if (!mFacePresetsScrollList || !mFaceJointsScrollList)
+        return;
+
+    LLScrollListItem* item = mFacePresetsScrollList->getFirstSelected();
+    if (!item)
+        return;
+
+    LLScrollListCell* nameCell = item->getColumn(0);
+    if (!nameCell)
+        return;
+
+    std::string poseName = nameCell->getValue().asString();
+    if (poseName.empty())
+        return;
+
+    std::string fullPath =
+        gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY, std::string(POSE_PRESETS_FACE_SUBDIRECTORY), poseName + POSE_INTERNAL_FORMAT_FILE_EXT);
+    if (!gDirUtilp->fileExists(fullPath))
+        return;
+
+    LLVOAvatar* avatar = getUiSelectedAvatar();
+    if (!avatar)
+        return;
+    if (!havePermissionToAnimateAvatar(avatar) && !havePermissionToAnimateOtherAvatar(avatar))
+        return;
+    if (!mPoserAnimator.isPosingAvatar(avatar))
+        return;
+
+    std::set<std::string> selectedJointNames;
+    if (selectedJointsOnly)
+    {
+        for (auto selectedItem : mFaceJointsScrollList->getAllSelected())
+        {
+            if (!selectedItem)
+                continue;
+
+            LLScrollListCell* cell = selectedItem->getColumn(COL_UUID);
+            if (cell && !cell->getValue().asString().empty())
+                selectedJointNames.insert(cell->getValue().asString());
+        }
+
+        if (selectedJointNames.empty())
+            return;
+    }
+
+    std::map<std::string, LLSD> preset;
+    try
+    {
+        LLSD       pose;
+        llifstream infile;
+
+        infile.open(fullPath);
+        if (!infile.is_open())
+            return;
+
+        while (!infile.eof())
+        {
+            S32 lineCount = LLSDSerialize::fromXML(pose, infile);
+            if (lineCount == LLSDParser::PARSE_FAILURE)
+            {
+                LL_WARNS("Posing") << "Failed to parse loading a file for a face: " << poseName << LL_ENDL;
+                return;
+            }
+
+            for (LLSD::map_const_iterator itr = pose.beginMap(); itr != pose.endMap(); ++itr)
+            {
+                if (!itr->second.isMap())
+                    continue;
+
+                const FSPoserAnimator::FSPoserJoint* poserJoint = mPoserAnimator.getPoserJointByName(itr->first);
+                if (!poserJoint || poserJoint->boneType() != FACE)
+                    continue;
+
+                if (selectedJointsOnly && !selectedJointNames.count(poserJoint->jointName()))
+                    continue;
+
+                preset[poserJoint->jointName()] = itr->second;
+            }
+        }
+    }
+    catch (const std::exception& e)
+    {
+        LL_WARNS("Posing") << "Threw an exception trying to load a face pose: " << poseName << " exception: " << e.what() << LL_ENDL;
+        return;
+    }
+
+    if (preset.empty())
+        return;
+
+    mAppliedFacePreset         = std::move(preset);
+    mAppliedFacePresetAvatarId = avatar->getID();
+    applyFacePreset(avatar);
+}
+
+void FSFloaterPoser::onFacePresetStrengthChanged()
+{
+    if (mAppliedFacePreset.empty())
+        return;
+
+    LLVOAvatar* avatar = getUiSelectedAvatar();
+    if (!avatar || avatar->getID() != mAppliedFacePresetAvatarId)
+        return;
+    if (!havePermissionToAnimateAvatar(avatar) && !havePermissionToAnimateOtherAvatar(avatar))
+        return;
+    if (!mPoserAnimator.isPosingAvatar(avatar))
+        return;
+
+    applyFacePreset(avatar);
+}
+
+void FSFloaterPoser::applyFacePreset(LLVOAvatar* avatar)
+{
+    if (!avatar || !mFacePresetStrengthSlider)
+        return;
+
+    // the preset's values are scaled: 100% applies them as saved, 0% returns the face to its base
+    F32 strength = llclamp(mFacePresetStrengthSlider->getValueF32(), 0.f, 200.f) / 100.f;
+
+    // reads a saved vector, if the preset has a well-formed one by that name
+    auto tryGetVector = [](const LLSD& values, const char* key, LLVector3& vec3) -> bool
+    {
+        if (!values.has(key))
+            return false;
+
+        const LLSD& value = values[key];
+        if (!value.isArray() || value.size() != 3)
+            return false;
+
+        vec3.setValue(value);
+        return true;
+    };
+
+    const bool savingToBvh = getSavingToBvh();
+
+    {
+        // changes of strength in quick succession merge into one undo step with this one
+        FSScopedPoseEdit edit(mPoserAnimator, avatar, POSER_EDIT_LOAD);
+        LLVector3        vec3;
+
+        for (const auto& [jointName, values] : mAppliedFacePreset)
+        {
+            if (!values.isMap())
+                continue;
+
+            const FSPoserAnimator::FSPoserJoint* poserJoint = mPoserAnimator.getPoserJointByName(jointName);
+            if (!poserJoint)
+                continue;
+
+            mPoserAnimator.setPosingAvatarJoint(avatar, *poserJoint, true);
+
+            if (tryGetVector(values, "position", vec3))
+                mPoserAnimator.loadJointPosition(avatar, poserJoint, true, vec3 * strength);
+
+            if (tryGetVector(values, "rotation", vec3))
+            {
+                // a face preset is a set of small changes, made the way any other edit is: zeroing the base rotation
+                // when saving to BVH, so the expression exports; and keeping a base rotation the user already zeroed
+                bool zeroBaseRotation = savingToBvh || mPoserAnimator.userSetBaseRotationToZero(avatar, *poserJoint) ||
+                                        (values.has("jointBaseRotationIsZero") && values["jointBaseRotationIsZero"].asBoolean());
+
+                // the edit records this change, so the joint's earlier history stays undoable
+                mPoserAnimator.loadJointRotation(avatar, poserJoint, zeroBaseRotation, zeroBaseRotation, vec3 * strength, false);
+            }
+
+            if (tryGetVector(values, "scale", vec3))
+                mPoserAnimator.loadJointScale(avatar, poserJoint, true, vec3 * strength);
+        }
+
+        addBoldToScrollList(mFaceJointsScrollList, avatar);
+    }
+
+    // the edit has ended, so refresh the sliders, undo buttons and manipulators; the joint selection has not changed,
+    // so there is no joint to point out with the beacon
+    refreshControlsForSelectedJoints();
 }
 
 bool FSFloaterPoser::poseFileStartsFromTeePose(const std::string& poseFileName)
@@ -1404,6 +1610,7 @@ bool FSFloaterPoser::loadPoseFromXml(LLVOAvatar* avatar, const std::string& pose
 
         // loading a pose starts afresh: nothing before it can be undone
         mPoserAnimator.clearHistory(avatar);
+        mAppliedFacePreset.clear(); // nor should a change of face preset strength rework the face it loads
 
         loadSuccess = true;
         while (!infile.eof())
@@ -1981,7 +2188,7 @@ void FSFloaterPoser::selectJointByName(const std::string& jointName)
     std::vector<LLPanel*> panels = {
         mPositionRotationPnl,
         mBodyJointsPnl,
-        mFaceJointsPnl,
+        mFaceTabs,
         mHandsTabs,
         mMiscJointsPnl,
         mCollisionVolumesPnl
@@ -2002,9 +2209,11 @@ void FSFloaterPoser::selectJointByName(const std::string& jointName)
         LLPanel* panel = tabContainer->getPanelByIndex(i);
         tabContainer->selectTabPanel(panel);
 
-        // Hands tab has own tabpanel for hands and presets, want to select a joint
+        // Hands and face tabs have their own tabpanels for joints and presets, want to select a joint
         if (panel == mHandsTabs)
             mHandsTabs->selectTabPanel(mHandsJointsPnl);
+        else if (panel == mFaceTabs)
+            mFaceTabs->selectTabPanel(mFaceJointsPnl);
 
         auto scrollList = getScrollListForTab(panel);
         if (!scrollList)
@@ -2044,7 +2253,7 @@ LLScrollListCtrl* FSFloaterPoser::getScrollListForTab(LLPanel* tabPanel) const
     {
         return mBodyJointsScrollList;
     }
-    else if (tabPanel == mFaceJointsPnl)
+    else if (tabPanel == mFaceTabs)
     {
         return mFaceJointsScrollList;
     }
@@ -2569,12 +2778,17 @@ LLVector3 FSFloaterPoser::getScaleOfFirstSelectedJoint() const
 
 void FSFloaterPoser::onJointTabSelect()
 {
+    markSelectedJointsToHighlight();
+    refreshControlsForSelectedJoints();
+}
+
+void FSFloaterPoser::refreshControlsForSelectedJoints()
+{
     refreshPositionSlidersAndSpinners();
     refreshRotationSlidersAndSpinners(); 
     refreshTrackpadCursor();
     enableOrDisableRedoAndUndoButton();
     refreshScaleSlidersAndSpinners();
-    markSelectedJointsToHighlight();
     specifyVisualManipulatorArea();
     updateVisualManipulators();
     refreshPinButton();
