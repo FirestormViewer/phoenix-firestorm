@@ -850,7 +850,7 @@
       reference="White"/>
    <color
       name="MultiSliderThumbCenterSelectedColor"
-      reference="Green"/>
+      value="1.000 0.820 0.000 1.000"/>
    <color
       name="MultiSliderThumbOutlineColor"
       reference="Unused?"/>
@@ -937,7 +937,7 @@
       reference="NameTagFriend"/>
    <color
       name="ObjectChatColor"
-      value="0.56 0.36 0.25 1.0"/>
+      value="0.788 0.604 0.431 1.0"/>
    <color
       name="ObjectIMColor"
       reference="ObjectChatColor"/>
@@ -1234,13 +1234,13 @@
       reference="LabelTextColor"/>
 
    <color
-      name="Phototools_Header"
+      name="HighlightPanelBackground"
       value="0.250 0.250 0.250 1.0"/>
 
    <!-- syntax highlighting (LSL Scripts) -->
    <color
       name="ScriptText"
-      reference="Yellow"/>
+      value="0.918 0.918 0.678 1.000"/>
    <color
       name="ScriptBackground"
       value="0.100 0.100 0.100 1.000"/>
@@ -1249,7 +1249,7 @@
       reference="Yellow"/>
    <color
       name="SyntaxLslComment"
-      value="0.694 0.388 0.294 1.000"/>
+      value="0.788 0.541 0.451 1.000"/>
    <color
       name="SyntaxLslConstant"
       value="0 0.6 0.6 1"/>
@@ -1267,10 +1267,10 @@
       value="0.9 0.0 0.66, 1"/>
    <color
       name="SyntaxLslEvent"
-      value="0.117 0.379 1.000 1.000"/>
+      value="0.420 0.608 1.000 1.000"/>
    <color
       name="SyntaxLslFunction"
-      value="0.787 0.221 0.391 1.000"/>
+      value="0.878 0.424 0.549 1.000"/>
    <color
       name="SyntaxLslGodMode"
       value="0.7 .2 .35 1"/>
@@ -1305,13 +1305,13 @@
       value=".5 .1 .3 1"/>
    <color
       name="SyntaxLslIntegerConstant"
-      value="0.421 0.421 0.884 1.000"/>
+      value="0.576 0.576 0.949 1.000"/>
    <color
       name="SyntaxLslStringConstant"
       reference="SyntaxLslStringLiteral"/>
    <color
       name="SyntaxLslFloatConstant"
-      value="0.570 0.284 0.857 1.000"/>
+      value="0.710 0.549 0.922 1.000"/>
    <color
       name="SyntaxLslCompoundConstant"
       value=".4 .2 .4 1"/>
