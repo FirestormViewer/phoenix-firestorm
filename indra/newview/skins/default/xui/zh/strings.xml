@@ -758,6 +758,9 @@ support@secondlife.com.
 	<string name="TooltipFSUrlEntryWear">
 		點擊穿戴當前檔案夾內物件
 	</string>
+	<string name="TooltipFSUrlEntryCamera">
+		點擊可將相機移到這個視角
+	</string>
 	<string name="CurrentURL" value=" CurrentURL: [CurrentURL]" />
 	<string name="TooltipEmail">
 		點擊建立電子郵件
@@ -818,6 +821,9 @@ support@secondlife.com.
 	</string>
 	<string name="BUTTON_SNOOZE">
 		休眠
+	</string>
+	<string name="BUTTON_PIN">
+		釘選位置與大小
 	</string>
 	<!-- ToolTips for notecards -->
 	<string name="TooltipNotecardNotAllowedTypeDrop">
@@ -6127,6 +6133,12 @@ support@secondlife.com.
 	<string name="Command_Build_Label">
 		建造
 	</string>
+	<string name="Command_CameraBookmarks_Label">
+		相機書籤
+	</string>
+	<string name="Command_CameraBookmarks_Tooltip">
+		儲存相機視角並隨時回到該視角，或將其作為導覽播放
+	</string>
 	<string name="Command_Chat_Label">
 		聊天
 	</string>
@@ -6936,6 +6948,36 @@ SecondLife.com網站的「支援」部分
 	<string name="FSCameraPositionParseError">
 		無效的攝影機位置。格式應為：&lt;x, y, z&gt; 或 &lt;x, y, z&gt;|&lt;fx, fy, fz&gt;|roll（本地座標）。
 	</string>
+	<string name="FSCameraTourUnnamed">
+		導覽
+	</string>
+	<string name="FSCmdLineCamBookmarkUsage">
+		相機書籤（用法：cmd add [name]、cmd follow [name]、cmd followturn [name]、cmd go [name]、cmd print [name]、cmd tour [name]、cmd stop、cmd list）。print 會將目前視角或某個書籤的連結顯示在附近聊天中。follow 會讓相機保持相對於目前所對準的目標：Alt 點擊的焦點、選取的物件或您的化身；followturn 還會隨目標一起轉向。指令字即為 FSCmdLineCamBookmark 設定。
+	</string>
+	<string name="FSCmdLineCamBookmarkAdded">
+		已新增相機書籤「[NAME]」：[LINK]
+	</string>
+	<string name="FSCmdLineCamBookmarkGo">
+		正在前往相機書籤「[NAME]」。
+	</string>
+	<string name="FSCmdLineCamBookmarkNotFound">
+		沒有符合「[NAME]」的相機書籤。
+	</string>
+	<string name="FSCmdLineCamBookmarkRlvLocation">
+		無法輸出相機連結：區域名稱已被 RLVa 隱藏。
+	</string>
+	<string name="FSCmdLineCamTourNotFound">
+		沒有符合「[NAME]」的相機導覽。
+	</string>
+	<string name="FSCmdLineCamTourPlaying">
+		正在播放相機導覽「[NAME]」。按 ESC 結束。
+	</string>
+	<string name="FSCmdLineCamTourStopped">
+		相機導覽已停止。
+	</string>
+	<string name="FSCmdLineCamBookmarkList">
+		相機書籤：[BOOKMARKS]。相機導覽：[TOURS]。
+	</string>
 	<string name="FSCmdLineZOffsetUsage">
 		設定化身懸浮高度（用法：/zoffset value 或 +delta）。
 	</string>
@@ -7547,6 +7589,9 @@ SecondLife.com網站的「支援」部分
 	<string name="FSUrlEntryWearLabel">
 		穿戴庫存檔案夾
 	</string>
+	<string name="FSUrlEntryCameraLabel">
+		相機視角於
+	</string>
 	<string name="TexturePickerOutfitHeader">
 		物件圖片
 	</string>
@@ -7613,5 +7658,9 @@ SecondLife.com網站的「支援」部分
 	</string>
 	<string name="FSMacOSNewViewerInstance">
 		新查看器執行個體
+	</string>
+	<!-- 遊戲控制器 -->
+	<string name="UseGameControlInputs">
+		使用遊戲手把輸入。
 	</string>
 </strings>

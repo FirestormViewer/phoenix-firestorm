@@ -80,8 +80,12 @@ class FSFloaterPoser : public LLFloater, public LLEditMenuHandler
 {
     friend class LLFloaterReg;
     FSFloaterPoser(const LLSD &key);
+    ~FSFloaterPoser() override;
 public:
-    void updatePosedBones(const std::string& jointName, const LLQuaternion& rotation, const LLVector3& position, const LLVector3& scale);
+    void updatePosedBones(const std::string& jointName, const LLQuaternion& rotation);
+    void beginPosedBoneDrag() { mPoserAnimator.beginJointDrag(); }
+    void endPosedBoneDrag() { mPoserAnimator.endJointDrag(); }
+    void dragPosedBone(const std::string& jointName, const LLVector3& offset);
     LLQuaternion getManipGimbalRotation(const std::string& jointName);
     void selectJointByName(const std::string& jointName);
     void undo() override { onUndoLastChange(); };
@@ -89,6 +93,9 @@ public:
     void redo() override { onRedoLastChange(); };
     bool canRedo() const override { return true; }
  private:
+    // Gets the selected avatar and the named joint, if a manipulator may change them
+    const FSPoserAnimator::FSPoserJoint* getManipTarget(const std::string& jointName, LLVOAvatar*& avatar);
+    void refreshAfterManip();
     // Helper function to encapsualte save logic
     void doPoseSave(LLVOAvatar* avatar, const std::string& filename);
     bool postBuild() override;
@@ -137,13 +144,13 @@ public:
     /// Gets the collection of poser joints currently selected on the active bones-tab of the UI.
     /// </summary>
     /// <returns>The selected joints</returns>
-    std::vector<FSPoserAnimator::FSPoserJoint*> getUiSelectedPoserJoints() const;
+    std::vector<const FSPoserAnimator::FSPoserJoint*> getUiSelectedPoserJoints() const;
 
     /// <summary>
     /// Updates the visual with the first selected joint from the supplied collection, if any.
     /// </summary>
     /// <param name="joints">The collection of selected joints.</param>
-    void updateManipWithFirstSelectedJoint(const std::vector<FSPoserAnimator::FSPoserJoint*>& joints) const;
+    void updateManipWithFirstSelectedJoint(const std::vector<const FSPoserAnimator::FSPoserJoint*>& joints) const;
 
     /// <summary>
     /// Gets a detectable avatar by its UUID.
@@ -215,7 +222,7 @@ public:
     /// Thus keep your UI synced with less gets.
     /// </remarks>    
     void setSelectedJointsRotation(const LLVector3& absoluteRot, const LLVector3& deltaRot);
-    void setSelectedJointsPosition(F32 x, F32 y, F32 z);
+    void setSelectedJointsPosition(const LLVector3& deltaPos);
     void setSelectedJointsScale(F32 x, F32 y, F32 z);
     /// <summary>
     /// Yeilds the rotation of the first selected joint (one may multi-select).
@@ -251,17 +258,30 @@ public:
     void stopPosingAllAvatars();
     // visual manipulators control
     void enableVisualManipulators();
-    void disableVisualManipulators();
-    void setVisualManipulators(LLVOAvatar* avatar);
+    void disableVisualManipulators() const;
+    void retargetVisualManipulators(LLVOAvatar* avatar) const;
+    void updateVisualManipulators() const;
+    // Whether the settings for the joint markers and gimbals are on show
+    bool isShowingMarkerSettings() const;
+    void specifyVisualManipulatorArea() const;
 
     // Visual cue for which bone is under the mouse-cursor
     void drawOnHoverJointHint();
+    /// <summary>
+    /// Starts the debug highlighting of the selected joints on the UI, if enabled.
+    /// </summary>
     void markSelectedJointsToHighlight();
 
     // UI Event Handlers
     void onAvatarsRefresh();
     void onAvatarSelect();
     void onJointTabSelect();
+
+    /// <summary>
+    /// Refreshes the sliders, buttons and manipulators which describe the selected joints, after they or the pose change.
+    /// Unlike onJointTabSelect(), it does not point out the selected joint with the beacon.
+    /// </summary>
+    void refreshControlsForSelectedJoints();
     void onToggleMirrorChange();
     void onToggleSympatheticChange();
     void onToggleRotationFrameButton(const LLUICtrl* toggleButton);
@@ -284,11 +304,35 @@ public:
     void onClickLoadLeftHandPose();
     void onClickLoadRightHandPose();
     void onClickLoadHandPose(bool isRightHand);
+
+    /// <summary>
+    /// Applies the face preset selected in the face presets list to the selected avatar, scaled by the face preset strength.
+    /// </summary>
+    /// <param name="selectedJointsOnly">Whether to apply it only to the face joints selected in the face joints list.</param>
+    void onClickLoadFacePose(bool selectedJointsOnly);
+
+    /// <summary>
+    /// Re-applies the face preset last applied, to the joints it was applied to, at the current face preset strength.
+    /// </summary>
+    void onFacePresetStrengthChanged();
+
+    /// <summary>
+    /// Applies the remembered face preset to the supplied avatar at the current face preset strength, as one undoable step.
+    /// </summary>
+    void applyFacePreset(LLVOAvatar* avatar);
     void onClickSavingToBvh();
     void onCommitSpinner(const LLUICtrl* spinner, const S32 ID);
     void onCommitSlider(const LLUICtrl* slider, const S32 id);
     void onClickSymmetrize(const S32 ID);
     void onClickLockWorldRotBtn();
+    /// <summary>
+    /// Pins the selected wrists and ankles where they are, or releases them if all are already pinned.
+    /// </summary>
+    void onClickPinJointBtn();
+    /// <summary>
+    /// Enables the pin button when a wrist or ankle that is being posed is selected, and shows whether the selection is pinned.
+    /// </summary>
+    void refreshPinButton();
 
     // UI Refreshments
     void refreshRotationSlidersAndSpinners();
@@ -296,6 +340,16 @@ public:
     void refreshScaleSlidersAndSpinners();
     void refreshTrackpadCursor();
     void enableOrDisableRedoAndUndoButton();
+
+    /// <summary>
+    /// Gets the selected joints which are being posed: those undo and redo act on.
+    /// </summary>
+    std::vector<const FSPoserAnimator::FSPoserJoint*> getPosedSelectedJoints(LLVOAvatar* avatar);
+
+    /// <summary>
+    /// Makes the tool-tip for the undo or redo button.
+    /// </summary>
+    std::string describeHistoryEntry(const FSPoseHistoryEntry* entry, const std::string& stringPrefix);
 
 
     /// <summary>
@@ -453,15 +507,31 @@ public:
     /// <param name="fileStream">The stream to write the position and/or rotation to.</param>
     /// <param name="avatar">The avatar owning the supplied joint.</param>
     /// <param name="joint">The joint whose position and/or rotation should be written.</param>
-    void writeBvhMotion(llofstream* fileStream, LLVOAvatar* avatar, const FSPoserAnimator::FSPoserJoint* joint);
+    /// <param name="skeleton">The default skeleton, from which collision volume values are built.</param>
+    void writeBvhMotion(llofstream* fileStream, LLVOAvatar* avatar, const FSPoserAnimator::FSPoserJoint* joint,
+                        const std::vector<LLJointData>& skeleton);
 
     /// <summary>
     /// Writes a fragment of the 'single line' representing the first animation frame within the BVH file respresenting the positions and/or
     /// rotations.
     /// </summary>
     /// <param name="fileStream">The stream to write the position and/or rotation to.</param>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
     /// <param name="joint">The joint whose position and/or rotation should be written.</param>
-    void writeFirstFrameOfBvhMotion(llofstream* fileStream, const FSPoserAnimator::FSPoserJoint* joint);
+    /// <param name="skeleton">The default skeleton, from which collision volume values are built.</param>
+    void writeFirstFrameOfBvhMotion(llofstream* fileStream, LLVOAvatar* avatar, const FSPoserAnimator::FSPoserJoint* joint,
+                                    const std::vector<LLJointData>& skeleton);
+
+    /// <summary>
+    /// Writes the position and rotation of a collision volume for one frame of a BVH file.
+    /// </summary>
+    /// <param name="fileStream">The stream to write the position and rotation to.</param>
+    /// <param name="avatar">The avatar owning the supplied collision volume.</param>
+    /// <param name="joint">The collision volume whose position and rotation should be written.</param>
+    /// <param name="skeleton">The default skeleton, from which collision volume values are built.</param>
+    /// <param name="includeUserChanges">Whether to apply the poser's changes to the default values.</param>
+    void writeBvhCollisionVolumeMotion(llofstream* fileStream, LLVOAvatar* avatar, const FSPoserAnimator::FSPoserJoint& joint,
+                                       const std::vector<LLJointData>& skeleton, bool includeUserChanges);
 
     /// <summary>
     /// Generates a string with the supplied number of tab-chars.
@@ -480,6 +550,12 @@ public:
     std::string static positionToString(const LLVector3& val);
 
     /// <summary>
+    /// As positionToString, but keeping the viewer's axis order.
+    /// llbvhloader.cpp has no translation for collision volumes, so reads their values without changing axes.
+    /// </summary>
+    std::string static collisionVolumePositionToString(const LLVector3& val);
+
+    /// <summary>
     /// Performs an angle module of the supplied value to between -180 & 180 (degrees).
     /// </summary>
     /// <param name="value">The value to modulo.</param>
@@ -494,7 +570,8 @@ public:
     LLTool*    mJointRotTool{ nullptr };
 
     LLVector3 mLastSliderRotation;
-    FSPoserAnimator::FSPoserJoint* mLastSelectedJoint{ nullptr };
+    LLVector3 mLastSliderPosition;
+    const FSPoserAnimator::FSPoserJoint* mLastSelectedJoint{ nullptr };
     U64                            timeFadeStartedMicrosec;
 
     FSVirtualTrackpad* mAvatarTrackball{ nullptr };
@@ -515,6 +592,10 @@ public:
 
     LLTabContainer* mJointsTabs{ nullptr };
     LLTabContainer* mHandsTabs{ nullptr };
+    LLTabContainer* mFaceTabs{ nullptr };
+    LLTabContainer* mSettingsTabs{ nullptr };
+    // The joints selected on the last joint tab shown, for the gimbal while the marker settings are open
+    mutable std::vector<const FSPoserAnimator::FSPoserJoint*> mLastTabSelectedJoints;
 
     LLScrollListCtrl* mAvatarSelectionScrollList{ nullptr };
     LLScrollListCtrl* mBodyJointsScrollList{ nullptr };
@@ -525,6 +606,14 @@ public:
     LLScrollListCtrl* mEntireAvJointScroll{ nullptr };
     LLScrollListCtrl* mPosesScrollList{ nullptr };
     LLScrollListCtrl* mHandPresetsScrollList{ nullptr };
+    LLScrollListCtrl* mFacePresetsScrollList{ nullptr };
+    LLSliderCtrl*     mFacePresetStrengthSlider{ nullptr };
+    LLUICtrl*         mFacePresetStrengthSpnr{ nullptr };
+
+    // The face preset last applied, as saved (joint name to its values), the joints it was applied to, and to whom;
+    // so that changing the strength rescales the expression showing, rather than loading the one selected in the list.
+    std::map<std::string, LLSD> mAppliedFacePreset;
+    LLUUID                      mAppliedFacePresetAvatarId;
 
     LLButton* mToggleVisualManipulators{ nullptr };
     LLButton* mStartStopPosingBtn{ nullptr };
@@ -537,6 +626,7 @@ public:
     LLButton* mRecaptureBtn{ nullptr };
     LLButton* mTogglePosingBonesBtn{ nullptr };
     LLButton* mToggleLockWorldRotBtn{ nullptr };
+    LLButton* mTogglePinJointBtn{ nullptr };
     LLButton* mToggleMirrorRotationBtn{ nullptr };
     LLButton* mToggleSympatheticRotationBtn{ nullptr };
     LLButton* mToggleDeltaModeBtn{ nullptr };
@@ -561,6 +651,7 @@ public:
     LLPanel* mHandsJointsPnl{ nullptr };
     LLPanel* mMiscJointsPnl{ nullptr };
     LLPanel* mCollisionVolumesPnl{ nullptr };
+    LLPanel* mMarkerSettingsPnl{ nullptr };
     LLPanel* mPosesLoadSavePnl{ nullptr };
     LLPanel* mPositionPnl{ nullptr };
     LLPanel* mMoveTabPnl{ nullptr };

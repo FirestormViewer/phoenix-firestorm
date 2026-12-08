@@ -2,7 +2,7 @@
 <panel
  border="true"
  follows="all"
- height="480"
+ height="514"
  layout="topleft"
  left="1"
  top="1"
@@ -1977,7 +1977,7 @@
       min_val="0.00"
       label_width="192"
       name="FSHudTextBackgroundOpacity"
-      tool_tip="Choose floating text background opacity"
+      tool_tip="Choose floating text background opacity. The background must be enabled in Preferences > User Interface > 3D World."
       top_pad="10"
       width="443" />
 

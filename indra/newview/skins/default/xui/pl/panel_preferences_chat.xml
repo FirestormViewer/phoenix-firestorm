@@ -167,9 +167,9 @@
 			<text name="textUseKeyboardShortcuts">
 				Używaj skrótów klawiszowych:
 			</text>
-			<check_box name="FSUseCtrlShout" label="Ctrl+Enter (krzyk)" tool_tip="Zaznacz tą opcję, jeśli chcesz używać skrótu klawiszowego Ctrl+Enter, aby krzyczeć poprzez czat w pobliżu." />
-			<check_box name="FSUseShiftWhisper" label="Shift+Enter (szept)" tool_tip="Zaznacz tą opcję, jeśli chcesz używać skrótu klawiszowego Shift+Enter, aby szeptać poprzez czat w pobliżu" />
-			<check_box name="FSUseAltOOC" tool_tip="Zaznacz tą opcję, jeśli chcesz używać skrótu klawiszowego Alt+Enter, aby wysyłać wiadomości ((OOC)) poprzez czat w pobliżu." />
+			<check_box name="FSUseCtrlShout" label="Ctrl+Enter (krzyk)" tool_tip="Zaznacz tę opcję, jeśli chcesz używać skrótu klawiszowego Ctrl+Enter, aby krzyczeć poprzez czat w pobliżu." />
+			<check_box name="FSUseShiftWhisper" label="Shift+Enter (szept)" tool_tip="Zaznacz tę opcję, jeśli chcesz używać skrótu klawiszowego Shift+Enter, aby szeptać poprzez czat w pobliżu" />
+			<check_box name="FSUseAltOOC" tool_tip="Zaznacz tę opcję, jeśli chcesz używać skrótu klawiszowego Alt+Enter, aby wysyłać wiadomości ((OOC)) poprzez czat w pobliżu." />
 		</panel>
 		<panel label="Komunikaty" name="ChatNotices">
 			<text name="disable_toast_label">
@@ -187,9 +187,7 @@
 			<check_box name="FSOpenIMContainerOnOfflineMessage" label="Otwórz okno Rozmów, gdy pojawia się wiadomość offline"/>
 			<check_box name="FSRestoreOpenIMs" label="Przywróć rozmowy z rezydentami z poprzedniej sesji" />
 			<check_box label="Ślij IM-y na mój e-mail, gdy jestem offline ([EMAIL])" name="send_im_to_email"/>
-			<text name="email_settings">
-				[https://accounts.secondlife.com/change_email Pokaż opcje powiadomień e-mail dla IM-ów offline]
-			</text>
+			<button name="email_settings" label="Pokaż opcje powiadomień e-mail dla IM-ów offline..."/>
 			<text name="email_settings_login_to_change">
 				Zaloguj się, by ustawić opcje e-mail dla IM-ów offline
 			</text>
@@ -199,7 +197,7 @@
 				Wyszarzanie tekstu wiadomości IM w tle okna logów czatu
 			</text>
 			<spinner tool_tip="0.25-1.0, 0.25 dla silnego wygaszania, 1 dla braku wygaszania" name="FSIMChatHistoryFade"/>
-			<check_box name="FSShowMessageCountInWindowTitle" label="Pokaż ilość nieprzeczytanych IM na belce tytułu okna Firestorma"/>
+			<check_box name="FSShowMessageCountInWindowTitle" label="Pokaż liczbę nieprzeczytanych IM na belce tytułu okna Firestorma"/>
 			<check_box name="FSAnnounceIncomingIM" label="Powiadamiaj o nowej IM, gdy tylko nadawca zacznie pisać"/>
 			<check_box name="FSIMChatFlashOnFriendStatusChange" label="Mrugaj kartami IM, gdy znajomi się logują/wylogowywują"/>
 			<check_box name="FSNotifyNearbyChatFlash" label="Mrugaj przyciskiem 'czat' na dolnym pasku, gdy nadchodzi wiadomość czatu w pobliżu" tool_tip="Mruga przyciskiem 'czat' na dolnym pasku, gdy nadchodzi nowa wiadomość czatu w pobliżu. Okno czatu w pobliżu musi być zadokowane w oknie rozmów, a okno rozmów musi być zamknięte, aby przycisk mrugał."/>
@@ -290,6 +288,10 @@
 			<text name="FSCmdLinePasteCam_txt">
 				Ustaw pozycję kamery (cmd pos|focus|roll)
 			</text>
+			<text name="FSCmdLineCamBookmark_txt">
+				Zakładki kamery (cmd add | go)
+			</text>
+			<line_editor tool_tip="cmd add [nazwa], cmd follow [nazwa], cmd followturn [nazwa]: zapisz bieżący widok jako zakładkę. cmd go [nazwa]: przejdź do zakładki. cmd print [nazwa]: wypisz link kamery na czacie w pobliżu. cmd tour [nazwa]: odtwórz trasę. cmd stop: zakończ trasę. cmd list: wypisz listę zakładek." name="FSCmdLineCamBookmark" />
 			<text name="FSCmdLineAO_txt">
 				Włącz/wyłącz AO (użycie: cmd on/off)
 			</text>
@@ -315,7 +317,7 @@
 			<text name="FSCmdLineRollDice_txt">
 				Rzuć kostką (użycie: cmd kostki ścianki tm wm)
 			</text>
-			<line_editor tool_tip="Rzut kostką - cmd [ilość kostek] [ilość ścianek] [typ modyfikatora (opcjonalne)] [wartość modyfikatora (opcjonalne)]. Przykład: cmd 1 20, cmd 2 40 + 5. Brak parametrów jest równy cmd 1 6 (zwykła kostka)." name="FSCmdLineRollDice" />
+			<line_editor tool_tip="Rzut kostką - cmd [liczba kostek] [liczba ścianek] [typ modyfikatora (opcjonalne)] [wartość modyfikatora (opcjonalne)]. Przykład: cmd 1 20, cmd 2 40 + 5. Brak parametrów jest równy cmd 1 6 (zwykła kostka)." name="FSCmdLineRollDice" />
 			<text name="FSCmdLineTrackPos_txt">
 				Śledź pozycję lub awatara (cmd pos lub imię)
 			</text>

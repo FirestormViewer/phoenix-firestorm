@@ -58,6 +58,10 @@
 
 #include "meshoptimizer/meshoptimizer.h"
 
+#if LL_WINDOWS
+#include <llexception.h> //SEH
+#endif
+
 #define DEBUG_SILHOUETTE_BINORMALS 0
 #define DEBUG_SILHOUETTE_NORMALS 0 // TomY: Use this to display normals using the silhouette
 #define DEBUG_SILHOUETTE_EDGE_MAP 0 // DaveP: Use this to display edge map using the silhouette
@@ -5861,6 +5865,28 @@ struct MikktData
     }
 };
 
+#if LL_WINDOWS
+static void genTangSpaceCPP(mikk::Mikktspace<MikktData>& ctx)
+{
+    ctx.genTangSpace();
+}
+static bool genTangSpaceSEH(mikk::Mikktspace<MikktData>& ctx)
+{
+    __try
+    {
+        genTangSpaceCPP(ctx);
+        return true;
+    }
+    __except (msc_exception_filter(GetExceptionCode(), GetExceptionInformation()))
+    {
+        // Likely low memory or bad input; abort tangent generation for this
+        // mesh and let the caller decide how to proceed.
+        // (C++ exceptions like std::bad_alloc are not handled here)
+        return false;
+    }
+}
+#endif
+
 bool LLVolumeFace::cacheOptimize(bool gen_tangents)
 { //optimize for vertex cache according to Forsyth method:
     LL_PROFILE_ZONE_SCOPED_CATEGORY_VOLUME;
@@ -5906,9 +5932,19 @@ bool LLVolumeFace::cacheOptimize(bool gen_tangents)
         // and is executed on a background thread
         MikktData data(this);
         mikk::Mikktspace ctx(data);
+        bool tangent_ok = false;
         try
         {
+#if LL_WINDOWS
+            tangent_ok = genTangSpaceSEH(ctx);
+            if (!tangent_ok)
+            {
+                LL_WARNS_ONCE("LLVolume") << "SEH exception in Mikktspace::genTangSpace()" << LL_ENDL;
+            }
+#else
             ctx.genTangSpace();
+            tangent_ok = true;
+#endif
         }
         catch (std::bad_alloc&)
         {
@@ -5918,6 +5954,10 @@ bool LLVolumeFace::cacheOptimize(bool gen_tangents)
         catch (...)
         {
             LL_WARNS_ONCE("LLVolume") << "Mikktspace::genTangSpace() failed" << LL_ENDL;
+        }
+
+        if (!tangent_ok)
+        {
             return false;
         }
 
@@ -6069,7 +6109,6 @@ void LLVolumeFace::createOctree(F32 scaler, const LLVector4a& center, const LLVe
         return;
     }
 
-    ND_OCTREE_LOG << "Creating octree with scale " << scaler << " mNumIndices " << mNumIndices << ND_OCTREE_LOG_END;
     llassert(mNumIndices % 3 == 0);
 
     mOctree = new LLVolumeOctree(center, size);
@@ -6119,17 +6158,9 @@ void LLVolumeFace::createOctree(F32 scaler, const LLVector4a& center, const LLVe
 
         tri->mRadius = size.getLength3().getF32() * scaler;
 
-        ND_OCTREE_LOG << "insertion " << index
-                << " tri.mV " << *tri->mV[0] << "/" << *tri->mV[1] << "/" << *tri->mV[2]
-                << " tri.mIndex " << tri->mIndex[0] << "/" << tri->mIndex[1] << "/" << tri->mIndex[2]
-                << ND_OCTREE_LOG_END;
-
         //insert
         mOctree->insert(tri);
-        ND_OCTREE_LOG << "insertion done" << std::endl << ND_OCTREE_LOG_END;
     }
-
-    ND_OCTREE_LOG << "octree created" << std::endl << std::endl << ND_OCTREE_LOG_END;
 
     //remove unneeded octree layers
     while (!mOctree->balance()) { }

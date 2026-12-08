@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<panel label="遊戲控制器" name="game_control_panel">
+	<tab_container name="game_control_tabs">
+		<panel label="動作對映" name="tab_action_mappings">
+			<combo_box name="action_mode" tool_tip="選擇要編輯對映的模式。">
+				<combo_box.item label="移動化身時" name="avatar" />
+				<combo_box.item label="第一人稱視角時" name="mouselook" />
+				<combo_box.item label="移動飛行相機時" name="flycam" />
+				<combo_box.item label="坐下時" name="captive" />
+				<combo_box.item label="使用滑鼠游標時" name="cursor" />
+			</combo_box>
+			<check_box label="模式已啟用" name="action_mode_enabled" tool_tip="取消勾選可鎖定此模式的對映，並停止將遊戲控制器輸入轉換為此模式的動作。" />
+			<check_box label="允許翻滾" name="flycam_allow_roll" tool_tip="允許翻滾輸入讓飛行相機繞其前向軸旋轉。僅在編輯飛行相機對映時顯示。" />
+			<text name="speed_slow_label">
+				慢
+			</text>
+			<slider name="speed_factor" tool_tip="飛行相機：相機移動速度。第一人稱視角：轉向/視角速度。化身：轉向速度。僅在編輯飛行相機、第一人稱視角或化身對映時顯示。" />
+			<text name="speed_fast_label">
+				快
+			</text>
+			<check_box label="隱藏滑鼠游標" name="flycam_hide_cursor" tool_tip="駕駛飛行相機時隱藏滑鼠游標。移動滑鼠時游標會重新出現，5 秒後再次隱藏；飛行相機移動後 1 秒內也會隱藏。僅在編輯飛行相機對映時顯示。" />
+			<check_box label="顯示準星" name="flycam_crosshair" tool_tip="駕駛飛行相機時在螢幕中央繪製準星。僅在編輯飛行相機對映時顯示。" />
+			<button label="重設為預設值" name="restore_actions_defaults" tool_tip="還原目前模式的預設動作對映。" />
+			<text name="current_mode_indicator">
+				目前模式：
+			</text>
+			<panel name="action_mappings_panel">
+				<panel name="action_mappings_axes_panel">
+					<scroll_list name="action_mappings_axes">
+						<scroll_list.columns label="動作" name="action" />
+						<scroll_list.columns label="輸入" name="input" />
+						<scroll_list.columns label="軸" name="input_description" />
+						<scroll_list.columns label="反轉" name="invert" />
+					</scroll_list>
+				</panel>
+				<panel name="action_mappings_buttons_panel">
+					<scroll_list name="action_mappings_buttons">
+						<scroll_list.columns label="動作" name="action" />
+						<scroll_list.columns label="輸入" name="input" />
+						<scroll_list.columns label="按鈕" name="input_description" />
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel label="裝置對映" name="tab_device_mappings">
+			<text name="nodevice_message">
+				無裝置
+			</text>
+			<check_box label="顯示所有已知裝置" name="show_all_known_devices" />
+			<text name="device_prompt">
+				裝置：
+			</text>
+			<button label="重設為預設值" name="restore_device_defaults" tool_tip="還原所選裝置的預設設定。" />
+			<panel name="device_settings">
+				<panel name="axis_channels_panel">
+					<scroll_list name="axis_channels">
+						<scroll_list.columns label="您按下的" name="input_description" />
+						<scroll_list.columns label="您得到的" name="output_description" />
+					</scroll_list>
+				</panel>
+				<panel name="button_channels_panel">
+					<scroll_list name="button_channels">
+						<scroll_list.columns label="您按下的" name="input_description" />
+						<scroll_list.columns label="您得到的" name="output_description" />
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel label="裝置選項" name="tab_device_options">
+			<text name="state_nodevice_message">
+				無裝置
+			</text>
+			<text name="state_device_prompt">
+				裝置：
+			</text>
+			<button label="重設為預設值" name="restore_device_options_defaults" tool_tip="還原所選裝置每個軸的預設偏移、反轉與死區。" />
+			<button label="自動校準" name="auto_calibrate" tool_tip="在 5 個影格內取樣所選裝置的原始軸值；未移動的軸視為靜止，並依該讀數設定其偏移與死區。" />
+			<panel name="device_state_settings">
+				<panel name="axis_state_panel">
+					<scroll_list name="axis_state">
+						<scroll_list.columns label="輸入" name="input_glyph" />
+						<scroll_list.columns label="軸" name="input" />
+						<scroll_list.columns label="原始值" name="raw_value" />
+						<scroll_list.columns label="偏移" name="offset" />
+						<scroll_list.columns label="反轉" name="invert" />
+						<scroll_list.columns label="死區" name="dead_zone" />
+						<scroll_list.columns label="調整後的值" name="fixed_value" />
+					</scroll_list>
+				</panel>
+				<panel name="button_state_panel">
+					<scroll_list name="button_state">
+						<scroll_list.columns label="輸入" name="input_glyph" />
+						<scroll_list.columns label="按鈕" name="input" />
+						<scroll_list.columns label="值" name="value" />
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel label="伺服器資料" name="tab_server_data">
+			<check_box label="將遊戲控制器資料傳送到伺服器" name="game_control_to_server" />
+			<text name="data_note">
+				傳送到伺服器的資料：標準軸/按鈕，接著是目前模式的語意軸/按鈕。
+			</text>
+			<panel name="data_panel">
+				<scroll_list name="data_output">
+					<scroll_list.columns label="名稱" name="output" />
+					<scroll_list.columns label="值" name="value" />
+				</scroll_list>
+			</panel>
+		</panel>
+	</tab_container>
+	<combo_box name="axis_input_selector">
+		<combo_box.item label="左搖桿 ↔" name="axis_leftx" />
+		<combo_box.item label="左搖桿 ↕" name="axis_lefty" />
+		<combo_box.item label="右搖桿 ↔" name="axis_rightx" />
+		<combo_box.item label="右搖桿 ↕" name="axis_righty" />
+		<combo_box.item label="扳機 ↘↙" name="axis_triggers" />
+		<combo_box.item label="無" name="axis_none" />
+	</combo_box>
+	<combo_box name="axis_output_selector">
+		<combo_box.item label="左搖桿 ↔" name="axis_0" />
+		<combo_box.item label="左搖桿 ↕" name="axis_1" />
+		<combo_box.item label="右搖桿 ↔" name="axis_2" />
+		<combo_box.item label="右搖桿 ↕" name="axis_3" />
+		<combo_box.item label="左扳機 ↘" name="axis_4" />
+		<combo_box.item label="右扳機 ↙" name="axis_5" />
+		<combo_box.item label="扳機 ↘↙" name="axis_output_triggers" />
+		<combo_box.item label="無" name="axis_none" />
+	</combo_box>
+	<combo_box name="analog_action_selector">
+		<combo_box.item label="平移 ↔" name="Strafe" />
+		<combo_box.item label="前進 ↕" name="Advance" />
+		<combo_box.item label="轉向 ↔" name="Turn" />
+		<combo_box.item label="視角 ↕" name="Look" />
+		<combo_box.item label="飛行 ↕" name="Fly" />
+		<combo_box.item label="縮放 -/+" name="Zoom" />
+		<combo_box.item label="捲動 -/+" name="Scroll" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="button_input_selector">
+		<combo_box.item label="南" name="BUTTON_0" />
+		<combo_box.item label="東" name="BUTTON_1" />
+		<combo_box.item label="西" name="BUTTON_2" />
+		<combo_box.item label="北" name="BUTTON_3" />
+		<combo_box.item label="選擇" name="BUTTON_4" />
+		<combo_box.item label="首頁" name="BUTTON_5" />
+		<combo_box.item label="開始" name="BUTTON_6" />
+		<combo_box.item label="左搖桿" name="BUTTON_7" />
+		<combo_box.item label="右搖桿" name="BUTTON_8" />
+		<combo_box.item label="左肩鍵" name="BUTTON_9" />
+		<combo_box.item label="右肩鍵" name="BUTTON_10" />
+		<combo_box.item label="方向鍵上" name="BUTTON_11" />
+		<combo_box.item label="方向鍵下" name="BUTTON_12" />
+		<combo_box.item label="方向鍵左" name="BUTTON_13" />
+		<combo_box.item label="方向鍵右" name="BUTTON_14" />
+		<combo_box.item label="其他1" name="BUTTON_15" />
+		<combo_box.item label="背鍵 1" name="BUTTON_16" />
+		<combo_box.item label="背鍵 2" name="BUTTON_17" />
+		<combo_box.item label="背鍵 3" name="BUTTON_18" />
+		<combo_box.item label="背鍵 4" name="BUTTON_19" />
+		<combo_box.item label="觸控板" name="BUTTON_20" />
+		<combo_box.item label="按鈕21" name="BUTTON_21" />
+		<combo_box.item label="按鈕22" name="BUTTON_22" />
+		<combo_box.item label="按鈕23" name="BUTTON_23" />
+		<combo_box.item label="按鈕24" name="BUTTON_24" />
+		<combo_box.item label="按鈕25" name="BUTTON_25" />
+		<combo_box.item label="按鈕26" name="BUTTON_26" />
+		<combo_box.item label="按鈕27" name="BUTTON_27" />
+		<combo_box.item label="按鈕28" name="BUTTON_28" />
+		<combo_box.item label="按鈕29" name="BUTTON_29" />
+		<combo_box.item label="按鈕30" name="BUTTON_30" />
+		<combo_box.item label="按鈕31" name="BUTTON_31" />
+		<combo_box.item label="無" name="BUTTON_NONE" />
+	</combo_box>
+	<combo_box name="button_input_glyph_selector" />
+	<combo_box name="binary_action_selector">
+		<combo_box.item label="跳躍" name="Jump" />
+		<combo_box.item label="蹲下" name="Crouch" />
+		<combo_box.item label="坐下" name="Toggle sit" />
+		<combo_box.item label="切換語音" name="Toggle speak" />
+		<combo_box.item label="切換第一人稱視角" name="Toggle mouselook" />
+		<combo_box.item label="飛行相機" name="FlyCam" />
+		<combo_box.item label="滑鼠游標" name="Mouse cursor" />
+		<combo_box.item label="前進 ↑" name="Avdance" />
+		<combo_box.item label="後退 ↓" name="Retreat" />
+		<combo_box.item label="左平移 ←" name="Strafe left" />
+		<combo_box.item label="右平移 →" name="Strafe right" />
+		<combo_box.item label="上升 ↑" name="Fly up" />
+		<combo_box.item label="下降 ↓" name="Fly down" />
+		<combo_box.item label="左轉 ←" name="Turn left" />
+		<combo_box.item label="右轉 →" name="Turn right" />
+		<combo_box.item label="放大 +" name="Zoom +" />
+		<combo_box.item label="縮小 -" name="Zoom -" />
+		<combo_box.item label="捲動 +" name="Scroll +" />
+		<combo_box.item label="捲動 -" name="Scroll -" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="mouselook_analog_action_selector">
+		<combo_box.item label="平移 ↔" name="Strafe left/right" />
+		<combo_box.item label="前進 ↕" name="Avdance forward/back" />
+		<combo_box.item label="轉向 ↔" name="Turn left/right" />
+		<combo_box.item label="視角 ↕" name="Look up/down" />
+		<combo_box.item label="飛行 ↕" name="Fly up/down" />
+		<combo_box.item label="縮放 -/+" name="Zoom +/-" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="mouselook_binary_action_selector">
+		<combo_box.item label="跳躍" name="Jump" />
+		<combo_box.item label="蹲下" name="Crouch" />
+		<combo_box.item label="坐下" name="Toggle sit" />
+		<combo_box.item label="切換語音" name="Toggle speak" />
+		<combo_box.item label="切換第一人稱視角" name="Toggle mouselook" />
+		<combo_box.item label="飛行相機" name="Toggle Flycam" />
+		<combo_box.item label="滑鼠游標" name="Toggle mouse cursor" />
+		<combo_box.item label="滑鼠左鍵" name="Mouse click left" />
+		<combo_box.item label="滑鼠右鍵" name="Mouse click right" />
+		<combo_box.item label="前進 ↑" name="Avdance forward" />
+		<combo_box.item label="後退 ↓" name="Avdance back" />
+		<combo_box.item label="左平移 ←" name="Strafe left" />
+		<combo_box.item label="右平移 →" name="Strafe right" />
+		<combo_box.item label="上升 ↑" name="Fly up" />
+		<combo_box.item label="下降 ↓" name="Fly down" />
+		<combo_box.item label="左轉 ←" name="Turn left" />
+		<combo_box.item label="右轉 →" name="Turn right" />
+		<combo_box.item label="放大 +" name="Zoom +" />
+		<combo_box.item label="縮小 -" name="Zoom -" />
+		<combo_box.item label="ESC" name="ESC" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="sit_binary_action_selector">
+		<combo_box.item label="站起" name="Toggle Sit" />
+		<combo_box.item label="切換語音" name="Toggle speak" />
+		<combo_box.item label="切換第一人稱視角" name="Toggle mouselook" />
+		<combo_box.item label="飛行相機" name="Toggle flycam" />
+		<combo_box.item label="滑鼠游標" name="Toggle mouse cursor" />
+		<combo_box.item label="放大 +" name="Zoom +" />
+		<combo_box.item label="縮小 -" name="Zoom -" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="cursor_analog_action_selector">
+		<combo_box.item label="滑鼠 ↔" name="Mouse left/right" />
+		<combo_box.item label="滑鼠 ↕" name="Mouse up/down" />
+		<combo_box.item label="轉向 ↔" name="Turn left/right" />
+		<combo_box.item label="視角 ↕" name="Look up/down" />
+		<combo_box.item label="飛行 ↕" name="Fly up/down" />
+		<combo_box.item label="平移 ↔" name="Strafe left/right" />
+		<combo_box.item label="前進 ↕" name="Avdance forward/back" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="cursor_binary_action_selector">
+		<combo_box.item label="跳躍" name="Jump" />
+		<combo_box.item label="蹲下" name="Crouch" />
+		<combo_box.item label="坐下" name="Toggle sit" />
+		<combo_box.item label="切換語音" name="Toggle speak" />
+		<combo_box.item label="切換第一人稱視角" name="Toggle mouselook" />
+		<combo_box.item label="飛行相機" name="Toggle flycam" />
+		<combo_box.item label="切換滑鼠游標" name="Toggle mouse cursor" />
+		<combo_box.item label="滑鼠左鍵" name="Mouse click left" />
+		<combo_box.item label="滑鼠右鍵" name="Mouse click right" />
+		<combo_box.item label="前進 ↑" name="Avdance forward" />
+		<combo_box.item label="後退 ↓" name="Avdance back" />
+		<combo_box.item label="左平移 ←" name="Strafe left" />
+		<combo_box.item label="右平移 →" name="Strafe right" />
+		<combo_box.item label="上升 ↑" name="Fly up" />
+		<combo_box.item label="下降 ↓" name="Fly down" />
+		<combo_box.item label="左轉 ←" name="Turn left" />
+		<combo_box.item label="右轉 →" name="Right right" />
+		<combo_box.item label="游標 ↑" name="Cursor up" />
+		<combo_box.item label="游標 ↓" name="Cursor down" />
+		<combo_box.item label="游標 ←" name="Cursor left" />
+		<combo_box.item label="游標 →" name="Cursor right" />
+		<combo_box.item label="ESC" name="ESC" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="flycam_analog_action_selector">
+		<combo_box.item label="橫移 ↔" name="Truck left/right" />
+		<combo_box.item label="推拉 ↕" name="Dolly forward/back" />
+		<combo_box.item label="水平轉 ↔" name="Pan left/right" />
+		<combo_box.item label="俯仰 ↕" name="Tilt up/down" />
+		<combo_box.item label="升降 ↕" name="Boom up/down" />
+		<combo_box.item label="翻滾 ↻↺" name="Roll CCW/CW" />
+		<combo_box.item label="縮放 -/+" name="Zoom in/out" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+	<combo_box name="flycam_binary_action_selector">
+		<combo_box.item label="縮小 -" name="Zoom out" />
+		<combo_box.item label="右水平轉 →" name="Pan right" />
+		<combo_box.item label="左水平轉 ←" name="Pan left" />
+		<combo_box.item label="放大 +" name="Zoom in" />
+		<combo_box.item label="滑鼠游標" name="Toggle mouse cursor" />
+		<combo_box.item label="離開飛行相機" name="Toggle flycam" />
+		<combo_box.item label="取消翻滾" name="Unroll" />
+		<combo_box.item label="翻滾 ↺" name="Roll CCW" />
+		<combo_box.item label="翻滾 ↻" name="Roll CW" />
+		<combo_box.item label="環繞" name="Orbit" />
+		<combo_box.item label="推近 ↑" name="Dolly forward" />
+		<combo_box.item label="拉遠 ↓" name="Dolly back" />
+		<combo_box.item label="左橫移 ←" name="Truck left" />
+		<combo_box.item label="右橫移 →" name="Truck right" />
+		<combo_box.item label="上升 ↑" name="Boom up" />
+		<combo_box.item label="下降 ↓" name="Boom down" />
+		<combo_box.item label="ESC" name="ESC" />
+		<combo_box.item label="無" name="None" />
+	</combo_box>
+</panel>

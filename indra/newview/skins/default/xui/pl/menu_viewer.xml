@@ -49,6 +49,8 @@
 		</menu>
 		<menu_item_check label="Ustawienia ruchu" name="Movement Controls"/>
 		<menu_item_check label="Ustawienia kamery" name="Camera Controls"/>
+		<menu_item_call label="Kopiuj link kamery" name="Copy Camera Link"/>
+		<menu_item_check label="Zakładki kamery" name="Camera Bookmarks"/>
 		<menu label="Kondycja awatara" name="avhealth">
 			<menu_item_call label="Zatrzymaj animacje" name="Stop Animating My Avatar"/>
 			<menu_item_call label="Zatrzymaj animacje i cofnij zezwolenia do animowania" name="Stop Animating My Avatar With Revoke"/>
@@ -146,6 +148,7 @@
 			<menu_item_check label="Zachód Słońca" name="Sunset"/>
 			<menu_item_check label="Północ" name="Midnight"/>
 			<menu_item_check label="Użyj otoczenia współdzielonego" name="Use Shared Environment" />
+			<menu_item_check label="Przełączaj na otoczenie współdzielone po teleportacji" name="Switch to Shared after teleport" />
 			<menu_item_call label="Moje otoczenia..." name="my_environs" />
 			<menu_item_call label="Własne oświetlenie..." name="adjustment_tool" />
 			<menu_item_check label="Pauzuj chmury" name="pause_clouds" />
@@ -342,6 +345,7 @@
 		<menu_item_check label="Pokaż, że ktoś pisze, gdy czat jest przekierowywany" name="Show Redirected Chat Typing" />
 		<menu_item_check label="Dziel długi przekierowany czat" name="Split Long Redirected Chat" />
 		<menu_item_check label="Zezwól na tymczasowe dodatki" name="Allow Temporary Attachments"/>
+		<menu_item_check label="Klikaj przez obiekty objęte @touchthis" name="Click Through TouchThis Objects"/>
 		<menu_item_check label="Odmów innym osobom/obiektom dodawania rzeczy do mojego #RLV" name="Forbid Give to #RLV"/>
 		<menu_item_check label="Zastępowanie odblokowane" name="Wear Replaces Unlocked"/>
 		<menu_item_check label="Konsola..." name="Console"/>
@@ -463,6 +467,7 @@
 			<menu_item_check label="Pokaż macierze" name="Show Matrices"/>
 			<menu_item_check label="Pokaż kolor pod kursorem" name="Show Color Under Cursor"/>
 			<menu_item_check label="Pokaż pamięć" name="Show Memory"/>
+			<menu_item_check label="Pokaż stan kontrolera gier" name="Show Game Controller State"/>
 			<menu_item_check label="Pokaż aktualizacje obiektów" name="Show Updates"/>
 		</menu>
 		<menu label="Profilowanie / telemetria" name="Enable / Disable telemetry capture">
@@ -496,8 +501,8 @@
 		</menu>
 		<menu label="Wideo" name="Video" />
 		<menu label="Testy renderowania" name="Render Tests">
-			<menu_item_check label="Kamera poza zasiegiem" name="Camera Offset"/>
-			<menu_item_check label="Losowa ilość klatek" name="Randomize Framerate"/>
+			<menu_item_check label="Kamera poza zasięgiem" name="Camera Offset"/>
+			<menu_item_check label="Losowa liczba klatek" name="Randomize Framerate"/>
 			<menu_item_check label="Okresowe spowolnienie" name="Periodic Slow Frame"/>
 			<menu_item_call label="Profil klatek obrazu" name="Frame Profile"/>
 			<menu_item_call label="Testowanie (benchmark)" name="Benchmark"/>
@@ -682,7 +687,6 @@
 		<menu_item_call label="Test kompresji pliku" name="Compress File Test" />
 		<menu_item_call label="Test uwierzytelniania Primfeed" name="primfeed_auth_test" />
 		<menu_item_call label="Reset uwierzytelniania Primfeed" name="primfeed_auth_clear" />
-		<menu_item_call label="Włącz wizualny detektor wycieków pamięci" name="Enable Visual Leak Detector"/>
 		<menu_item_check label="Mały zrzut wyjścia debugowania" name="Output Debug Minidump"/>
 		<menu_item_check label="Aktywacja okna konsoli podczas następnego uruchomienia" name="Console Window"/>
 		<menu label="Ustaw poziom logowania" name="Set Logging Level">
@@ -743,7 +747,6 @@
 				<menu_item_call label="Raportowanie błędów 101" name="Bug Reporing 101"/>
 				<menu_item_call label="Problemy z bezpieczeństwem" name="Security Issues"/>
 				<menu_item_call label="Wiki kontroli jakości" name="QA Wiki"/>
-				<menu_item_call label="Oficjalny blog Lindenów" name="Official Linden Blog"/>
 			</menu>
 		</menu>
 	</menu>

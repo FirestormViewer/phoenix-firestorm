@@ -558,6 +558,19 @@ public:
     /*virtual*/ std::string getLocation(const std::string &url) const;
 };
 
+// <FS:Trish> Camera links
+///
+/// FSUrlEntryCamera Describes a camera link, e.g.
+/// secondlife:///app/camera/Clawed/93.08/215.72/34.50?focus=102.30,215.55,31.44&fov=60.0
+///
+class FSUrlEntryCamera : public LLUrlEntryBase
+{
+public:
+    FSUrlEntryCamera();
+    /*virtual*/ std::string getLabel(const std::string &url, const LLUrlLabelCallback &cb);
+};
+// </FS:Trish>
+
 // <FS:Ansariel> Wear folder SLUrl
 ///
 /// FSUrlEntryWear Describes wear folder SLURL, e.g.
@@ -702,6 +715,42 @@ private:
 
     std::map<std::string, LLLocalizationData> mLocalizations;
     LLKeyBindingToStringHandler* pHandler;
+};
+
+
+class LLGameControllerBindingToStringHandler;
+/// LLUrlEntryGameController A way to access game controller bindings and show
+/// currently used one in text.
+/// secondlife:///app/gamecontroller/{control_name}
+class LLUrlEntryGameController: public LLUrlEntryBase
+{
+public:
+    LLUrlEntryGameController();
+    /*virtual*/ std::string getLabel(const std::string& url, const LLUrlLabelCallback& cb);
+    /*virtual*/ std::string getTooltip(const std::string& url) const;
+    void setKeyHandler(LLKeyBindingToStringHandler* handler) {pKeyHandler = handler;}
+    void setControllerHandler(LLGameControllerBindingToStringHandler* handler) {pControllerHandler = handler;}
+
+private:
+    std::string getControlName(const std::string& url) const;
+    std::string getMode(const std::string& url) const;
+    void initLocalization();
+    void initLocalizationFromFile(const std::string& filename);
+
+    struct LLLocalizationData
+    {
+        LLLocalizationData() {}
+        LLLocalizationData(const std::string& localization, const std::string& tooltip)
+            : mLocalization(localization)
+            , mTooltip(tooltip)
+        {}
+        std::string mLocalization;
+        std::string mTooltip;
+    };
+
+    std::map<std::string, LLLocalizationData> mLocalizations;
+    LLKeyBindingToStringHandler* pKeyHandler;
+    LLGameControllerBindingToStringHandler* pControllerHandler;
 };
 
 ///

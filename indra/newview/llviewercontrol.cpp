@@ -118,7 +118,6 @@
 #include "llviewerobjectlist.h"
 #include "llviewerregion.h"
 #include "NACLantispam.h"
-#include "nd/ndlogthrottle.h"
 // <FS:Zi> Run Prio 0 default bento pose in the background to fix splayed hands, open mouths, etc.
 #include "llanimationstates.h"
 
@@ -546,6 +545,12 @@ static void handleAudioVolumeChanged(const LLSD& newvalue)
 static bool handleJoystickChanged(const LLSD& newvalue)
 {
     LLViewerJoystick::getInstance()->setCameraNeedsUpdate(true);
+    return true;
+}
+
+static bool handleJoystickEnabledChanged(const LLSD& newvalue)
+{
+    LLViewerJoystick::getInstance()->setNeedsReset(true);
     return true;
 }
 
@@ -993,13 +998,6 @@ void handleContactListShowSearchChanged(const LLSD& newvalue)
 }
 // </FS:Ansariel>
 
-// <FS:Ansariel> Debug setting to disable log throttle
-void handleLogThrottleChanged(const LLSD& newvalue)
-{
-    nd::logging::setThrottleEnabled(newvalue.asBoolean());
-}
-// </FS:Ansariel>
-
 // <FS:Ansariel> FIRE-18250: Option to disable default eye movement
 void handleStaticEyesChanged()
 {
@@ -1041,10 +1039,11 @@ void handleRenderFriendsOnlyChanged(const LLSD& newvalue)
 
             if (avatar->getID() != gAgentID && !LLAvatarActions::isFriend(avatar->getID()) && !avatar->isControlAvatar())
             {
+                LLViewerRegion* avatar_region = avatar->getRegion();
                 gObjectList.killObject(avatar);
-                if (LLViewerRegion::sVOCacheCullingEnabled && avatar->getRegion())
+                if (LLViewerRegion::sVOCacheCullingEnabled && avatar_region)
                 {
-                    avatar->getRegion()->killCacheEntry(avatar->getLocalID());
+                    avatar_region->killCacheEntry(avatar->getLocalID());
                 }
             }
         }
@@ -1389,6 +1388,8 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "MuteVoice", handleAudioVolumeChanged);
     setting_setup_signal_listener(gSavedSettings, "MuteAmbient", handleAudioVolumeChanged);
     setting_setup_signal_listener(gSavedSettings, "MuteUI", handleAudioVolumeChanged);
+    setting_setup_signal_listener(gSavedSettings, "JoystickEnabled", handleJoystickEnabledChanged);
+    setting_setup_signal_listener(gSavedSettings, "JoystickFlycamEnabled", handleJoystickEnabledChanged);
     setting_setup_signal_listener(gSavedSettings, "JoystickAxis0", handleJoystickChanged);
     setting_setup_signal_listener(gSavedSettings, "JoystickAxis1", handleJoystickChanged);
     setting_setup_signal_listener(gSavedSettings, "JoystickAxis2", handleJoystickChanged);
@@ -1551,9 +1552,6 @@ void settings_setup_listeners()
     //<FS:HG> FIRE-6340, FIRE-6567, FIRE-6809 - Setting Bandwidth issues
     setting_setup_signal_listener(gSavedSettings, "ThrottleBandwidthKBPS", handleBandwidthChanged);
     setting_setup_signal_listener(gSavedSettings, "FSContactListShowSearch", handleContactListShowSearchChanged);
-
-    // <FS:Ansariel> Debug setting to disable log throttle
-    setting_setup_signal_listener(gSavedSettings, "FSEnableLogThrottle", handleLogThrottleChanged);
 
     // <FS:Ansariel> FIRE-18250: Option to disable default eye movement
     setting_setup_signal_listener(gSavedSettings, "FSStaticEyesUUID", handleStaticEyesChanged);

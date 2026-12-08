@@ -162,7 +162,7 @@
     <key>Type</key>
     <string>String</string>
     <key>Value</key>
-    <string>http://phoenixviewer.com/app/fsdata/grids.xml</string>
+    <string>https://phoenixviewer.com/app/fsdata/grids.xml</string>
   </map>
   <key>FSPrimfeedViewerApiKey</key>
   <map>
@@ -1556,6 +1556,17 @@
       <key>Value</key>
       <boolean>1</boolean>
     </map>
+    <key>RLVaTouchThisIgnoreClicks</key>
+    <map>
+      <key>Comment</key>
+      <string>Objects that cannot be touched because of @touchthis:&lt;uuid&gt;=add are treated as if they had the "ignore" click action set (clicks and hover pass through).</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <boolean>0</boolean>
+    </map>
 
     <key>DebugSearch</key>
     <map>
@@ -1686,8 +1697,10 @@
     <key>AFKTimeout</key>
     <map>
       <key>Comment</key>
-      <string>Time before automatically setting AFK (away from keyboard) mode (seconds, 0=never). 
-        Valid values are: 0, 120, 300, 600, 1800, 3600, 5400, 7200</string>
+      <string>
+        Time before automatically setting AFK (away from keyboard) mode (seconds, 0=never).
+        Valid values are: 0, 120, 300, 600, 1800, 3600, 5400, 7200
+      </string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -1941,7 +1954,7 @@
     <key>AudioLevelMedia</key>
     <map>
       <key>Comment</key>
-      <string>Audio level of QuickTime movies</string>
+      <string>Audio level of parcel Media</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -2048,7 +2061,7 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
-  <key>AutoAcceptNewInventory</key>
+    <key>AutoAcceptNewInventory</key>
     <map>
       <key>Comment</key>
       <string>Automatically accept new notecards/textures/landmarks</string>
@@ -5028,7 +5041,7 @@
       <key>Type</key>
       <string>String</string>
       <key>Value</key>
-      <string>https://lecs-viewer-web-components.s3.amazonaws.com/v3.0/[GRID_LOWERCASE]/guide.html</string>
+      <string>https://secondlife.com/destinations/whats-hot-now?ctx=viewer</string>
       <key>Backup</key>
       <integer>0</integer>
     </map>
@@ -5172,7 +5185,7 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>DoubleClickTeleport</key> 
+    <key>DoubleClickTeleport</key>
     <map>
       <key>Comment</key>
       <string>Enable double-click to teleport where allowed (afects minimap and people panel)</string>
@@ -5314,6 +5327,28 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
+    </map>
+    <key>DebugShowControllerState</key>
+    <map>
+      <key>Comment</key>
+      <string>Display internal controller state values</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>GameControl</key>
+    <map>
+        <key>Comment</key>
+        <string>Game controller settings: global per-mode action mappings plus per-device hardware config. Empty means use built-in defaults.</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>LLSD</string>
+        <key>Value</key>
+        <map/>
     </map>
     <key>EnableGestureSounds</key>
     <map>
@@ -6535,6 +6570,61 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>JoinFloaterOverlayOpacity</key>
+    <map>
+      <key>Comment</key>
+      <string>Opacity of the screen darkening overlay behind the Join floater</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.8</real>
+    </map>
+    <key>TermsAndConditionsURL</key>
+    <map>
+      <key>Comment</key>
+      <string>URL pointing to Terms and Conditions page</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string>https://lindenlab.com/legal/second-life-terms-and-conditions</string>
+    </map>
+    <key>TermsOfServiceURL</key>
+    <map>
+      <key>Comment</key>
+      <string>URL pointing to Terms of Service page</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string>https://lindenlab.com/tos</string>
+    </map>
+    <key>PrivacyPolicyURL</key>
+    <map>
+      <key>Comment</key>
+      <string>URL pointing to Privacy Policy page</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string>https://lindenlab.com/privacy</string>
+    </map>
+    <key>JoinURL</key>
+    <map>
+      <key>Comment</key>
+      <string>URL opened in the Join floater on the login screen</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string>https://join.secondlife.com/</string>
     </map>
     <key>JoystickAvatarEnabled</key>
     <map>
@@ -8378,6 +8468,115 @@
     <string>Boolean</string>
     <key>Value</key>
     <integer>0</integer>
+  </map>
+  <key>FSPoserGimbalScaleBody</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser rotate and move gimbals for the body and other joints.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.75</real>
+  </map>
+  <key>FSPoserGimbalScaleFace</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser rotate and move gimbals for face joints.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.35</real>
+  </map>
+  <key>FSPoserGimbalScaleHands</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser rotate and move gimbals for hand joints.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.5</real>
+  </map>
+  <key>FSPoserMarkerColor</key>
+  <map>
+    <key>Comment</key>
+    <string>Color of the joint dots in the poser.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array>
+      <real>1.0</real>
+      <real>0.6</real>
+      <real>0.1</real>
+      <real>1.0</real>
+    </array>
+  </map>
+  <key>FSPoserMarkerHighlightColor</key>
+  <map>
+    <key>Comment</key>
+    <string>Color of the joint dot under the mouse in the poser.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array>
+      <real>0.0</real>
+      <real>0.0</real>
+      <real>1.0</real>
+      <real>1.0</real>
+    </array>
+  </map>
+  <key>FSPoserMarkerScaleBody</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser joint dots for the body, miscellaneous joints and collision volumes.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>1.0</real>
+  </map>
+  <key>FSPoserMarkerScaleFace</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser joint dots for the face.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.5</real>
+  </map>
+  <key>FSPoserMarkerScaleHands</key>
+  <map>
+    <key>Comment</key>
+    <string>Size of the poser joint dots for the hands.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.5</real>
+  </map>
+  <key>FSPoserShowMarkerLines</key>
+  <map>
+    <key>Comment</key>
+    <string>Draw lines between the joint dots in the poser.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>1</integer>
   </map>
   <key>FSPoserOnSaveConfirmOverwrite</key>
   <map>
@@ -13098,7 +13297,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <real>1.0</real>
   </map>
-  
+
   <key>RenderReflectionProbeDrawDistance</key>
   <map>
     <key>Comment</key>
@@ -13108,7 +13307,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Type</key>
     <string>F32</string>
     <key>Value</key>
-    <integer>64</integer>
+    <real>64.0</real>
   </map>
   <key>RenderReflectionProbeAmbiance</key>
   <map>
@@ -13310,7 +13509,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <real>1.0</real>
   </map>
-  
+
   <key>RenderReflectionProbeMaxLocalLightAmbiance</key>
   <map>
     <key>Comment</key>
@@ -14945,7 +15144,7 @@ Change of this parameter will affect the layout of buttons in notification toast
             <string>Boolean</string>
         <key>Value</key>
             <integer>0</integer>
-    </map> 
+    </map>
     <key>NearbyListShowIcons</key>
     <map>
       <key>Comment</key>
@@ -19549,6 +19748,28 @@ Change of this parameter will affect the layout of buttons in notification toast
 			<key>Value</key>
 			<string>pstcampos</string>
 		</map>
+		<key>FSCmdLineCamBookmark</key>
+		<map>
+			<key>Comment</key>
+			<string>Camera bookmarks from the chat bar: cmd add|follow|followturn [name], cmd go name, cmd print [name], cmd tour name|stop, cmd list</string>
+			<key>Persist</key>
+			<integer>1</integer>
+			<key>Type</key>
+			<string>String</string>
+			<key>Value</key>
+			<string>cambm</string>
+		</map>
+		<key>FSCtrlDragHUDs</key>
+		<map>
+			<key>Comment</key>
+			<string>Ctrl+drag a HUD attachment to move it on screen without opening the build tools</string>
+			<key>Persist</key>
+			<integer>1</integer>
+			<key>Type</key>
+			<string>Boolean</string>
+			<key>Value</key>
+			<integer>0</integer>
+		</map>
 		<key>FSCmdLineRollDice</key>
 		<map>
 			<key>Comment</key>
@@ -21945,6 +22166,28 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <integer>0</integer>
   </map>
+  <key>FSCameraBookmarksCompact</key>
+  <map>
+    <key>Comment</key>
+    <string>Camera Bookmarks: compact mode, show only the bookmark list.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
+  <key>FSCameraBookmarksShowTours</key>
+  <map>
+    <key>Comment</key>
+    <string>Camera Bookmarks: show the Tours side panel.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>1</integer>
+  </map>
   <key>FSTagShowDistanceColors</key>
   <map>
     <key>Comment</key>
@@ -24185,6 +24428,17 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>Value</key>
   <integer>0</integer>
 </map>
+<key>ChatServiceEnabled</key>
+<map>
+  <key>Comment</key>
+  <string>Enable accumulated direct-message history from Chat Service for this login.</string>
+  <key>Persist</key>
+  <integer>1</integer>
+  <key>Type</key>
+  <string>Boolean</string>
+  <key>Value</key>
+  <integer>1</integer>
+</map>
 <key>SingleModeDoubleClickOpenWindow</key>
 <map>
   <key>Comment</key>
@@ -24327,6 +24581,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>S32</string>
       <key>Value</key>
       <integer>1</integer>
+    </map>
+    <key>RealisticMouselook</key>
+    <map>
+        <key>Comment</key>
+        <string>Make the camera follow avatar body movements and animations while in mouselook</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>0</integer>
     </map>
     <key>FSNetMapPhantomOpacity</key>
     <map>
@@ -25375,21 +25640,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <integer>0</integer>
     </map>
     <!-- <FS:Zi> Optionally disable the usage of timesteps - FIRE-3657 -->
-	<!-- <FS:ND> Create a debyg log for octree insert -->
-	<key>FSCreateOctreeLog</key>
-	<map>
-      <key>Comment</key>
-      <string>Create a log of octree operation. This can cause huge frame stalls on edit</string>
-      <key>Persist</key>
-      <integer>0</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-      <key>Backup</key>
-      <integer>0</integer>
-	</map>
-	<!-- <FS:ND/> -->
     <key>FSStatbarLegacyMeanPerSec</key>
     <map>
       <key>Comment</key>
@@ -26462,19 +26712,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>String</string>
       <key>Value</key>
       <string>592a9fb4-5e02-77bb-e1e5-da4d17d27336</string>
-    </map>
-    <key>FSEnableLogThrottle</key>
-    <map>
-      <key>Comment</key>
-      <string>Enables throttling for writing to the log file to prevent spam</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-      <key>Backup</key>
-      <integer>0</integer>
     </map>
     <key>FSRenderParcelSelectionToMaxBuildHeight</key>
     <map>

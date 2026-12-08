@@ -6,4 +6,7 @@
 	<text name="page_label" value="頁" />
 	<button name="open_external_btn" tool_tip="在外部視窗打開聊天記錄" />
 	<button name="search_btn" tool_tip="搜尋聊天記錄" />
+	<panel name="chat_service_loading">
+		<text name="chat_service_loading_text" value="載入中..." />
+	</panel>
 </floater>

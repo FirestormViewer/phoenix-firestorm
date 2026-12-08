@@ -59,6 +59,7 @@
 #include "llformat.h"
 #include "llselectmgr.h"
 // </FS:Beq>
+#include "rlvactions.h"     // <FS:Zi> Optionally treat @touchthis exceptions as ignore touch
 
 extern bool gShiftFrame;
 
@@ -376,7 +377,7 @@ void LLSpatialPartition::rebuildGeom(LLSpatialGroup* group)
             group->mBuilt = 1.f;
             if (group->mVertexBuffer.isNull() ||
                 group->mVertexBuffer->getNumVerts() != vertex_count ||
-                group->mVertexBuffer->getNumVerts() != index_count)
+                group->mVertexBuffer->getNumIndices() != index_count)
             {
                 group->mVertexBuffer = new LLVertexBuffer(mVertexDataMask);
                 if (!group->mVertexBuffer->allocateBuffer(vertex_count, index_count))
@@ -3970,7 +3971,10 @@ public:
             if (vobj &&
                 (!vobj->isReflectionProbe() || mPickReflectionProbe))
             {
-                if (vobj->getClickAction() == CLICK_ACTION_IGNORE && !LLFloater::isVisible(gFloaterTools))
+                // <FS:Zi> Optionally treat @touchthis exceptions as ignore touch
+                // if (vobj->getClickAction() == CLICK_ACTION_IGNORE && !LLFloater::isVisible(gFloaterTools))
+                if ((vobj->getClickAction() == CLICK_ACTION_IGNORE || RlvActions::isTouchThisIgnored(vobj)) && !LLFloater::isVisible(gFloaterTools))
+                // <FS:Zi>
                 {
                     return false;
                 }
