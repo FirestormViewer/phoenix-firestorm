@@ -1324,6 +1324,7 @@ bool FSManipRotateJoint::handleMouseDownOnPart(S32 x, S32 y, MASK mask)
     highlightManipulators(x, y);
 
     poser->setFocus(true);
+    poser->beginPosedBoneDrag();
     S32 hit_part = mHighlightedPart;
 
     // Save the joint’s current world rotation as the basis for the drag.
@@ -1393,11 +1394,21 @@ bool FSManipRotateJoint::handleMouseDownOnPart(S32 x, S32 y, MASK mask)
     return true;
 }
 
+void FSManipRotateJoint::onMouseCaptureLost()
+{
+    // capture can be taken away without a mouse-up, such as on a change of focus, which must still end the drag
+    if (auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser"))
+        poser->endPosedBoneDrag();
+}
+
 // We use mouseUp to update the UI, updating it during the drag is too slow.
 bool FSManipRotateJoint::handleMouseUp(S32 x, S32 y, MASK mask)
 {
     if (hasMouseCapture())
     {
+        if (auto* poser = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser"))
+            poser->endPosedBoneDrag();
+
         setMouseCapture(false);
         mManipPart = LL_NO_PART;
         mLastAngle = 0.0f;

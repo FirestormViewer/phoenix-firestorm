@@ -2527,7 +2527,7 @@ bool FSPanelAreaSearchFilter::postBuild()
     mCheckboxPermModify->setCommitCallback(boost::bind(&FSPanelAreaSearchFilter::onCommitCheckbox, this));
 
     mCheckboxPermTransfer = getChild<LLCheckBoxCtrl>("filter_perm_transfer");
-    mCheckboxPermModify->set(gSavedSettings.getBOOL("FSAreaSearch_OnlyTransferable"));
+    mCheckboxPermTransfer->set(gSavedSettings.getBOOL("FSAreaSearch_OnlyTransferable"));
     mCheckboxPermTransfer->setCommitCallback(boost::bind(&FSPanelAreaSearchFilter::onCommitCheckbox, this));
 
     mCheckboxAgentParcelOnly = getChild<LLCheckBoxCtrl>("filter_agent_parcel_only");
@@ -2669,7 +2669,7 @@ void FSPanelAreaSearchFilter::onButtonClickedSaveAsDefault()
     gSavedSettings.setBOOL("FSAreaSearch_OnlyReflectionProbes", mCheckboxReflectionProbe->get());
     gSavedSettings.setBOOL("FSAreaSearch_OnlyCopiable", mCheckboxPermCopy->get());
     gSavedSettings.setBOOL("FSAreaSearch_OnlyModifiable", mCheckboxPermModify->get());
-    gSavedSettings.setBOOL("FSAreaSearch_OnlyTransferable", mCheckboxPermModify->get());
+    gSavedSettings.setBOOL("FSAreaSearch_OnlyTransferable", mCheckboxPermTransfer->get());
     gSavedSettings.setBOOL("FSAreaSearch_OnlyCurrentParcel", mCheckboxAgentParcelOnly->get());
 }
 

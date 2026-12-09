@@ -84,6 +84,7 @@ class FSFloaterPoser : public LLFloater, public LLEditMenuHandler
 public:
     void updatePosedBones(const std::string& jointName, const LLQuaternion& rotation);
     void beginPosedBoneDrag() { mPoserAnimator.beginJointDrag(); }
+    void endPosedBoneDrag() { mPoserAnimator.endJointDrag(); }
     void dragPosedBone(const std::string& jointName, const LLVector3& offset);
     LLQuaternion getManipGimbalRotation(const std::string& jointName);
     void selectJointByName(const std::string& jointName);
@@ -275,6 +276,12 @@ public:
     void onAvatarsRefresh();
     void onAvatarSelect();
     void onJointTabSelect();
+
+    /// <summary>
+    /// Refreshes the sliders, buttons and manipulators which describe the selected joints, after they or the pose change.
+    /// Unlike onJointTabSelect(), it does not point out the selected joint with the beacon.
+    /// </summary>
+    void refreshControlsForSelectedJoints();
     void onToggleMirrorChange();
     void onToggleSympatheticChange();
     void onToggleRotationFrameButton(const LLUICtrl* toggleButton);
@@ -297,11 +304,35 @@ public:
     void onClickLoadLeftHandPose();
     void onClickLoadRightHandPose();
     void onClickLoadHandPose(bool isRightHand);
+
+    /// <summary>
+    /// Applies the face preset selected in the face presets list to the selected avatar, scaled by the face preset strength.
+    /// </summary>
+    /// <param name="selectedJointsOnly">Whether to apply it only to the face joints selected in the face joints list.</param>
+    void onClickLoadFacePose(bool selectedJointsOnly);
+
+    /// <summary>
+    /// Re-applies the face preset last applied, to the joints it was applied to, at the current face preset strength.
+    /// </summary>
+    void onFacePresetStrengthChanged();
+
+    /// <summary>
+    /// Applies the remembered face preset to the supplied avatar at the current face preset strength, as one undoable step.
+    /// </summary>
+    void applyFacePreset(LLVOAvatar* avatar);
     void onClickSavingToBvh();
     void onCommitSpinner(const LLUICtrl* spinner, const S32 ID);
     void onCommitSlider(const LLUICtrl* slider, const S32 id);
     void onClickSymmetrize(const S32 ID);
     void onClickLockWorldRotBtn();
+    /// <summary>
+    /// Pins the selected wrists and ankles where they are, or releases them if all are already pinned.
+    /// </summary>
+    void onClickPinJointBtn();
+    /// <summary>
+    /// Enables the pin button when a wrist or ankle that is being posed is selected, and shows whether the selection is pinned.
+    /// </summary>
+    void refreshPinButton();
 
     // UI Refreshments
     void refreshRotationSlidersAndSpinners();
@@ -309,6 +340,16 @@ public:
     void refreshScaleSlidersAndSpinners();
     void refreshTrackpadCursor();
     void enableOrDisableRedoAndUndoButton();
+
+    /// <summary>
+    /// Gets the selected joints which are being posed: those undo and redo act on.
+    /// </summary>
+    std::vector<const FSPoserAnimator::FSPoserJoint*> getPosedSelectedJoints(LLVOAvatar* avatar);
+
+    /// <summary>
+    /// Makes the tool-tip for the undo or redo button.
+    /// </summary>
+    std::string describeHistoryEntry(const FSPoseHistoryEntry* entry, const std::string& stringPrefix);
 
 
     /// <summary>
@@ -551,6 +592,7 @@ public:
 
     LLTabContainer* mJointsTabs{ nullptr };
     LLTabContainer* mHandsTabs{ nullptr };
+    LLTabContainer* mFaceTabs{ nullptr };
     LLTabContainer* mSettingsTabs{ nullptr };
     // The joints selected on the last joint tab shown, for the gimbal while the marker settings are open
     mutable std::vector<const FSPoserAnimator::FSPoserJoint*> mLastTabSelectedJoints;
@@ -564,6 +606,14 @@ public:
     LLScrollListCtrl* mEntireAvJointScroll{ nullptr };
     LLScrollListCtrl* mPosesScrollList{ nullptr };
     LLScrollListCtrl* mHandPresetsScrollList{ nullptr };
+    LLScrollListCtrl* mFacePresetsScrollList{ nullptr };
+    LLSliderCtrl*     mFacePresetStrengthSlider{ nullptr };
+    LLUICtrl*         mFacePresetStrengthSpnr{ nullptr };
+
+    // The face preset last applied, as saved (joint name to its values), the joints it was applied to, and to whom;
+    // so that changing the strength rescales the expression showing, rather than loading the one selected in the list.
+    std::map<std::string, LLSD> mAppliedFacePreset;
+    LLUUID                      mAppliedFacePresetAvatarId;
 
     LLButton* mToggleVisualManipulators{ nullptr };
     LLButton* mStartStopPosingBtn{ nullptr };
@@ -576,6 +626,7 @@ public:
     LLButton* mRecaptureBtn{ nullptr };
     LLButton* mTogglePosingBonesBtn{ nullptr };
     LLButton* mToggleLockWorldRotBtn{ nullptr };
+    LLButton* mTogglePinJointBtn{ nullptr };
     LLButton* mToggleMirrorRotationBtn{ nullptr };
     LLButton* mToggleSympatheticRotationBtn{ nullptr };
     LLButton* mToggleDeltaModeBtn{ nullptr };

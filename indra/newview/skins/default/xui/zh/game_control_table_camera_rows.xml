@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<contents>
+	<rows name="camera_actions">
+		<columns label="相機移動" name="action" />
+	</rows>
+	<rows name="advance">
+		<columns name="action" tool_tip="相機前後移動" value="前進/後退" />
+	</rows>
+	<rows name="pan">
+		<columns name="action" tool_tip="相機左右水平轉" value="左/右水平轉" />
+	</rows>
+	<rows name="rise">
+		<columns name="action" tool_tip="相機升降" value="上升/下降" />
+	</rows>
+	<rows name="pitch">
+		<columns name="action" tool_tip="相機調整俯仰" value="俯仰上/下" />
+	</rows>
+	<rows name="yaw">
+		<columns name="action" tool_tip="相機左右轉向" value="偏擺 逆時針/順時針" />
+	</rows>
+	<rows name="zoom">
+		<columns name="action" tool_tip="相機放大/縮小" value="放大/縮小" />
+	</rows>
+</contents>

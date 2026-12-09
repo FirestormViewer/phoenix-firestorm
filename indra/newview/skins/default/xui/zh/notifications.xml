@@ -5382,7 +5382,7 @@ switch語句在沒有預設標籤情況下的行為不正確已被修正。
 		<usetemplate canceltext="取消" name="yesnocancelbuttons" notext="目前模式" yestext="所有模式"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		這將刪除所有先前聊天的內容記錄。 過去聊天曆史不受影響。 資料夾 [FOLDER] 所有副檔名 .txt 和 txt.backup 的檔案都將刪除。
+		這會刪除本機的聊天記錄檔，以及已下載的聊天服務歷史。遠端記錄仍會保留，但記錄刪除界線（含）以下的服務資料列會繼續隱藏在本機。過去的對話清單不受影響。
 		<usetemplate ignoretext="刪除聊天內容記錄前先向我確認。" name="okcancelignore" notext="取消" yestext="確定"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
@@ -6121,5 +6121,119 @@ https://wiki.firestormviewer.org/fs_media#one_or_more_viewer_processes_are_curre
 	</notification>
 	<notification name="ExternalEditorServerStopped">
 		外部編輯器伺服器已停止。
+	</notification>
+	<notification name="ChatServiceHistoryDeleteFailed">
+		部分本機歷史紀錄無法安全刪除。在「刪除對話記錄」成功之前，歷史紀錄將維持隱藏。
+	</notification>
+	<!-- 相機連結 -->
+	<notification name="FSCameraLinkTeleport">
+		這個相機視角位於 &lt;nolink&gt;[REGION]&lt;/nolink&gt;。要傳送到該處，並在抵達後顯示這個視角嗎？
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="傳送"/>
+	</notification>
+	<notification name="FSCameraLinkCopied">
+		&lt;nolink&gt;[REGION]&lt;/nolink&gt; 的相機連結已複製到剪貼簿。
+	</notification>
+	<notification name="FSCameraLinkInvalid">
+		這個相機連結無效：其區域、位置、焦點或視野範圍缺少或超出範圍。
+	</notification>
+	<notification name="FSCameraLinkNoRegion">
+		無法建立相機連結：相機不在任何區域中。
+	</notification>
+	<notification name="FSCameraLinkRlvCamera">
+		無法跟隨相機連結：您的相機受到 RLVa 限制。
+	</notification>
+	<notification name="FSCameraLinkRlvDistance">
+		無法跟隨相機連結：該視角超出 RLVa 允許的距離。
+	</notification>
+	<notification name="FSCameraLinkRlvTeleport">
+		無法跟隨相機連結：傳送受到 RLVa 限制。
+	</notification>
+	<notification name="FSCameraLinkRlvLocation">
+		無法建立相機連結：區域名稱已被 RLVa 隱藏。
+	</notification>
+	<notification name="FSCameraLinkGaveUp">
+		已放棄 &lt;nolink&gt;[REGION]&lt;/nolink&gt; 的相機視角：您未在一分鐘內抵達該區域。
+	</notification>
+	<notification name="FSCameraLinkTargetGone">
+		追蹤目標已消失，相機已移到最初的追蹤點。
+	</notification>
+	<notification name="FSCameraLinkTargetLost">
+		追蹤目標已遺失，相機留在原地。按 ESC 返回。
+	</notification>
+	<notification name="FSCameraLinkNoTarget">
+		沒有可追蹤的目標：請先 Alt 點擊物件或化身（或選取物件），再儲存相機視角。
+	</notification>
+	<notification name="FSCameraLinkTargetTooFar">
+		目標離相機太遠。請先將相機移近一些。
+	</notification>
+	<notification name="FSCameraTourInterfaceHidden">
+		播放相機導覽時介面會隱藏。按 ESC 可停止導覽並恢復介面。
+	</notification>
+	<notification name="FSCameraTourNoneInReach">
+		無法從此處播放這個導覽：其站點需要傳送，或超出 RLVa 允許相機前往的距離。請移近其起點。
+	</notification>
+	<notification name="FSCameraTourCopied">
+		相機導覽「[NAME]」已複製到剪貼簿（站點： [COUNT]）。
+	</notification>
+	<notification name="FSCameraTourPasted">
+		已從剪貼簿新增相機導覽「[NAME]」（站點： [COUNT]）。
+	</notification>
+	<notification name="FSCameraLinksCopied">
+		相機連結已複製到剪貼簿。
+	</notification>
+	<notification label="相機導覽" name="FSCameraTourName">
+		相機導覽名稱：
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="確定"/>
+			<button name="Cancel" text="取消"/>
+		</form>
+	</notification>
+	<notification label="相機導覽" name="FSCameraTourStopName">
+		導覽站點名稱：
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="確定"/>
+			<button name="Cancel" text="取消"/>
+		</form>
+	</notification>
+	<notification name="FSCameraTourDelete">
+		要刪除相機導覽「[NAME]」嗎？其書籤仍會保留在您的書籤清單中。
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="刪除"/>
+	</notification>
+	<notification name="FSCameraBookmarkPasteNone">
+		剪貼簿中沒有可新增的有效相機連結。
+	</notification>
+	<notification name="FSCameraBookmarkAlreadySaved">
+		該相機視角已儲存為書籤。
+	</notification>
+	<notification name="FSCameraBookmarksPasted">
+		已從剪貼簿新增相機書籤： [ADDED]。已存在： [SKIPPED]。無效： [INVALID]。
+	</notification>
+	<notification label="相機書籤" name="FSCameraBookmarkName">
+		相機書籤名稱：
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="確定"/>
+			<button name="Cancel" text="取消"/>
+		</form>
+	</notification>
+	<notification name="FSCameraBookmarkDelete">
+		要刪除相機書籤「[NAME]」嗎？
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="刪除"/>
+	</notification>
+	<notification name="FSCameraBookmarksDelete">
+		要刪除已選取的 [COUNT] 個相機書籤嗎？
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="刪除"/>
+	</notification>
+	<notification name="FSCameraBookmarkUpdate">
+		要將相機書籤「[NAME]」設為目前的相機視角嗎？原本的視角會被取代。
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="取代"/>
 	</notification>
 </notifications>

@@ -151,6 +151,7 @@
 		</panel>
 		<panel label="建造 2" name="BuildTab2">
 			<check_box label="使用 Ctrl+單擊來捕獲和移動物件" tool_tip="勾選此項，您可以使用滑鼠和 Ctrl 鍵來捕獲和移動物件。" name="FSEnableGrab" />
+			<check_box label="使用 Ctrl+滑鼠在螢幕上移動 HUD" tool_tip="勾選此項後，您可以按住 Ctrl 並拖曳可修改的 HUD，在螢幕上移動它，而無需開啟建造工具。" name="FSCtrlDragHUDs" />
 			<check_box label="在建造模式下按住 Shift+單擊直接拖動紋理" tool_tip="啟用此選項後，您可以在建造模式下直接將紋理拖放到物件的表面上。" name="FSExperimentalDragTexture" />
 			<check_box label="上傳到伺服器時在自己的化身上預覽動畫" tool_tip="如果啟用，您可以在上傳到伺服器時用自己的化身預覽動畫。" name="FSUploadAnimationOnOwnAvatar" />
 			<check_box label="始終展開動畫預覽的詳細資訊" tool_tip="動畫預覽懸浮窗中的詳細資訊預設展開。" name="FSAnimationPreviewExpanded" />

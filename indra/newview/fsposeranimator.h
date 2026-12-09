@@ -466,29 +466,6 @@ public:
     void resetJoint(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style);
 
     /// <summary>
-    /// Undoes the last applied change (rotation, position or scale) to the supplied PoserJoint.
-    /// </summary>
-    /// <param name="avatar">The avatar having the joint to which we refer.</param>
-    /// <param name="joint">The joint with the rotation to undo.</param>
-    void undoLastJointChange(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style);
-
-    /// <summary>
-    /// Determines if a redo action is currently permitted for the supplied joint.
-    /// </summary>
-    /// <param name="avatar">The avatar having the joint to which we refer.</param>
-    /// <param name="joint">The joint to query.</param>
-    /// <param name="canUndo">Supply true to query if we can perform an Undo, otherwise query redo.</param>
-    /// <returns>True if an undo or redo action is available, otherwise false.</returns>
-    bool canRedoOrUndoJointChange(LLVOAvatar* avatar, const FSPoserJoint& joint, bool canUndo = false);
-
-    /// <summary>
-    /// Re-does the last undone change (rotation, position or scale) to the supplied PoserJoint.
-    /// </summary>
-    /// <param name="avatar">The avatar having the joint to which we refer.</param>
-    /// <param name="joint">The joint with the rotation to redo.</param>
-    void redoLastJointChange(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style);
-
-    /// <summary>
     /// Gets the position of a joint for the supplied avatar.
     /// </summary>
     /// <param name="avatar">The avatar whose joint is being queried.</param>
@@ -644,7 +621,43 @@ public:
     /// Starts a new drag of a joint by an in-world manipulator.
     /// The pose is saved on the first following call to updateJointPositionFromManip(...).
     /// </summary>
-    void beginJointDrag() { mJointDrag = FSJointDrag(); }
+    void beginJointDrag()
+    {
+        mJointDrag = FSJointDrag();
+        mGesture   = ++mLastGesture; // every change until endJointDrag() is one undo step
+    }
+
+    /// <summary>
+    /// Ends a drag started with beginJointDrag().
+    /// </summary>
+    void endJointDrag() { mGesture = 0; }
+
+    /// <summary>
+    /// Starts a change to the pose which is to be undone as one step. Every joint changed before the matching endEdit() is
+    /// recorded, however it was changed. Calls may be nested: the outermost defines the step. Prefer FSScopedPoseEdit.
+    /// </summary>
+    /// <param name="avatar">The avatar being edited.</param>
+    /// <param name="kind">The kind of edit, to describe it to the user.</param>
+    void beginEdit(LLVOAvatar* avatar, E_PoserEditKind kind);
+
+    /// <summary>
+    /// Ends a change started with beginEdit().
+    /// </summary>
+    void endEdit();
+
+    /// <summary>
+    /// Gets the history entry which undo or redo, requested at the supplied joints, would apply.
+    /// </summary>
+    /// <returns>The entry, or null if there is none.</returns>
+    const FSPoseHistoryEntry* getNextHistoryEntry(LLVOAvatar* avatar, const std::vector<const FSPoserJoint*>& joints, bool redo) const;
+
+    /// <summary>
+    /// Undoes or redoes one step, as requested at the supplied joints.
+    /// </summary>
+    void undoOrRedo(LLVOAvatar* avatar, const std::vector<const FSPoserJoint*>& joints, bool redo);
+
+    /// Discards the whole undo and redo history of the supplied avatar.
+    void clearHistory(LLVOAvatar* avatar);
 
     /// <summary>
     /// Moves a joint as directed by an in-world manipulator, during a drag started with beginJointDrag().
@@ -704,6 +717,70 @@ public:
     void setRotationIsWorldLocked(LLVOAvatar* avatar, const FSPoserJoint& joint, bool newState);
 
     /// <summary>
+    /// Gets whether the supplied joint is one whose position may be pinned: a wrist, an ankle, the head or the end of a finger.
+    /// </summary>
+    /// <param name="joint">The joint to query.</param>
+    /// <returns>True if the joint may be pinned, otherwise false.</returns>
+    /// <remarks>
+    /// These are the joints at the end of a two-bone limb with a hinge in the middle, which is what the limb solver handles.
+    /// </remarks>
+    static bool jointIsPinnable(const FSPoserJoint& joint);
+
+    /// <summary>
+    /// Gets whether the supplied joint for the supplied avatar is pinned to a place in the world.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint to query.</param>
+    /// <returns>True if the joint is pinned, otherwise false.</returns>
+    bool getJointIsPinned(LLVOAvatar* avatar, const FSPoserJoint& joint) const;
+
+    /// <summary>
+    /// Pins the supplied joint at the position it has now. Whenever other joints change, its limb is re-posed to keep it there.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint to pin; the joint, its parent and its grandparent must all be posed.</param>
+    /// <returns>True if the joint is now pinned, otherwise false.</returns>
+    bool pinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint);
+
+    /// <summary>
+    /// Releases the pin on the supplied joint, if it has one.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint to release.</param>
+    void unpinJoint(LLVOAvatar* avatar, const FSPoserJoint& joint);
+
+    /// <summary>
+    /// Releases the pin of any limb which the supplied joint is part of. For use before resetting joints.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint about to be changed.</param>
+    /// <param name="style">The deflection style; styles which also change the opposite joint release its limb too.</param>
+    void releasePinsOfLimb(LLVOAvatar* avatar, const FSPoserJoint& joint, E_BoneDeflectionStyles style);
+
+    /// <summary>
+    /// Releases every pin which changing the supplied joint would move: the pin on the joint itself or on any joint below it.
+    /// Pins elsewhere stay.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the supplied joint.</param>
+    /// <param name="joint">The joint about to be changed.</param>
+    /// <param name="includeOpposite">Whether the joint's opposite is to be changed too.</param>
+    void releasePinsAffectedBy(LLVOAvatar* avatar, const FSPoserJoint& joint, bool includeOpposite);
+
+    /// <summary>
+    /// Sets whether pin solving should zero the base rotation of the joints it rotates, as other edits do in BVH mode.
+    /// </summary>
+    void setSavingToBvh(bool savingToBvh) { mSavingToBvh = savingToBvh; }
+
+    /// <summary>
+    /// Releases all of the pins on the supplied avatar.
+    /// </summary>
+    /// <param name="avatar">The avatar whose pins should be released.</param>
+    /// <remarks>
+    /// For when something sets the pose wholesale (such as loading a pose); a pin would drag the limb back to its old place.
+    /// </remarks>
+    void clearAllPins(LLVOAvatar* avatar);
+
+    /// <summary>
     /// Gets whether the supplied joint for the supplied avatar has been mirrored.
     /// </summary>
     /// <param name="avatar">The avatar owning the supplied joint.</param>
@@ -757,12 +834,14 @@ public:
     /// <param name="setBaseToZero">Whether to start from a zero base rotation.</param>
     /// <param name="userSetBaseToZero">Whether the user has set zero base rotation, such as by editing when BVH export enabled.</param>
     /// <param name="rotation">The rotation to load.</param>
+    /// <param name="discardHistory">Whether to discard the joint's undo history; keep it when the load is itself recorded as an edit.</param>
     /// <remarks>
     /// All rotations we load are deltas to the current rotation the supplied joint has.
     /// Whether the joint already has a rotation because some animation is playing,
     /// or whether its rotation is zero, the result is always the same: just 'add' the supplied rotation to the existing rotation.
     /// </remarks>
-    void loadJointRotation(LLVOAvatar* avatar, const FSPoserJoint* joint, bool setBaseToZero, bool userSetBaseToZero, LLVector3 rotation);
+    void loadJointRotation(LLVOAvatar* avatar, const FSPoserJoint* joint, bool setBaseToZero, bool userSetBaseToZero, LLVector3 rotation,
+                           bool discardHistory = true);
 
     /// <summary>
     /// Loads a joint position for the supplied joint on the supplied avatar.
@@ -904,6 +983,102 @@ public:
                                 E_BoneDeflectionStyles style, E_PoserReferenceFrame frame, const LLVector3& offset);
 
     /// <summary>
+    /// Whether the BVH saving option is on; see setSavingToBvh().
+    /// </summary>
+    bool mSavingToBvh{ false };
+
+    /// <summary>
+    /// Determines whether the named joint is part of the limb which ends at the named pinnable joint.
+    /// </summary>
+    bool pinnedLimbContains(LLVOAvatar* avatar, const std::string& pinnedJointName, const std::string& jointName) const;
+
+    /// <summary>
+    /// The edit between beginEdit() and endEdit().
+    /// </summary>
+    struct FSEditInProgress
+    {
+        S32                                    depth        = 0;
+        FSPosingMotion*                        posingMotion = nullptr;
+        FSPoseHistoryEntry                     entry;
+        std::vector<FSJointPose::FSJointState> before;
+        std::map<size_t, LLVector3>            pinsBefore;
+    };
+
+    FSEditInProgress mEdit;
+    U32              mGesture{ 0 };
+    U32              mLastGesture{ 0 };
+
+    /// <summary>
+    /// Records that the user is editing the supplied joint, as part of the current edit.
+    /// </summary>
+    void noteEditedJoint(const FSPoserJoint& joint);
+
+    static std::vector<FSJointPose::FSJointState> captureStates(FSPosingMotion* posingMotion);
+    static std::map<size_t, LLVector3>            capturePins(FSPosingMotion* posingMotion);
+    std::set<size_t> getJointIndexes(FSPosingMotion* posingMotion, const std::vector<const FSPoserJoint*>& joints) const;
+
+    /// <summary>
+    /// What a joint was displaying before showTargetPose().
+    /// </summary>
+    struct FSDisplayedJoint
+    {
+        LLJoint*     joint = nullptr;
+        LLQuaternion rotation;
+        LLVector3    position;
+    };
+
+    /// <summary>
+    /// Sets the joints which determine where the supplied joint is to the pose the user has asked for, rather than where the
+    /// animation has eased to so far, so that world positions and rotations may be read from it.
+    /// Those are the joint itself and everything above it, and, if a limb's top joint is supplied, the joints between that and any
+    /// world-locked joint below it. Showing only these keeps the cost to a handful of joints, not the whole skeleton.
+    /// </summary>
+    /// <param name="posingMotion">The posing motion.</param>
+    /// <param name="displayed">Receives what the joints were showing, for restoreDisplayedJoints().</param>
+    /// <param name="tip">The joint whose world position is to be read.</param>
+    /// <param name="limbTop">Optional: the highest joint of a limb about to be rotated, whose world-locked descendants are read.</param>
+    void showTargetPose(FSPosingMotion* posingMotion, std::vector<FSDisplayedJoint>& displayed, LLJoint* tip, LLJoint* limbTop);
+
+    /// <summary>
+    /// Returns the skeleton to how it was before showTargetPose().
+    /// </summary>
+    void restoreDisplayedJoints(const std::vector<FSDisplayedJoint>& displayed);
+
+    /// <summary>
+    /// Re-poses the limb of every pinned joint on the avatar so the joint returns to its pin.
+    /// </summary>
+    /// <param name="avatar">The avatar to hold the pins of.</param>
+    /// <param name="posingMotion">The avatar's posing motion.</param>
+    /// <remarks>
+    /// Call after anything which may move a pinned joint: it does nothing when no joint is pinned.
+    /// </remarks>
+    void reapplyPins(LLVOAvatar* avatar, FSPosingMotion* posingMotion);
+
+    /// <summary>
+    /// Brings one pinned joint back to its pin, by bending its limb.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the joint.</param>
+    /// <param name="posingMotion">The avatar's posing motion.</param>
+    /// <param name="pinnedPose">The pose of the pinned joint.</param>
+    void pullPinnedJointToPin(LLVOAvatar* avatar, FSPosingMotion* posingMotion, FSJointPose* pinnedPose);
+
+    /// <summary>
+    /// Gets the world position of the supplied joint, in the pose the user has asked for, as a position relative to the avatar's root.
+    /// </summary>
+    /// <param name="avatar">The avatar owning the joint.</param>
+    /// <param name="posingMotion">The avatar's posing motion.</param>
+    /// <param name="joint">The joint to get the position of.</param>
+    /// <param name="rootRelativePosition">Receives the position.</param>
+    /// <returns>True if the position could be found, otherwise false.</returns>
+    bool tryGetTargetPositionRelativeToRoot(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& joint,
+                                            LLVector3& rootRelativePosition);
+
+    /// <summary>
+    /// Moves the pin of the supplied joint to where the joint now is. For when the user drags a pinned joint.
+    /// </summary>
+    void movePinToJoint(LLVOAvatar* avatar, FSPosingMotion* posingMotion, const FSPoserJoint& joint);
+
+    /// <summary>
     /// Translates the supplied rotation vector from UI to a Quaternion for the bone.
     /// Also performs the axis-swapping and other transformations for up/down/left/right to make sense.
     /// </summary>
@@ -982,22 +1157,6 @@ public:
                                          LLQuaternion rotation);
 
     /// <summary>
-    /// Performs an undo or redo of an edit to the supplied joints world-locked descendants.
-    /// </summary>
-    /// <param name="joint">The edited joint, whose children may be world-locked.</param>
-    /// <param name="posingMotion">The posing motion.</param>
-    /// <param name="redo">Whether to redo the edit, otherwise the edit is undone.</param>
-    void undoOrRedoWorldLockedDescendants(const FSPoserJoint& joint, FSPosingMotion* posingMotion, bool redo);
-
-    /// <summary>
-    /// Recursively tests the supplied joint and all its children for their world-locked status, and applies an undo or redo if it is world-locked.
-    /// </summary>
-    /// <param name="joint">The joint which will have the undo or redo performed, if it is world locked.</param>
-    /// <param name="posingMotion">The posing motion.</param>
-    /// <param name="redo">Whether to redo the edit, otherwise the edit is undone.</param>
-    void undoOrRedoJointOrFirstLockedChild(const FSPoserJoint& joint, FSPosingMotion* posingMotion, bool redo);
-
-    /// <summary>
     /// Converts the supplied rotation into the desired frame.
     /// </summary>
     /// <param name="avatar">The avatar owning the supplied joint.</param>
@@ -1010,22 +1169,6 @@ public:
     /// 'the world', 'avatar pelvis' or the position of the camera relative to the joint.
     /// </remarks>
     LLQuaternion changeToRotationFrame(LLVOAvatar* avatar, const LLQuaternion& rotation, E_PoserReferenceFrame frame, FSJointPose* joint);
-
-    /// <summary>
-    /// Undoes or re-does the parent and grandparent joint rotations from a updateJointPositionFromManip(...)
-    /// </summary>
-    /// <param name="joint">The joint whose parent and grandparent need to undo.</param>
-    /// <param name="posingMotion">The posing motion.</param>
-    /// <param name="redo">Whether to redo the rotation.</param>
-    void undoOrRedoRotatedParents(const FSPoserJoint& joint, FSPosingMotion* posingMotion, bool redo);
-
-    /// <summary>
-    /// Finds a jointPose using the supplied name.
-    /// </summary>
-    /// <param name="posingMotion">The posing motion.</param>
-    /// <param name="jointName">The name of the joint.</param>
-    /// <returns>The jointPose if found, otherwise nullptr.</returns>
-    FSJointPose* findParentJointPose(FSPosingMotion* posingMotion, std::string jointName);
 
     /// <summary>
     /// Determines the rotation about a pivot which aims a joint at its new position.
@@ -1122,6 +1265,25 @@ public:
     FSPoseState mPosingState;
 
     FSJointDrag mJointDrag;
+};
+
+/// <summary>
+/// Makes every change to a pose during its lifetime one undo step.
+/// </summary>
+class FSScopedPoseEdit
+{
+  public:
+    FSScopedPoseEdit(FSPoserAnimator& animator, LLVOAvatar* avatar, E_PoserEditKind kind) : mAnimator(animator)
+    {
+        mAnimator.beginEdit(avatar, kind);
+    }
+    ~FSScopedPoseEdit() { mAnimator.endEdit(); }
+
+    FSScopedPoseEdit(const FSScopedPoseEdit&)            = delete;
+    FSScopedPoseEdit& operator=(const FSScopedPoseEdit&) = delete;
+
+  private:
+    FSPoserAnimator& mAnimator;
 };
 
 #endif // LL_FSPoserAnimator_H

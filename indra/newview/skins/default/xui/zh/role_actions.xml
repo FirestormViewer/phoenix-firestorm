@@ -71,6 +71,7 @@
 		<action description="加入群組聊天" longdescription="身負具這許可權的角色的成員，可以加入群組的文字或語音聊天會話。" name="join group chat" value="16" />
 		<action description="加入群組語音聊天" longdescription="身負具這許可權的角色的成員，可以加入群組的語音聊天會話。  注意：欲加入語音聊天會話，需有「加入群組聊天」許可權。" name="join voice chat" value="27" />
 		<action description="適度成人內容的群組聊天" longdescription="身負具這許可權的角色的成員，可以控制誰可加入群組語音和文字聊天會話。" name="moderate group chat" value="37" />
+		<action description="在聊天中發布連結" longdescription="擔任有此許可權角色的成員，可以在群組聊天中發布可點擊的網頁連結（http:// 與 https://）。若成員沒有此許可權，其發布的連結會對所有收件者替換為「(連結已由群組管理員移除)」這段文字。" name="chat post links" value="52" />
 	</action_set>
 	<action_set description="這些許可權包括修改本群組所擁有的體驗的許可權" name="experience_tools_experience">
 		<action description="體驗管理" longdescription="擔任有此許可權角色的成員，可以編輯一個體驗的後設資料。" name="experience admin" value="49" />

@@ -127,16 +127,6 @@
 			網頁（XHTML）
 		</label>
 	</mimetype>
-	<mimetype name="application/x-director">
-		<label name="application/x-director_label">
-			Macromedia Director
-		</label>
-	</mimetype>
-	<mimetype name="application/octet-stream">
-		<label name="application/octet-stream_label">
-			流式傳輸
-		</label>
-	</mimetype>
 	<mimetype name="audio/mid">
 		<label name="audio/mid_label">
 			音訊（MIDI）

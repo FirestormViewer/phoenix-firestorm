@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<contents>
+	<rows name="flycam_move_forward">
+		<columns name="lst_action" value="飛行相機前進" />
+	</rows>
+	<rows name="flycam_move_backward">
+		<columns name="lst_action" value="飛行相機後退" />
+	</rows>
+	<rows name="flycam_truck_left">
+		<columns name="lst_action" value="飛行相機左橫移" />
+	</rows>
+	<rows name="flycam_truck_right">
+		<columns name="lst_action" value="飛行相機右橫移" />
+	</rows>
+	<rows name="flycam_move_up">
+		<columns name="lst_action" value="飛行相機上升" />
+	</rows>
+	<rows name="flycam_move_down">
+		<columns name="lst_action" value="飛行相機下降" />
+	</rows>
+	<rows name="flycam_yaw_left">
+		<columns name="lst_action" value="飛行相機向左偏擺" />
+	</rows>
+	<rows name="flycam_yaw_right">
+		<columns name="lst_action" value="飛行相機向右偏擺" />
+	</rows>
+	<rows name="flycam_pitch_up">
+		<columns name="lst_action" value="飛行相機向上俯仰" />
+	</rows>
+	<rows name="flycam_pitch_down">
+		<columns name="lst_action" value="飛行相機向下俯仰" />
+	</rows>
+	<rows name="flycam_unroll">
+		<columns name="lst_action" tool_tip="將飛行相機的翻滾重設為水平" value="飛行相機取消翻滾" />
+	</rows>
+	<rows name="toggle_flycam">
+		<columns name="lst_action" tool_tip="開啟或關閉飛行相機" value="切換飛行相機" />
+	</rows>
+</contents>

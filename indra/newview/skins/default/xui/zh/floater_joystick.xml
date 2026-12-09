@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<floater name="Joystick" title="搖桿設定">
+<floater name="3Dconnexion Device" title="3D控制器裝置">
 	<string name="JoystickDisabled">
 		無
 	</string>
 	<text name="joystick_lbl">
-		搖桿：
+		裝置：
 	</text>
 	<spinner label="X 軸對映" name="JoystickAxis1" />
 	<spinner label="Y 軸對映" name="JoystickAxis2" />
@@ -21,7 +21,7 @@
 	</text>
 	<check_box label="化身" name="JoystickAvatarEnabled" />
 	<check_box label="建造" name="JoystickBuildEnabled" />
-	<check_box label="移動相機" name="JoystickFlycamEnabled" />
+	<check_box label="飛行相機" name="JoystickFlycamEnabled" />
 	<text name="joystick_monitor_label">
 		搖桿監視器
 	</text>

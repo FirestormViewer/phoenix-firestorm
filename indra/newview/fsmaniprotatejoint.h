@@ -147,6 +147,7 @@ public:
     void renderNameXYZ(const LLQuaternion& rot);
     bool handleMouseDown(S32 x, S32 y, MASK mask) override;
     bool handleMouseUp(S32 x, S32 y, MASK mask) override;
+    void onMouseCaptureLost() override;
     bool handleHover(S32 x, S32 y, MASK mask) override;
     void drag(S32 x, S32 y) override;
     bool isAlwaysRendered() override { return true; }

@@ -3123,7 +3123,7 @@ void LLPanelFace::updateVisibility(LLViewerObject* objectp /* = nullptr */)
     // <FS:CR> FIRE-11407 - Be consistant and hide this with the other controls
     mPlanarAlign->setVisible((show_material || show_media) && !show_pbr);
     mBtnTexFlipScaleU->setVisible((show_material || show_media) && !show_pbr);
-    mBtnTexFlipScaleU->setVisible((show_material || show_media) && !show_pbr);
+    mBtnTexFlipScaleV->setVisible((show_material || show_media) && !show_pbr);
     // </FS:CR>
 
     // Media controls
