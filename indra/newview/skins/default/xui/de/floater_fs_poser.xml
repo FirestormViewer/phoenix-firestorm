@@ -232,11 +232,26 @@
 							<scroll_list.columns label="Körperteil" name="joint"/>
 						</scroll_list>
 					</panel>
-					<panel title="Gesicht" name="face_joints_panel">
-						<scroll_list name="face_joints_scroll">
-							<scroll_list.columns label="Körperteil" name="joint"/>
-						</scroll_list>
-					</panel>
+					<tab_container name="face_tabs" title="Gesicht">
+						<panel title="Einstellem" name="face_joints_panel">
+							<scroll_list name="face_joints_scroll">
+								<scroll_list.columns label="Körperteil" name="joint"/>
+							</scroll_list>
+						</panel>
+						<panel title="Voreinst." name="face_presets_panel">
+							<scroll_list name="face_presets_scroll">
+								<scroll_list.columns label="Name" name="load_file_name_column"/>
+								<scroll_list.columns label="Datum" name="load_file_date_column"/>
+							</scroll_list>
+							<text name="face_preset_strength_label">
+								Stärke:
+							</text>
+							<slider name="face_preset_strength_slider" tool_tip="Wie stark die Voreinstellung angewendet werden soll, als Prozentsatz der Voreinstellung selbst"/>
+							<spinner name="face_preset_strength_spinner" tool_tip="Wie stark die Voreinstellung angewendet werden soll, als Prozentsatz der Voreinstellung selbst"/>
+							<button label="Anwenden" name="button_loadFacePose" tool_tip="Klicken, um das Gesicht auf die ausgewählte Voreinstellung mit dem ausgewählten Prozentsatz einzustellen. Ein nachträgliches Ändern der Stärke überarbeitet den Gesichtsausdruck."/>
+							<button label="Zu ausgew." name="button_loadFacePoseSelected" tool_tip="Klicken, um nur die ausgewählten Gesichtsknochen auf dem „Einstellen“-Reiter auf die gewählte Voreinstellung mit der gewählten Stärke einzustellen."/>
+						</panel>
+					</tab_container>
 					<tab_container title="Hände" name="hands_tabs">
 						<panel title="Justieren" name="hands_joints_panel">
 							<scroll_list name="hand_joints_scroll">

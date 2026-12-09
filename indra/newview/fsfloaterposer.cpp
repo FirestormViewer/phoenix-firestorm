@@ -243,6 +243,7 @@ bool FSFloaterPoser::postBuild()
     mBodyJointsPnl = getChild<LLPanel>("body_joints_panel");
     mFaceTabs = getChild<LLTabContainer>("face_tabs");
     mFaceJointsPnl = mFaceTabs->getChild<LLPanel>("face_joints_panel");
+    mFaceTabs->setCommitCallback([this](LLUICtrl*, const LLSD&) { specifyVisualManipulatorArea(); });
     mHandsTabs = getChild<LLTabContainer>("hands_tabs");
     mHandsJointsPnl = mHandsTabs->getChild<LLPanel>("hands_joints_panel");
     mMiscJointsPnl = getChild<LLPanel>("misc_joints_panel");
@@ -440,7 +441,11 @@ void FSFloaterPoser::specifyVisualManipulatorArea() const
         if (activeTab == mBodyJointsPnl)
             area = POSER_JOINT_AREA_BODY;
         else if (activeTab == mFaceTabs)
-            area = POSER_JOINT_AREA_FACE;
+        {
+            // the face presets work on the whole face, so its dots are hidden until the joints are showing again
+            if (mFaceTabs->getCurrentPanel() == mFaceJointsPnl)
+                area = POSER_JOINT_AREA_FACE;
+        }
         else if (activeTab == mHandsTabs)
             area = POSER_JOINT_AREA_HANDS;
         else if (activeTab == mMiscJointsPnl)
@@ -1479,8 +1484,6 @@ void FSFloaterPoser::applyFacePreset(LLVOAvatar* avatar)
         return true;
     };
 
-    const bool savingToBvh = getSavingToBvh();
-
     {
         // changes of strength in quick succession merge into one undo step with this one
         FSScopedPoseEdit edit(mPoserAnimator, avatar, POSER_EDIT_LOAD);
@@ -1502,13 +1505,10 @@ void FSFloaterPoser::applyFacePreset(LLVOAvatar* avatar)
 
             if (tryGetVector(values, "rotation", vec3))
             {
-                // a face preset is a set of small changes, made the way any other edit is: zeroing the base rotation
-                // when saving to BVH, so the expression exports; and keeping a base rotation the user already zeroed
-                bool zeroBaseRotation = savingToBvh || mPoserAnimator.userSetBaseRotationToZero(avatar, *poserJoint) ||
-                                        (values.has("jointBaseRotationIsZero") && values["jointBaseRotationIsZero"].asBoolean());
-
-                // the edit records this change, so the joint's earlier history stays undoable
-                mPoserAnimator.loadJointRotation(avatar, poserJoint, zeroBaseRotation, zeroBaseRotation, vec3 * strength, false);
+                // a face preset's rotations are made against the face's rest pose, as a hand preset's are, so the base
+                // rotation (whatever the head's own animation was doing when posing began) is zeroed, or it would
+                // distort the expression; the edit records this change, so the joint's earlier history stays undoable
+                mPoserAnimator.loadJointRotation(avatar, poserJoint, true, true, vec3 * strength, false);
             }
 
             if (tryGetVector(values, "scale", vec3))
