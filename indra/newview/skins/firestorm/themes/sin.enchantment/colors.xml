@@ -2,271 +2,271 @@
 <colors>
    <color
       name="AccentColor"
-      value="1.000 0.820 0.000 1.0"/>
+      value="1.000 0.820 0.000 1.0" />
    <!-- Used for toolbar button highlight at least. -->
    <color
       name="EmphasisColor"
-      value="0.814 0.566 0.092 1.0"/>
+      value="0.814 0.566 0.092 1.0" />
    <!-- Actual emphasis color that we want to use on other components. -->
    <color
       name="EmphasisColor_Actual"
-      value="0.860 0.705 0.000 1.0"/>
+      value="0.860 0.705 0.000 1.0" />
    <color
       name="EmphasisColorLight"
-      value="1.000 0.820 0.400 1.0"/>
+      value="1.000 0.820 0.400 1.0" />
    <color
       name="SchemeLightestRed_35"
-      value="0.891 0.000 0.000 0.350"/>
+      value="0.891 0.000 0.000 0.350" />
    <color
       name="LtGray"
-      value="0.85 0.85 0.85 1"/>
+      value="0.85 0.85 0.85 1" />
    <color
       name="LtGray_35"
-      value="0.70 0.70 0.70 0.35"/>
+      value="0.70 0.70 0.70 0.35" />
    <color
       name="LtGray_50"
-      value="0.85 0.85 0.85 0.50"/>
+      value="0.85 0.85 0.85 0.50" />
    <color
       name="LtGray_75"
-      value="0.85 0.85 0.85 0.75"/>
+      value="0.85 0.85 0.85 0.75" />
 
    <!-- Script dialog -->
    <color
       name="ScriptDialog"
-      reference="DkGray"/>
+      reference="DkGray" />
    <color
       name="ScriptDialogFg"
-      reference="LtGray"/>
+      reference="LtGray" />
 
    <!-- Skin and Theme Colors -->
    <color
       name="SL-Background_Light"
-      reference="DkGray"/>
+      reference="DkGray" />
    <color
       name="SL-Background"
-      reference="DkGray"/>
+      reference="DkGray" />
 
    <!-- UI Colors -->
    <color
       name="BottomTrayAlphaColor"
-      reference="Transparent"/>
+      reference="Transparent" />
    <color
       name="MapAvatarSelfColor"
-      reference="Yellow"/>
+      reference="Yellow" />
    <color
       name="PieMenuBgColor"
-      value="0.195 0.195 0.195 1.0"/>
+      value="0.195 0.195 0.195 1.0" />
    <color
       name="PieMenuSelectedColor"
-      value="0.800 0.000 0.000 1.000"/>
+      value="0.800 0.000 0.000 1.000" />
    <color
       name="PieMenuSelectedColorOverride"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
 
    <!-- UI Definitions -->
    <color
       name="ButtonCautionImageColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="ButtonColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="ButtonFlashBgColor"
-      value="1.000 0.000 0.000 1.000"/>
+      value="1.000 0.000 0.000 1.000" />
    <color
       name="ButtonLabelColor"
-      value="0.960 0.726 0.321 1.0"/>
+      value="0.960 0.726 0.321 1.0" />
    <!-- Used for selected tabs, but also button like animation "Play". -->
    <color
       name="ButtonLabelSelectedColor"
-      reference="Black"/>
+      reference="Black" />
    <color
       name="ChatHistoryBgColor"
-      reference="DkGray_66"/>
+      reference="DkGray_66" />
    <color
       name="FilterTextColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <!-- Border of active input fields and border of certain list active selections. -->
    <color
       name="FocusColor"
-      reference="AccentColor"/>
+      reference="AccentColor" />
    <color
       name="FolderViewLoadingMessageTextColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="HTMLLinkColor"
-      value="1.000 0.867 0.259 1.0"/>
+      value="1.000 0.867 0.259 1.0" />
    <color
       name="InventoryFavoriteColor"
-      reference="AccentColor"/>
+      reference="AccentColor" />
    <color
       name="InventoryFocusOutlineColor"
-      value="1.000 0.820 0.000 0.600"/>
+      value="1.000 0.820 0.000 0.600" />
    <color
       name="InventorySearchStatusColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="InventoryProtectedColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="MenuItemHighlightBgColor"
-      reference="SchemeLightestRed_35"/>
+      reference="SchemeLightestRed_35" />
    <color
       name="MenuNonProductionBgColor"
-      value="0.5 0.0 0.0 1.0"/>
+      value="0.5 0.0 0.0 1.0" />
    <color
       name="MultiSliderDisabledThumbColor"
-      reference="Black"/>
+      reference="Black" />
    <color
       name="MultiSliderThumbCenterColor"
-      reference="White"/>
+      reference="White" />
    <color
       name="MultiSliderThumbCenterSelectedColor"
-      value="1.000 0.820 0.000 1.000"/>
+      value="1.000 0.820 0.000 1.000" />
    <color
       name="MultiSliderTrackColor"
-      reference="LtGray"/>
+      reference="LtGray" />
    <color
       name="MultiSliderTriangleColor"
-      reference="Yellow"/>
+      reference="Yellow" />
    <color
       name="NameTagBackground"
-      value="0 0 0 0.5"/>
+      value="0 0 0 0.5" />
    <color
       name="ChatNameColor"
-      reference="NameTagFriend"/>
+      reference="NameTagFriend" />
    <color
       name="ChatNameObjectColor"
-      reference="NameTagFriend"/>
+      reference="NameTagFriend" />
    <color
       name="ObjectChatColor"
-      value="0.788 0.604 0.431 1.0"/>
+      value="0.788 0.604 0.431 1.0" />
    <color
       name="ObjectIMColor"
-      reference="ObjectChatColor"/>
+      reference="ObjectChatColor" />
    <color
       name="PanelDefaultBackgroundColor"
-      reference="DkGray"/>
+      reference="DkGray" />
    <color
       name="PanelFocusBackgroundColor"
-      reference="DkGray2"/>
+      reference="DkGray2" />
    <color
       name="ScrollBGStripeColor"
-      reference="Transparent"/>
+      reference="Transparent" />
    <color
       name="ScrollHoveredColor"
-      value="1.000 0.000 0.000 0.130"/>
+      value="1.000 0.000 0.000 0.130" />
    <color
       name="ScrollSelectedBGColor"
-      reference="SchemeLightestRed_35"/>
+      reference="SchemeLightestRed_35" />
    <color
       name="SelectedOutfitTextColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="SearchableControlHighlightBgColor"
-      value="0.376 0.000 0.000 1.0"/>
+      value="0.376 0.000 0.000 1.0" />
    <color
       name="SystemChatColor"
-      value="0.000 1.000 1.000 1.000"/>
+      value="0.000 1.000 1.000 1.000" />
    <color
       name="TextBgWriteableColor"
-      reference="Black"/>
+      reference="Black" />
    <color
       name="TextFgTentativeColor"
-      value="0.822 0.264 0.264 1.000"/>
+      value="0.822 0.264 0.264 1.000" />
    <color
       name="ToolTipTextColor"
-      reference="LtGray"/>
+      reference="LtGray" />
    <color
       name="UserChatColor"
-      reference="Yellow"/>
+      reference="Yellow" />
 
    <!-- New Colors -->
    <color
       name="ChatToastAgentNameColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="ChatTimestampColor"
-      value="0.750 0.750 0.750 1.0"/>
+      value="0.750 0.750 0.750 1.0" />
 
    <color
       name="HighlightPanelBackground"
-      value="0.250 0.250 0.250 1.0"/>
+      value="0.250 0.250 0.250 1.0" />
 
    <!-- syntax highlighting (LSL Scripts) -->
    <color
       name="ScriptText"
-      value="0.918 0.918 0.678 1.000"/>
+      value="0.918 0.918 0.678 1.000" />
    <color
       name="ScriptBackground"
-      value="0.100 0.100 0.100 1.000"/>
+      value="0.100 0.100 0.100 1.000" />
    <color
       name="ScriptCursorColor"
-      reference="Yellow"/>
+      reference="Yellow" />
    <color
       name="SyntaxLslComment"
-      value="0.788 0.541 0.451 1.000"/>
+      value="0.788 0.541 0.451 1.000" />
    <color
       name="SyntaxLslControlFlow"
-      value="0.096 0.639 0.998 1.000"/>
+      value="0.096 0.639 0.998 1.000" />
    <color
       name="SyntaxLslControlLabel"
-      reference="SyntaxLslControlFlow"/> <!-- Ansariel: Apparently unused --> <!-- Sin: Actually used -->
+      reference="SyntaxLslControlFlow" /> <!-- Ansariel: Apparently unused --> <!-- Sin: Actually used -->
    <color
       name="SyntaxLslDataType"
-      value="0.991 0.894 0.368 1.000"/>
+      value="0.991 0.894 0.368 1.000" />
    <color
       name="SyntaxLslEvent"
-      value="0.420 0.608 1.000 1.000"/>
+      value="0.420 0.608 1.000 1.000" />
    <color
       name="SyntaxLslFunction"
-      value="0.878 0.424 0.549 1.000"/>
+      value="0.878 0.424 0.549 1.000" />
    <color
       name="SyntaxLslStringLiteral"
-      value="0.000 0.616 0.000 1.000"/>
+      value="0.000 0.616 0.000 1.000" />
    <color
       name="OutfitGalleryItemSelected"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="OutfitGalleryItemWorn"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
 
    <!-- <FS:CR> Script Editor Colors -->
    <color
       name="SyntaxLslIntegerConstant"
-      value="0.576 0.576 0.949 1.000"/>
+      value="0.576 0.576 0.949 1.000" />
    <color
       name="SyntaxLslStringConstant"
-      reference="SyntaxLslStringLiteral"/>
+      reference="SyntaxLslStringLiteral" />
    <color
       name="SyntaxLslFloatConstant"
-      value="0.710 0.549 0.922 1.000"/>
+      value="0.710 0.549 0.922 1.000" />
    <!-- <FS:CR> END Script Editor Colors -->
 
    <!-- Firestorm Specific? - Copied from themes/dark/colors.xml -->
    <color
       name="simpleeditor_bg_selected"
-      value="0.498 0.357 0.000 1"/>
+      value="0.498 0.357 0.000 1" />
 
    <color
       name="ChatHeaderAlphaBackground"
-      value="0.220 0.220 0.220 1.0"/>
+      value="0.220 0.220 0.220 1.0" />
    <color
       name="ScriptSelectedColor"
-      reference="EmphasisColor_Actual"/>
+      reference="EmphasisColor_Actual" />
    <color
       name="UploadDialogBackground"
-      reference="DkGray"/>
+      reference="DkGray" />
    <color
       name="NotecardBackgroundColor"
-      reference="ScriptBackground"/>
+      reference="ScriptBackground" />
    <color
       name="NotecardTextColor"
-      reference="LtGray"/>
+      reference="LtGray" />
    <color
       name="ChatMentionHighlight"
-      value="0.500 0.000 0.000 1"/>
+      value="0.500 0.000 0.000 1" />
    <color
-     name="BuildToolsTextBackgroundColor"
-     reference="Black" />
+      name="BuildToolsTextBackgroundColor"
+      reference="Black" />
 </colors>
