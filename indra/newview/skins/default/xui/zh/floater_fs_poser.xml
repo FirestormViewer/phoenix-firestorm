@@ -17,6 +17,19 @@
 	<string name="header_HEAD">身體</string>
 	<string name="header_L_UPPER_ARM">雙臂</string>
 	<string name="header_L_UPPER_LEG">雙腿</string>
+	<string name="history_undo_tip">復原：[EDIT]</string>
+	<string name="history_undo_none">復原上次變更</string>
+	<string name="history_redo_tip">重做：[EDIT]</string>
+	<string name="history_redo_none">重做上次變更</string>
+	<string name="history_kind_rotate">旋轉</string>
+	<string name="history_kind_move">移動</string>
+	<string name="history_kind_scale">縮放</string>
+	<string name="history_kind_reset">重設</string>
+	<string name="history_kind_flip">翻轉</string>
+	<string name="history_kind_recapture">重新擷取</string>
+	<string name="history_kind_flip_pose">翻轉姿勢</string>
+	<string name="history_kind_symmetrize">對稱化</string>
+	<string name="history_kind_load">載入姿勢</string>
 	<string name="title_mPelvis">化身整體</string>
 	<string name="title_mTorso">軀幹</string>
 	<string name="title_mSpine1">脊柱1</string>
@@ -205,11 +218,27 @@
 							<scroll_list.columns label="身體部位" name="joint"/>
 						</scroll_list>
 					</panel>
-					<panel title="面部" name="face_joints_panel">
-						<scroll_list name="face_joints_scroll">
-							<scroll_list.columns label="身體部位" name="joint"/>
-						</scroll_list>
-					</panel>
+					<tab_container name="face_tabs">
+						<panel title="調整" name="face_joints_panel">
+							<scroll_list name="face_joints_scroll">
+								<scroll_list.columns label="身體部位" name="joint"/>
+							</scroll_list>
+						</panel>
+						<panel name="face_presets_panel">
+							<scroll_list name="face_presets_scroll">
+								<scroll_list.columns label="預設名稱" name="load_file_name_column"/>
+								<scroll_list.columns label="日期" name="load_file_date_column"/>
+								<scroll_list.columns label="日期" name="load_file_date_sort_column"/>
+							</scroll_list>
+							<text name="face_preset_strength_label">
+								強度：
+							</text>
+							<slider name="face_preset_strength_slider" tool_tip="設定預設的套用強度，以預設本身的百分比表示"/>
+							<spinner  name="face_preset_strength_spinner" tool_tip="設定預設的套用強度，以預設本身的百分比表示"/>
+							<button label="套用" name="button_loadFacePose" tool_tip="點擊即可依所選強度，將臉部設定為所選預設。之後變更強度會重新調整已套用的表情。"/>
+							<button label="套用至選取項" name="button_loadFacePoseSelected" tool_tip="點擊即可依所選強度，僅將「調整」頁面中選取的臉部骨骼設定為所選預設。"/>
+						</panel>
+					</tab_container>
 					<tab_container title="手" name="hands_tabs">
 						<panel title="調整" name="hands_joints_panel">
 							<scroll_list name="hand_joints_scroll">
@@ -244,18 +273,58 @@
 						<button label="開始姿勢" label_selected="停止姿勢" tool_tip="若有許可權，開始/停止選定的化身或動畫物件的姿勢。" name="start_stop_posing_button"/>
 						<button label="設為T姿勢" tool_tip="點選將選定的化身設為T姿勢" name="set_t_pose_button"/>
 					</panel>
-					<panel title="設定" name="settings_panel">
-						<text name="trackpad_sensitivity_label">
-							觸控板敏感度：
-						</text>
-						<slider name="trackpad_sensitivity_slider" tool_tip="設定觸控板的敏感度"/>
-						<check_box name="stop_posing_on_close_checkbox" label="關閉時停止" tool_tip="關閉時不停止姿勢可有助於保留目前工作。"/>
-						<check_box name="also_save_bvh_checkbox" label="儲存時也儲存BHV" tool_tip="當姿勢被儲存時，將同時創建一個BHV檔案，該檔案可以透過建造 > 上傳 > 動畫上傳，並用於自己或其他化身的姿勢。為了實現此功能，關節的基礎位置必須設為零，因為BHV無法從其他姿勢推導出來。"/>
-						<check_box name="confirm_overwrite_on_save_checkbox" label="確認覆蓋" tool_tip="儲存姿勢時，如果檔案已存在，您需要再次點擊保存按鈕以確認覆蓋。" />
-						<check_box name="natural_direction_checkbox" label="使用自然對齊" tool_tip="骨骼預設具有不自然的關節旋轉，這可能會讓姿勢調整變得更複雜。選取此選項後，關節將以更自然的方式旋轉。" />
-						<check_box name="show_joint_markers_checkbox" label="顯示關節標記" tool_tip="顯示關節標記，以便在姿勢編輯時更輕鬆地選擇關節。" />
-						<check_box name="dof_edit_mode_checkbox" label="在編輯模式中啟用景深" tool_tip="使用操控器時，景深通常會自動關閉。啟用此選項可在編輯姿勢或元素時保持景深效果。"/>
-					</panel>
+					<tab_container title="設定" name="settings_tabs">
+						<panel title="一般" name="settings_panel">
+							<text name="trackpad_sensitivity_label">
+								軌跡球靈敏度：
+							</text>
+							<slider name="trackpad_sensitivity_slider" tool_tip="調整軌跡球的靈敏度"/>
+							<check_box name="stop_posing_on_close_checkbox" label="關閉時停止" tool_tip="關閉時不停止姿勢可有助於保留目前工作。"/>
+							<check_box name="also_save_bvh_checkbox" label="儲存時也儲存BHV" tool_tip="當姿勢被儲存時，將同時創建一個BHV檔案，該檔案可以透過建造 > 上傳 > 動畫上傳，並用於自己或其他化身的姿勢。為了實現此功能，關節的基礎位置必須設為零，因為BHV無法從其他姿勢推導出來。"/>
+							<check_box name="confirm_overwrite_on_save_checkbox" label="確認覆蓋" tool_tip="儲存姿勢時，如果檔案已存在，您需要再次點擊保存按鈕以確認覆蓋。" />
+							<check_box name="natural_direction_checkbox" label="使用自然對齊" tool_tip="骨骼預設具有不自然的關節旋轉，這可能會讓姿勢調整變得更複雜。選取此選項後，關節將以更自然的方式旋轉。" />
+							<check_box name="show_joint_markers_checkbox" label="顯示關節標記" tool_tip="顯示關節標記，以便在姿勢編輯時更輕鬆地選擇關節。" />
+							<check_box name="dof_edit_mode_checkbox" label="在編輯模式中啟用景深" tool_tip="使用操控器時，景深通常會自動關閉。啟用此選項可在編輯姿勢或元素時保持景深效果。"/>
+						</panel>
+						<panel title="控制項" name="marker_settings_panel">
+							<text name="marker_scale_joint_label">
+								關節
+							</text>
+							<text name="marker_scale_label">
+								點大小
+							</text>
+							<text name="gimbal_scale_label">
+								萬向節
+							</text>
+							<text name="scale_body_label">
+								身體
+							</text>
+							<spinner name="marker_scale_body_spinner" tool_tip="身體、其他關節及碰撞體積的關節點大小。"/>
+							<spinner name="gimbal_scale_body_spinner" tool_tip="身體和其他關節的旋轉及移動萬向節大小。"/>
+							<text name="scale_face_label">
+								臉部
+							</text>
+							<spinner name="marker_scale_face_spinner" tool_tip="臉部關節點的大小。"/>
+							<spinner name="gimbal_scale_face_spinner" tool_tip="臉部關節的旋轉及移動萬向節大小。"/>
+							<text name="scale_hands_label">
+								手部
+							</text>
+							<spinner name="marker_scale_hands_spinner" tool_tip="手部關節點的大小。"/>
+							<spinner name="gimbal_scale_hands_spinner" tool_tip="手部關節的旋轉及移動萬向節大小。"/>
+							<text name="marker_color_label">
+								關節點顏色：
+							</text>
+							<color_swatch name="marker_color_swatch" tool_tip="關節點的顏色。"/>
+							<text name="marker_color_swatch_label">
+								點
+							</text>
+							<color_swatch name="marker_highlight_color_swatch" tool_tip="滑鼠懸停時醒目顯示的關節點顏色。"/>
+							<text name="marker_highlight_color_swatch_label">
+								醒目點
+							</text>
+							<check_box label="顯示連接線" name="show_marker_lines_checkbox" tool_tip="在關節點之間繪製連線。只有顯示關節標記時才會顯示這些連線。"/>
+						</panel>
+					</tab_container>
 				</tab_container>
 				<button name="toggleVisualManipulators" tool_tip="啟用 / 停用可視操控器。" />
 			</panel>
@@ -300,8 +369,9 @@
 					<button name="poser_joint_reset" tool_tip="點選將選取的身體部位重設為最初開始調整姿勢時的狀態。"/>
 					<button name="delta_mode_toggle" tool_tip="如果改變多個關節，則改變它們相同的值而不是相同的角度。這也用於解決萬向節鎖定的問題。"/>
 					<button name="toggle_LockWorldRotation" tool_tip="鎖定所選肢體在全域座標系下的旋轉。被全域鎖定的肢體在父肢體移動時仍保持相同的全域旋轉。例如：鎖定眼睛後轉動頭部，眼睛仍會（大致）保持原始朝向。"/>
+					<button name="toggle_PinJoint" tool_tip="將選取的手或腳固定在目前位置。固定的關節會在身體其他部位移動時保持原位；固定雙腳並降低骨盆即可擺出爬行姿勢。適用於手腕和腳踝，移動手臂或腿部時，固定的關節會保持原位。再次點擊可解除固定。"/>
 					<button label="鏡像" name="button_toggleMirrorRotation" tool_tip="將變更鏡像到對側關節。"/>
-					<button label="複製" name="button_toggleSympatheticRotation" tool_tip="將變更複製到對側關節。"/>
+					<button label="複製" name="button_toggleSympatheticRotation" tool_tip="將變更複製至對側關節。"/>
 					<button label="W" name="poser_world_frame_toggle" tool_tip="相對於世界執行旋轉調整"/>
 					<button label="A" name="poser_avatar_frame_toggle" tool_tip="相對於化身執行旋轉調整"/>
 					<button label="B" name="poser_screen_frame_toggle" tool_tip="相對於螢幕執行旋轉調整"/>

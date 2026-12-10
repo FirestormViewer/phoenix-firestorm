@@ -17,6 +17,19 @@
 	<string name="header_HEAD">Ciało</string>
 	<string name="header_L_UPPER_ARM">Ramiona</string>
 	<string name="header_L_UPPER_LEG">Nogi</string>
+	<string name="history_undo_tip">Cofnij [EDIT]</string>
+	<string name="history_undo_none">Cofnij ostatnią zmianę</string>
+	<string name="history_redo_tip">Ponów [EDIT]</string>
+	<string name="history_redo_none">Ponów ostatnią cofniętą zmianę</string>
+	<string name="history_kind_rotate">obrót:</string>
+	<string name="history_kind_move">przesunięcie:</string>
+	<string name="history_kind_scale">skalowanie:</string>
+	<string name="history_kind_reset">reset:</string>
+	<string name="history_kind_flip">odbicie:</string>
+	<string name="history_kind_recapture">ponowne przechwycenie:</string>
+	<string name="history_kind_flip_pose">przerzucenie pozy</string>
+	<string name="history_kind_symmetrize">kopię symetryczną</string>
+	<string name="history_kind_load">wczytanie pozy</string>
 	<string	name="title_mPelvis">Cały awatar</string>
 	<string	name="title_mTorso">Tułów</string>
 	<string name="title_mSpine1">Kręgosłup 1</string>
@@ -211,11 +224,25 @@
 							<scroll_list.columns label="Część ciała" name="joint" />
 						</scroll_list>
 					</panel>
-					<panel title="Twarz" name="face_joints_panel">
-						<scroll_list name="face_joints_scroll">
-							<scroll_list.columns label="Część ciała" name="joint" />
-						</scroll_list>
-					</panel>
+					<tab_container title="Twarz" name="face_tabs">
+						<panel title="Reguluj" name="face_joints_panel">
+							<scroll_list name="face_joints_scroll">
+								<scroll_list.columns label="Część ciała" name="joint" />
+							</scroll_list>
+						</panel>
+						<panel title="Ustawienia" name="face_presets_panel">
+							<scroll_list name="face_presets_scroll">
+								<scroll_list.columns label="Ustawienie" name="load_file_name_column" />
+								<scroll_list.columns label="Data" name="load_file_date_column" />
+								<scroll_list.columns label="Data" name="load_file_date_sort_column" />
+							</scroll_list>
+							<text name="face_preset_strength_label">Siła:</text>
+							<slider name="face_preset_strength_slider" tool_tip="Jak mocno zastosować ustawienie, w procentach jego oryginalnej siły" />
+							<spinner name="face_preset_strength_spinner" tool_tip="Jak mocno zastosować ustawienie, w procentach jego oryginalnej siły" />
+							<button label="Zastosuj" name="button_loadFacePose" tool_tip="Kliknij, aby ustawić twarz na wybranym ustawieniu, z wybraną siłą. Późniejsza zmiana siły dostosowuje zastosowany wyraz twarzy." />
+							<button label="Do wybranych" name="button_loadFacePoseSelected" tool_tip="Kliknij, aby ustawić na wybranym ustawieniu, z wybraną siłą, tylko te części twarzy, które zaznaczono w zakładce Reguluj" />
+						</panel>
+					</tab_container>
 					<tab_container title="Dłonie" name="hands_tabs">
 						<panel title="Reguluj" name="hands_joints_panel">
 							<scroll_list name="hand_joints_scroll">
@@ -326,6 +353,7 @@
 					<button name="poser_joint_reset" tool_tip="Kliknij, aby zresetować wszystkie wybrane części ciała do stanu z momentu, w którym po raz pierwszy zacząłeś/aś pozować" />
 					<button name="delta_mode_toggle" tool_tip="Jeśli zmienisz wiele stawów, każdy z nich zmieni się o tę samą wartość, zamiast wszystkie o taki sam obrót. Stosowany również do pozbywania się blokady Gimbala." />
 					<button name="toggle_LockWorldRotation" tool_tip="Blokuje rotacje w świecie dla wybranej kończyny/kończyn. Kończyny zablokowane zachowują ten sam obrót w świecie, podczas gdy ich kończyny nadrzędne się poruszają. Np.: zablokuj oczy i obróć głowę - oczy będą patrzeć dalej w tym samym kierunku." />
+					<button name="toggle_PinJoint" tool_tip="Przypnij wybraną dłoń/dłonie lub stopę/stopy tam, gdzie są teraz. Przypięte stawy pozostają na miejscu, gdy poruszasz resztą ciała: przypnij obie stopy, a potem obniż miednicę, aby przykucnąć. Działa dla nadgarstków i kostek, a ręka lub noga zgina się odpowiednio. Kliknij ponownie, aby odpiąć." />
 					<button label="Odbij" name="button_toggleMirrorRotation" tool_tip="Zmień przeciwległy staw, jak w lustrze." />
 					<button label="Sym." name="button_toggleSympatheticRotation" tool_tip="Zmień przeciwległy staw, ale w ten sam sposób." />
 					<button label="Ś" name="poser_world_frame_toggle" tool_tip="Wprowadzaj zmiany względem świata" />
