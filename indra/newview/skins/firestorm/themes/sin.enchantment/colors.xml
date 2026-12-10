@@ -243,20 +243,80 @@
       value="0.710 0.549 0.922 1.000" />
    <!-- <FS:CR> END Script Editor Colors -->
 
-   <!-- Firestorm Specific? - Copied from themes/dark/colors.xml -->
-   <color
-      name="simpleeditor_bg_selected"
-      value="0.498 0.357 0.000 1" />
-
    <color
       name="ChatHeaderAlphaBackground"
       value="0.220 0.220 0.220 1.0" />
    <color
+      name="UploadDialogBackground"
+      reference="DkGray" />
+   <color
+      name="ChatMentionHighlight"
+      value="0.500 0.000 0.000 1" />
+   <color
+      name="BuildToolsTextBackgroundColor"
+      reference="Black" />
+
+   <!-- /start firestorm > themes > dark -->
+   <color
+      name="TextFgColor"
+      reference="White" />
+   <color
+      name="TextFgReadOnlyColor"
+      reference="LtGray_50" />
+   <color
+      name="TextEmbeddedItemColor"
+      reference="White" />
+   <color
+      name="TextBgFocusColor"
+      reference="Black" />
+   <color
+      name="TextBgReadOnlyColor"
+      reference="DkGray" />
+   <color
+      name="TextCursorColor"
+      reference="White" />
+   <color
+      name="TextDefaultColor"
+      reference="White" />
+
+   <color
+      name="BackgroundChatColor"
+      reference="DkGray" />
+   <color
+      name="ButtonImageColor"
+      reference="SL-White" />
+   <color
+      name="ChatHistoryTextColor"
+      reference="LtGray" />
+   <color
+      name="MapAvatarColor"
+      reference="Green" />
+   <color
+      name="MapAvatarFriendColor"
+      reference="Yellow" />
+   <color
+     name="simpleeditor_bg_selected"
+     value="0.498 0.357 0.000 1" />
+   <color
+      name="ScriptEditorTextRColor"
+      reference="White" />
+   <color
+      name="ScriptEditorTextBgRColor"
+      reference="TextBgWriteableColor" />
+
+   <!-- Balance at the top -->
+   <color
+      name="CurrencyColor"
+      reference="LabelTextColor" />
+   <color
+      name="FSChatHistoryBackground"
+      reference="DkGray" />
+   <color
       name="ScriptSelectedColor"
       reference="EmphasisColor_Actual" />
    <color
-      name="UploadDialogBackground"
-      reference="DkGray" />
+      name="OutfitGalleryItemUnselected"
+      value="0.4 0.4 0.4 1" />
    <color
       name="NotecardBackgroundColor"
       reference="ScriptBackground" />
@@ -264,9 +324,10 @@
       name="NotecardTextColor"
       reference="LtGray" />
    <color
-      name="ChatMentionHighlight"
-      value="0.500 0.000 0.000 1" />
+      name="NotecardSelectionColor"
+      reference="simpleeditor_bg_selected" />
    <color
-      name="BuildToolsTextBackgroundColor"
-      reference="Black" />
+      name="NotecardCursorColor"
+      reference="TextCursorColor" />
+   <!-- /end firestorm > themes > dark -->
 </colors>
