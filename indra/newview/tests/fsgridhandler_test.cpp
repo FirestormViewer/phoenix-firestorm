@@ -272,4 +272,45 @@ template<> template<> void grid_object::test<12>()
     ensure("the user's own file can hide it", saved.getKnownGrids().empty());
 }
 
+template<> template<> void grid_object::test<13>()
+{
+    set_test_name("only real Linden Lab login hosts are treated as Second Life");
+    struct Probe : LLGridManager
+    {
+        bool classify(const std::string& login_uri, bool& main, bool& beta, bool& sl)
+        {
+            mGrid = "probe.example.invalid";
+            LLSD entry = grid(mGrid);
+            entry[GRID_LOGIN_URI_VALUE] = LLSD::emptyArray();
+            entry[GRID_LOGIN_URI_VALUE].append(login_uri);
+            entry[GRID_LOGIN_PAGE_VALUE] = "https://probe.example.invalid/welcome";
+            mGridList[mGrid] = entry;
+            updateIsInProductionGrid();
+            main = isInSLMain();
+            beta = isInSLBeta();
+            sl = isInSecondLife();
+            return true;
+        }
+    };
+    struct Case { const char* uri; bool main; bool beta; };
+    const Case cases[] = {
+        { "https://login.agni.lindenlab.com:443/cgi-bin/login.cgi", true,  false },
+        { "https://login.aditi.lindenlab.com/cgi-bin/login.cgi",    false, true  },
+        { "https://login.agni.lindenlab.com.attacker.example/login", false, false },
+        { "https://login.agni.lindenlab.com@attacker.example/login", false, false },
+        { "https://attacker.example/login.agni.lindenlab.com",       false, false },
+        { "https://evil-lindenlab.com/login",                        false, false },
+        { "https://lindenlab.com.attacker.example/login",            false, false },
+    };
+    for (const Case& c : cases)
+    {
+        Probe probe;
+        bool main = false, beta = false, sl = false;
+        probe.classify(c.uri, main, beta, sl);
+        ensure_equals(std::string("SL main for ") + c.uri, main, c.main);
+        ensure_equals(std::string("SL beta for ") + c.uri, beta, c.beta);
+        ensure_equals(std::string("Second Life for ") + c.uri, sl, c.main || c.beta);
+    }
+}
+
 }

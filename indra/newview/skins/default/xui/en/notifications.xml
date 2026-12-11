@@ -11236,6 +11236,21 @@ Are you sure you want to pick the current search url as debug search url?
 <!-- <FS:AW  grid management-->
   <notification
    icon="alertmodal.tga"
+   name="ConfirmAddGrid"
+   type="alertmodal">
+A link is asking to add and select this grid:
+
+[GRID_URI]
+
+Only continue if you trust it. Your login details will be sent to this address when you log in.
+    <tag>confirm</tag>
+    <usetemplate
+     name="okcancelbuttons"
+     notext="Cancel"
+     yestext="Add grid"/>
+  </notification>
+  <notification
+   icon="alertmodal.tga"
    name="ConfirmRemoveGrid"
    type="alertmodal">
 Are you sure you want to remove [REMOVE_GRID] from the grid list?

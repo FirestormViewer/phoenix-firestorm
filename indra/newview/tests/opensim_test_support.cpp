@@ -33,6 +33,12 @@ LLNotificationPtr LLNotificationsUtil::add(const std::string& name, const LLSD&)
     opensim_test::notifications.push_back(name);
     return nullptr;
 }
+LLNotificationPtr LLNotificationsUtil::add(const std::string& name, const LLSD&, const LLSD&, std::function<void(const LLSD&, const LLSD&)>)
+{
+    opensim_test::notifications.push_back(name);
+    return nullptr;
+}
+S32 LLNotificationsUtil::getSelectedOption(const LLSD&, const LLSD&) { return 0; }
 
 // Location hiding is outside this parser test; keep RLVa explicitly inactive.
 RlvHandler::RlvHandler() : m_pGCTimer(nullptr)

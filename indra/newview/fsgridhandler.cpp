@@ -161,6 +161,19 @@ const char* DEFAULT_SLURL_BASE     = "https://%s/region/";
 const char* DEFAULT_APP_SLURL_BASE = "x-grid-location-info://%s/app";
 
 // <AW opensim>
+// A host belongs to Linden Lab only if it is lindenlab.com or one of its sub-domains.
+// A plain substring test is fooled by names such as login.agni.lindenlab.com.attacker.example.
+static bool isLindenLabHost(std::string host)
+{
+    LLStringUtil::toLower(host);
+    static const std::string domain("lindenlab.com");
+    if (host.size() < domain.size() || host.compare(host.size() - domain.size(), domain.size(), domain) != 0)
+    {
+        return false;
+    }
+    return host.size() == domain.size() || host[host.size() - domain.size() - 1] == '.';
+}
+
 LLGridManager::LLGridManager() : EGridPlatform(GP_NOTSET), mReadyToLogin(false), mCommandLineDone(false), mResponderCount(0), mClassifiedFee(0), mDirectoryFee(0)
 {
     mGrid.clear();
@@ -619,7 +632,7 @@ void LLGridManager::addGrid(GridEntry* grid_entry, AddState state)
             uri = "http://" + grid;
         }
 
-        if (std::string::npos != uri.find("lindenlab.com"))
+        if (isLindenLabHost(LLURI(uri).hostName()))
         {
             state = SYSTEM;
         }
@@ -1224,13 +1237,13 @@ void LLGridManager::updateIsInProductionGrid()
     LLURI login_uri = LLURI(uris[0]);
     // LL looks if "agni" is contained in the string for SL main grid detection.
     // cool for http://agni.nastyfraud.com/steal.php#allyourmoney
-    if (login_uri.authority().find("login.agni.lindenlab.com") == 0)
+    if (LLURI(uris[0]).hostName() == "login.agni.lindenlab.com")
     {
         LL_DEBUGS("GridManager") << "uri: " << login_uri.authority() << " setting grid platform to SL MAIN" << LL_ENDL;
         EGridPlatform = GP_SLMAIN;
         return;
     }
-    else if (login_uri.authority().find("lindenlab.com") != std::string::npos) // here is no real money
+    else if (isLindenLabHost(login_uri.hostName())) // here is no real money
     {
         LL_DEBUGS("GridManager") << "uri: " << login_uri.authority() << " setting grid platform to SL BETA" << LL_ENDL;
         EGridPlatform = GP_SLBETA;
@@ -1248,7 +1261,7 @@ void LLGridManager::updateIsInProductionGrid()
     // NOTE: This is more TPVP compliant than LLs own viewer, where
     // setting the command line login page can be used for spoofing.
     LLURI login_page = LLURI(getLoginPage());
-    if (login_page.authority().find("lindenlab.com") != std::string::npos)
+    if (isLindenLabHost(login_page.hostName()))
     {
         setGridChoice(MAINGRID);
         return;
@@ -1463,7 +1476,7 @@ std::string LLGridManager::getAppSLURLBase(const std::string& grid)
 class FSGridManagerCommandHandler : public LLCommandHandler
 {
 public:
-    FSGridManagerCommandHandler() : LLCommandHandler("gridmanager", UNTRUSTED_THROTTLE), mDownloadConnection() {}
+    FSGridManagerCommandHandler() : LLCommandHandler("gridmanager", UNTRUSTED_CLICK_ONLY), mDownloadConnection() {}
 
     ~FSGridManagerCommandHandler()
     {
@@ -1484,10 +1497,25 @@ public:
         // Example: secondlife:///app/gridmanager/addgrid/http%3A%2F%2Fgrid.avatarlife.com%3A8002
         if (params[0].asString() == "addgrid")
         {
-            std::string login_uri = LLURI::unescape(params[1].asString());
-            mDownloadConnection   = LLGridManager::instance().addGridListChangedCallback(
-                boost::bind(&FSGridManagerCommandHandler::handleGridDownloadComplete, this, _1));
-            LLGridManager::instance().addGrid(login_uri);
+            // Never add a grid from a link without the user seeing where it points.
+            const std::string login_uri = LLURI::unescape(params[1].asString());
+            LLSD args;
+            args["GRID_URI"] = login_uri;
+            LLNotificationsUtil::add("ConfirmAddGrid", args, LLSD(),
+                [this, login_uri](const LLSD& notification, const LLSD& response)
+                {
+                    if (LLNotificationsUtil::getSelectedOption(notification, response) != 0)
+                    {
+                        return;
+                    }
+                    if (mDownloadConnection.connected())
+                    {
+                        mDownloadConnection.disconnect();
+                    }
+                    mDownloadConnection = LLGridManager::instance().addGridListChangedCallback(
+                        boost::bind(&FSGridManagerCommandHandler::handleGridDownloadComplete, this, _1));
+                    LLGridManager::instance().addGrid(login_uri);
+                });
             return true;
         }
 
