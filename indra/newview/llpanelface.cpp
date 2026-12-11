@@ -548,8 +548,8 @@ bool LLPanelFace::postBuild()
 
     // <FS:Zi> Find all faces with same texture
     mBtnSelectSameDiff = getChild<LLButton>("btn_select_same_diff");
-    mBtnSelectSameSpec = getChild<LLButton>("btn_select_same_norm");
-    mBtnSelectSameNorm = getChild<LLButton>("btn_select_same_spec");
+    mBtnSelectSameSpec = getChild<LLButton>("btn_select_same_spec");
+    mBtnSelectSameNorm = getChild<LLButton>("btn_select_same_norm");
 
     mBtnSelectSameDiff->setEnabled(false);
     mBtnSelectSameSpec->setEnabled(false);
