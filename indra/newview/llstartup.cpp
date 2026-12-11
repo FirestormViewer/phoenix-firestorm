@@ -4458,6 +4458,18 @@ void LLStartUp::setStartSLURL(const LLSLURL& slurl)
 #endif
     // </FS:Ansariel>
     default:
+            // <Kitely>
+            // Don't switch to a grid that isn't in the grid list. This can happen if a hop:// link
+            // specifies an unknown grid. But if the grid list hasn't been loaded yet, then every
+            // grid is unknown, so let setGridChoice() handle it.
+            if (!LLGridManager::getInstance()->getKnownGrids().empty() &&
+                LLGridManager::getInstance()->getGrid(slurl.getGrid()).empty())
+            {
+                LL_WARNS("AppInit") << "The start location is on an unknown grid: "
+                                    << slurl.getGrid() << LL_ENDL;
+                break;
+            }
+            // </Kitely>
             LLGridManager::getInstance()->setGridChoice(slurl.getGrid());
             break;
     }
