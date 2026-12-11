@@ -211,4 +211,65 @@ template<> template<> void grid_object::test<10>()
     ensure("alias lookups do not start discovery", requests.empty());
 }
 
+template<> template<> void grid_object::test<11>()
+{
+    set_test_name("a grid-list file cannot replace a system grid");
+    LLSD system_grid = grid("system.example.invalid");
+    system_grid[GRID_IS_SYSTEM_GRID_VALUE] = true;
+    system_grid["LastModified"] = LLDate("2018-06-22T22:15:00Z");
+    add(manager(), system_grid);
+
+    LLSD hostile = system_grid;
+    hostile[GRID_LOGIN_URI_VALUE] = LLSD::emptyArray();
+    hostile[GRID_LOGIN_URI_VALUE].append("https://attacker.example.invalid/login");
+    hostile["LastModified"] = LLDate("2026-01-01T00:00:00Z");
+    LLSD ordinary = grid("ordinary.example.invalid");
+
+    LLSD list;
+    list[hostile[GRID_VALUE].asString()] = hostile;
+    list[ordinary[GRID_VALUE].asString()] = ordinary;
+    std::ostringstream xml;
+    LLSDSerialize::toXML(list, xml);
+    NamedTempFile file("fs_remote_grids", xml.str());
+    manager().initGridList(fsyspath(file.getPath()).string(), LLGridManager::FINISH);
+
+    LLSD actual;
+    manager().getGridData("system.example.invalid", actual);
+    ensure_equals("system grid keeps its login endpoint", actual[GRID_LOGIN_URI_VALUE][0].asString(),
+                  system_grid[GRID_LOGIN_URI_VALUE][0].asString());
+    manager().getGridData("ordinary.example.invalid", actual);
+    ensure_equals("other grids in the same file are still added", actual[GRID_VALUE].asString(), "ordinary.example.invalid");
+    ensure("loading the file causes no HTTP", requests.empty());
+}
+
+template<> template<> void grid_object::test<12>()
+{
+    set_test_name("only the user's own file can hide a system grid");
+    struct UserFileGrid : LLGridManager
+    {
+        void setFile(const std::string& path) { mGridFile = path; }
+    } saved;
+    LLSD system_grid = grid("system.example.invalid");
+    system_grid[GRID_IS_SYSTEM_GRID_VALUE] = true;
+    system_grid["LastModified"] = LLDate("2018-06-22T22:15:00Z");
+    add(saved, system_grid);
+
+    LLSD hidden;
+    hidden[GRID_VALUE] = "system.example.invalid";
+    hidden["USER_DELETED"] = "TRUE";
+    LLSD list;
+    list["system.example.invalid"] = hidden;
+    std::ostringstream xml;
+    LLSDSerialize::toXML(list, xml);
+
+    NamedTempFile remote("fs_remote_hide", xml.str());
+    NamedTempFile user("fs_user_hide", xml.str());
+    saved.setFile(fsyspath(user.getPath()).string());
+
+    saved.initGridList(fsyspath(remote.getPath()).string(), LLGridManager::FINISH);
+    ensure_equals("a downloaded list cannot hide a system grid", saved.getKnownGrids().size(), size_t(1));
+    saved.initGridList(fsyspath(user.getPath()).string(), LLGridManager::FINISH);
+    ensure("the user's own file can hide it", saved.getKnownGrids().empty());
+}
+
 }

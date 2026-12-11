@@ -240,6 +240,23 @@ void LLGridManager::initGridList(std::string grid_file, AddState state)
                 grid_entry->set_current = false;
                 grid_entry->grid        = grid_itr->second;
 
+                // The system grids (Second Life main and beta) come from the grids.xml shipped with the
+                // viewer. The downloaded grid list (grids.remote.xml) and the saved list (grids.user.xml,
+                // which also keeps whatever the downloaded list merged in earlier) must not replace them,
+                // otherwise whoever supplies those files can redirect the login. The only change accepted
+                // is the user hiding a system grid from their own list.
+                if (grid_entry->grid.has(GRID_VALUE))
+                {
+                    const std::string grid_name = utf8str_tolower(grid_entry->grid[GRID_VALUE].asString());
+                    const bool        user_hides_grid = (grid_file == mGridFile) && grid_entry->grid.has("USER_DELETED");
+                    if (isSystemGrid(grid_name) && !user_hides_grid)
+                    {
+                        LL_WARNS("GridManager") << "Ignoring entry for system grid " << grid_name << " in " << grid_file << LL_ENDL;
+                        delete grid_entry;
+                        continue;
+                    }
+                }
+
                 LL_DEBUGS("GridManager") << "reading: " << key_name << LL_ENDL;
 
                 try
