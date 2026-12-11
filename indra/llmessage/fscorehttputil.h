@@ -40,6 +40,10 @@ namespace FSCoreHttpUtil
                             LLCore::HttpHeaders::ptr_t aHeader = LLCore::HttpHeaders::ptr_t(), LLCore::HttpOptions::ptr_t options = LLCore::HttpOptions::ptr_t());
     void callbackHttpGet(const std::string& url, const time_t& last_modified, completionCallback_t success, completionCallback_t failure);
 
+    // Options for requests to Firestorm's own servers: also check that the server certificate was issued for the
+    // host name in the URL. Follows the NoVerifySSLCert setting through the default peer verification.
+    LLCore::HttpOptions::ptr_t makeServerOptions();
+
     void trivialGetCoroRaw(std::string url, LLCore::HttpRequest::policy_t policyId, LLCore::HttpHeaders::ptr_t aHeader, LLCore::HttpOptions::ptr_t options, completionCallback_t success, completionCallback_t failure);
     void trivialPostCoroRaw(std::string url, LLCore::HttpRequest::policy_t policyId, LLCore::BufferArray::ptr_t postData, LLCore::HttpHeaders::ptr_t aHeader, LLCore::HttpOptions::ptr_t options,
                             completionCallback_t success, completionCallback_t failure);

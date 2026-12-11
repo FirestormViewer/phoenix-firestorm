@@ -29,6 +29,15 @@
 
 namespace FSCoreHttpUtil
 {
+LLCore::HttpOptions::ptr_t makeServerOptions()
+{
+    LLCore::HttpOptions::ptr_t options = std::make_shared<LLCore::HttpOptions>();
+    options->setWantHeaders(true);
+    // The viewer's certificate callback leaves the host name check to libcurl, which only does it when asked.
+    options->setSSLVerifyHost(options->getSSLVerifyPeer());
+    return options;
+}
+
 void trivialPostCoroRaw(std::string                   url,
                         LLCore::HttpRequest::policy_t policyId,
                         LLCore::BufferArray::ptr_t    postData,
@@ -143,9 +152,8 @@ void trivialGetCoro(std::string url, time_t last_modified, completionCallback_t 
     LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t httpAdapter =
         std::make_shared<LLCoreHttpUtil::HttpCoroutineAdapter>("trivialGetCoro", LLCore::HttpRequest::DEFAULT_POLICY_ID);
     LLCore::HttpRequest::ptr_t httpRequest = std::make_shared<LLCore::HttpRequest>();
-    LLCore::HttpOptions::ptr_t httpOpts    = std::make_shared<LLCore::HttpOptions>();
+    LLCore::HttpOptions::ptr_t httpOpts    = makeServerOptions();
 
-    httpOpts->setWantHeaders(true);
     httpOpts->setLastModified((long)last_modified);
 
     LLSD result = httpAdapter->getAndSuspend(httpRequest, url, httpOpts);
