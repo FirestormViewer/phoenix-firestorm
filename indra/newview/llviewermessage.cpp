@@ -5850,8 +5850,11 @@ void process_money_balance_reply( LLMessageSystem* msg, void** )
         gStatusBar->setLandCommitted(committed);
     }
 
-    if (desc.empty()
-        || !gSavedSettings.getBOOL("NotifyMoneyChange"))
+    // <FS:Trish> FIRE-36400: Track L$ change even with notifications off
+    //if (desc.empty()
+    //    || !gSavedSettings.getBOOL("NotifyMoneyChange"))
+    if (desc.empty())
+    // </FS:Trish>
     {
         // ...nothing to display
         return;
@@ -5881,7 +5884,10 @@ void process_money_balance_reply( LLMessageSystem* msg, void** )
         // ...message has extended info for localization
         process_money_balance_reply_extended(msg);
     }
-    else
+    // <FS:Trish> FIRE-36400: Notification check moved here
+    //else
+    else if (gSavedSettings.getBOOL("NotifyMoneyChange"))
+    // </FS:Trish>
     {
         // Only old dev grids will not supply the TransactionInfo block,
         // so we can just use the hard-coded English string.
@@ -6082,6 +6088,22 @@ static void process_money_balance_reply_extended(LLMessageSystem* msg)
 
     bool you_paid_someone = (source_id == gAgentID);
     std::string gift_suffix = (transaction_type == TRANS_GIFT ? "_gift" : "");
+
+    // <FS:Trish> FIRE-36400: Track payments before the notification settings can return early
+    FSMoneyTracker* tipTracker = LLFloaterReg::getTypedInstance<FSMoneyTracker>("money_tracker");
+    if (success && ((tipTracker->isShown() || tipTracker->isMinimized()) || gSavedSettings.getBOOL("FSAlwaysTrackPayments")))
+    {
+        tipTracker->addPayment(you_paid_someone ? dest_id : source_id,
+                               you_paid_someone ? is_dest_group : is_source_group,
+                               amount, !you_paid_someone);
+    }
+
+    if (!gSavedSettings.getBOOL("NotifyMoneyChange"))
+    {
+        return;
+    }
+    // </FS:Trish>
+
     if (you_paid_someone)
     {
         if(!gSavedSettings.getBOOL("NotifyMoneySpend"))
@@ -6248,14 +6270,6 @@ static void process_money_balance_reply_extended(LLMessageSystem* msg)
 
     payload["payment_is_group"] = is_name_group;
     payload["payment_message"] = message_notification_well;
-
-    // <FS:Ansariel> TipTracker Support
-    FSMoneyTracker* tipTracker = LLFloaterReg::getTypedInstance<FSMoneyTracker>("money_tracker");
-    if (success && ((tipTracker->isShown() || tipTracker->isMinimized()) || gSavedSettings.getBOOL("FSAlwaysTrackPayments")))
-    {
-        tipTracker->addPayment(name_id, is_name_group, amount, !you_paid_someone);
-    }
-    // </FS:Ansariel>>
 
     // Despite using SLURLs, wait until the name is available before
     // showing the notification, otherwise the UI layout is strange and
