@@ -2046,12 +2046,12 @@ void FSPanelFace::updateUI(bool force_set_values /*false*/)
             {
                 mCtrlTexScaleV->setValue(diff_scale_t);
             }
-            mCtrlShinyScaleV->setValue(norm_scale_t);
-            mCtrlBumpyScaleV->setValue(spec_scale_t);
+            mCtrlShinyScaleV->setValue(spec_scale_t);
+            mCtrlBumpyScaleV->setValue(norm_scale_t);
 
             mCtrlTexScaleV->setTentative(LLSD(diff_scale_tentative));
-            mCtrlShinyScaleV->setTentative(LLSD(norm_scale_tentative));
-            mCtrlBumpyScaleV->setTentative(LLSD(spec_scale_tentative));
+            mCtrlShinyScaleV->setTentative(LLSD(spec_scale_tentative));
+            mCtrlBumpyScaleV->setTentative(LLSD(norm_scale_tentative));
         }
 
         // Texture offset
