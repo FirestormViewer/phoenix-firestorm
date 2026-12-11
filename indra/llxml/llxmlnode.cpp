@@ -802,6 +802,7 @@ bool LLXMLNode::parseStream(
             sLastXMLFileError = msg.str();
             LL_WARNS() << sLastXMLFileError << LL_ENDL;
             success = false;
+            break;
         }
     }
 
