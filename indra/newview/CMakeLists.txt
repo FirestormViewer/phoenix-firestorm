@@ -117,6 +117,7 @@ set(viewer_SOURCE_FILES
     fsconsoleutils.cpp
     fscontactsfriendsmenu.cpp
     fsdata.cpp
+    fsdefaultsfilter.cpp
     fsdroptarget.cpp
     fsexportperms.cpp
     fsfloateraddtocontactset.cpp
@@ -997,6 +998,7 @@ set(viewer_HEADER_FILES
     fsconsoleutils.h
     fscontactsfriendsmenu.h
     fsdata.h
+    fsdefaultsfilter.h
     fsdroptarget.h
     fsexportperms.h
     fsfloateraddtocontactset.h
@@ -3221,6 +3223,12 @@ if (LL_TESTS)
   LL_ADD_INTEGRATION_TEST(fslslpreprocpath "" "llcommon")
   set_tests_properties(INTEGRATION_TEST_RUNNER_fslslpreprocpath PROPERTIES TIMEOUT 30 LABELS "nonascii")
   # </FS:Beq>
+
+  # Screening of the setting defaults downloaded from the Firestorm server.
+  LL_ADD_INTEGRATION_TEST(fsdefaultsfilter
+    fsdefaultsfilter.cpp
+    "${test_libs}"
+  )
 
   LL_ADD_INTEGRATION_TEST(llsechandler_basic
     llsechandler_basic.cpp

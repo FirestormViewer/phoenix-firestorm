@@ -306,6 +306,7 @@ using namespace LL;
 #include "aoengine.h"
 #include "fsradar.h"
 #include "fsassetblacklist.h"
+#include "fsdefaultsfilter.h"
 #include "bugsplatattributes.h"
 
 #ifdef LL_DISCORD
@@ -3285,7 +3286,9 @@ bool LLAppViewer::initConfiguration()
     std::string fsdata_defaults = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, llformat("fsdata_defaults.%s.xml", LLVersionInfo::getInstance()->getShortVersion().c_str()));
     std::string fsdata_global = "Global";
     std::shared_ptr<LLControlGroup> settings_group = LLControlGroup::getInstance(fsdata_global);
-    if(settings_group && settings_group->loadFromFile(fsdata_defaults, set_defaults))
+    // if(settings_group && settings_group->loadFromFile(fsdata_defaults, set_defaults))
+    // The downloaded file is screened first: it may not touch security settings or stop the viewer with a bad entry.
+    if(settings_group && FSDefaultsFilter::loadDownloadedDefaults(fsdata_defaults, *settings_group))
     {
         LL_INFOS() << "Loaded settings file " << fsdata_defaults << LL_ENDL;
     }
