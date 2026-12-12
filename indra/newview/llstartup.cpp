@@ -2656,6 +2656,11 @@ bool idle_startup()
         // So, we need to make sure that we have the callbacks registered before we get the friends list.
         // This appears to crop up on some systems somewhere between STATE_AGENT_SEND and STATE_INVENTORY_SEND.  It's happened to me a few times now.
         // -Geenz 2025-03-12
+        // <FS:Ansariel> Contact Sets. (Note from FIRE-37217: The contact sets are loaded before the friend status callbacks are registered)
+        LGGContactSets* cs_instance = LGGContactSets::getInstance();
+        cs_instance->loadFromDisk();
+        LLAvatarNameCache::instance().setCustomNameCheckCallback(boost::bind(&LGGContactSets::checkCustomName, cs_instance, _1, _2, _3));
+        // </FS:Ansariel>
         LL_INFOS() << " AvatarTracker" << LL_ENDL;
         LLAvatarTracker::instance().registerCallbacks(gMessageSystem);
 
@@ -2867,12 +2872,6 @@ bool idle_startup()
             LLAvatarTracker::instance().addBuddyList(list);
             do_startup_frame();
         }
-
-        // <FS:Ansariel> Contact sets
-        LGGContactSets* cs_instance = LGGContactSets::getInstance();
-        cs_instance->loadFromDisk();
-        LLAvatarNameCache::instance().setCustomNameCheckCallback(boost::bind(&LGGContactSets::checkCustomName, cs_instance, _1, _2, _3));
-        // </FS:Ansariel>
 
         FSGroupTitleRegionMgr::getInstance()->loadFromDisk(); // <FS:PP> Region-based group titles
 
