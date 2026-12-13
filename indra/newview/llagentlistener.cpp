@@ -226,6 +226,8 @@ LLAgentListener::LLAgentListener(LLAgent &agent)
 
 void LLAgentListener::requestTeleport(LLSD const & event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
+    bool dispatched; // <Kitely/>
     if(event_data["skip_confirmation"].asBoolean())
     {
         LLSD params(LLSD::emptyArray());
@@ -233,7 +235,10 @@ void LLAgentListener::requestTeleport(LLSD const & event_data) const
         params.append(event_data["x"]);
         params.append(event_data["y"]);
         params.append(event_data["z"]);
-        LLCommandDispatcher::dispatch("teleport", params, LLSD(), LLGridManager::getInstance()->getGrid(), NULL, LLCommandHandler::NAV_TYPE_CLICKED, true);
+        // <Kitely>
+        //LLCommandDispatcher::dispatch("teleport", params, LLSD(), LLGridManager::getInstance()->getGrid(), NULL, LLCommandHandler::NAV_TYPE_CLICKED, true);
+        dispatched = LLCommandDispatcher::dispatch("teleport", params, LLSD(), LLGridManager::getInstance()->getGrid(), NULL, LLCommandHandler::NAV_TYPE_CLICKED, true);
+        // </Kitely>
         // *TODO - lookup other LLCommandHandlers for "agent", "classified", "event", "group", "floater", "parcel", "login", login_refresh", "balance", "chat"
         // should we just compose LLCommandHandler and LLDispatchListener?
     }
@@ -243,8 +248,17 @@ void LLAgentListener::requestTeleport(LLSD const & event_data) const
                                   LLVector3((F32)event_data["x"].asReal(),
                                             (F32)event_data["y"].asReal(),
                                             (F32)event_data["z"].asReal())).getSLURLString();
-        LLURLDispatcher::dispatch(url, LLCommandHandler::NAV_TYPE_CLICKED, NULL, false);
+        // <Kitely>
+        //LLURLDispatcher::dispatch(url, LLCommandHandler::NAV_TYPE_CLICKED, NULL, false);
+        dispatched = LLURLDispatcher::dispatch(url, LLCommandHandler::NAV_TYPE_CLICKED, NULL, false);
+        // </Kitely>
     }
+    // <Kitely>
+    if (!dispatched)
+    {
+        response.error("requestTeleport: the viewer refused the teleport request");
+    }
+    // </Kitely>
 }
 
 void LLAgentListener::requestSit(LLSD const & event_data) const
@@ -310,11 +324,15 @@ void LLAgentListener::requestSit(LLSD const & event_data) const
 
 void LLAgentListener::requestStand(LLSD const & event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
 // [RLVa:KB] - Checked: 2010-03-07 (RLVa-1.2.0c) | Added: RLVa-1.2.0a
     // TODO-RLVa: [RLVa-1.2.1] Figure out how to call this?
     if ( (rlv_handler_t::isEnabled()) && (!RlvActions::canStand()) )
     {
-        return;
+        // <Kitely>
+        //return;
+        return response.error("requestStand: RLVa doesn't allow the avatar to stand up");
+        // </Kitely>
     }
 // [/RLVa:KB]
 
@@ -356,6 +374,7 @@ LLViewerObject * LLAgentListener::findObjectClosestTo(const LLVector3 & position
 
 void LLAgentListener::requestTouch(LLSD const & event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
     LLViewerObject *object = NULL;
 
     if (event_data.has("obj_uuid"))
@@ -399,14 +418,19 @@ void LLAgentListener::requestTouch(LLSD const & event_data) const
     }
     else
     {
-        LL_WARNS() << "LLAgent requestTouch could not find the touch target "
-            << event_data["obj_uuid"].asUUID() << LL_ENDL;
+        // <Kitely> The error is also logged
+        //LL_WARNS() << "LLAgent requestTouch could not find the touch target "
+        //    << event_data["obj_uuid"].asUUID() << LL_ENDL;
+        response.error(stringize("LLAgent requestTouch could not find the touch target ",
+                                 event_data["obj_uuid"].asUUID()));
+        // </Kitely>
     }
 }
 
 
 void LLAgentListener::resetAxes(const LLSD& event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
     if (event_data.has("lookat"))
     {
         mAgent.resetAxes(ll_vector3_from_sd(event_data["lookat"]));
@@ -439,6 +463,7 @@ void LLAgentListener::getPosition(const LLSD& event_data) const
 
 void LLAgentListener::startAutoPilot(LLSD const & event_data)
 {
+    Response response(LLSD(), event_data); // <Kitely/>
     LLQuaternion* target_rotation = NULL;
     if (event_data.has("target_rotation"))
     {
@@ -582,15 +607,23 @@ void LLAgentListener::startFollowPilot(LLSD const & event_data)
 
 void LLAgentListener::setAutoPilotTarget(LLSD const & event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
     if (event_data.has("target_global"))
     {
         LLVector3d target_global(ll_vector3d_from_sd(event_data["target_global"]));
         mAgent.setAutoPilotTargetGlobal(target_global);
     }
+    // <Kitely>
+    else
+    {
+        response.error("setAutoPilotTarget: target_global is missing");
+    }
+    // </Kitely>
 }
 
 void LLAgentListener::stopAutoPilot(LLSD const & event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
     bool user_cancel = false;
     if (event_data.has("user_cancel"))
     {
@@ -601,6 +634,7 @@ void LLAgentListener::stopAutoPilot(LLSD const & event_data) const
 
 void LLAgentListener::lookAt(LLSD const & event_data) const
 {
+    Response response(LLSD(), event_data); // <Kitely/>
     LLViewerObject *object = NULL;
     if (event_data.has("obj_uuid"))
     {
@@ -622,6 +656,12 @@ void LLAgentListener::lookAt(LLSD const & event_data) const
     {
         gAgentCamera.setLookAt((ELookAtType) look_at_type, object);
     }
+    // <Kitely>
+    else
+    {
+        response.error(stringize("lookAt: unknown type ", look_at_type));
+    }
+    // </Kitely>
 }
 
 void LLAgentListener::getGroups(const LLSD& event) const
@@ -690,6 +730,7 @@ cam_params[] =
 
 void LLAgentListener::setFollowCamParams(const LLSD& event) const
 {
+    Response response(LLSD(), event); // <Kitely/>
     auto& followcam{ LLFollowCamMgr::instance() };
     for (const auto& pair : cam_params)
     {
@@ -703,6 +744,7 @@ void LLAgentListener::setFollowCamParams(const LLSD& event) const
 
 void LLAgentListener::setFollowCamActive(LLSD const & event) const
 {
+    Response response(LLSD(), event); // <Kitely/>
     const bool active = event["active"].asBoolean();
     LLFollowCamMgr::getInstance()->setCameraActive(gAgentID, active);
     if (!active && !LLFollowCamMgr::getInstance()->getActiveFollowCamParams())
@@ -713,6 +755,7 @@ void LLAgentListener::setFollowCamActive(LLSD const & event) const
 
 void LLAgentListener::removeFollowCamParams(LLSD const & event) const
 {
+    Response response(LLSD(), event); // <Kitely/>
     LLFollowCamMgr::getInstance()->removeFollowCamParams(gAgentID);
     if (!LLFollowCamMgr::getInstance()->getActiveFollowCamParams())
     {
