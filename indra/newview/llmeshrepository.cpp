@@ -3837,6 +3837,10 @@ void LLMeshHeaderHandler::processFailure(LLCore::HttpStatus status)
     {
         gMeshRepo.mThread->mUnavailableQ.push_back(LLMeshRepoThread::LODRequest(mMeshParams, i));
     }
+    // <Kitely> The skin won't be available either, because a skin request can't start without the
+    // header. So report the skin as unavailable.
+    gMeshRepo.mThread->mSkinUnavailableQ.emplace_back(mMeshParams.getSculptID());
+    // </Kitely>
 }
 
 void LLMeshHeaderHandler::processData(LLCore::BufferArray * /* body */, S32 /* body_offset */,
