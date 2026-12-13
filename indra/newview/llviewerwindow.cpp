@@ -6291,8 +6291,10 @@ bool LLViewerWindow::saveSnapshot(const std::string& filepath, S32 image_width, 
 
     LLPointer<LLImageRaw> raw = new LLImageRaw;
     // <Kitely> This call used to pass the parameters off-by-one. Also, it didn't pass the type.
+    // And an image with a different aspect ratio from the window used to be stretched. Now it shows
+    // the middle of the window's view, cropped to the image's aspect ratio.
     //bool success = rawSnapshot(raw, image_width, image_height, true, false, show_ui, show_hud, do_rebuild, show_balance);
-    bool success = rawSnapshot(raw, image_width, image_height, true, false, show_ui, show_hud, do_rebuild, false, show_balance, type);
+    bool success = rawSnapshot(raw, image_width, image_height, false, false, show_ui, show_hud, do_rebuild, false, show_balance, type);
     // </Kitely>
 
     if (success)
