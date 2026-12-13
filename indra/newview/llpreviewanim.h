@@ -52,6 +52,28 @@ protected:
 
     void expand(const LLSD& param);     // <FS:Zi> Make advanced animation preview optional
 
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    void onPlayPause();
+    void onScrub();
+    void onToggleLoop();
+    void stepSpeed(const LLSD& param);
+    void updatePlaybackControls();
+    void releasePlaybackControl();
+
+    LLUUID  mControlledID;      // asset this window asked to control
+    S32     mSpeedIndex;
+    bool    mRepeat;            // state of the loop button
+    // </FS:AR> [FIRE-33029]
+
+    // <FS:AR> [FIRE-33029] Fill in the animation values once the asset has arrived
+    void updateStats();
+    void setStats(const std::string& priority, const std::string& duration, const std::string& is_loop,
+                  const std::string& ease_in, const std::string& ease_out, const std::string& num_joints);
+
+    LLUUID  mStatsID;           // asset whose values are not shown yet
+    F32     mDuration;          // zero until the asset has arrived
+    // </FS:AR> [FIRE-33029]
+
     LLUUID  mItemID; // Not an item id, but a playing asset id
     bool    mDidStart;
     // <FS:Ansariel> Improved animation preview

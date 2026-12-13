@@ -674,6 +674,7 @@ bool LLKeyframeMotion::onActivate()
     }
 
     mLastLoopedTime = 0.f;
+    mPlaybackTail = false; // <FS:AR/> [FIRE-33029] Animation preview playback controls
 
     return true;
 }
@@ -698,7 +699,10 @@ bool LLKeyframeMotion::onUpdate(F32 time, U8* joint_mask)
         {
             mLastLoopedTime = llmin(mJointMotionList->mDuration, mLastLoopedTime + time - mLastUpdateTime);
         }
-        else if (time > mJointMotionList->mLoopOutPoint)
+        // <FS:AR> [FIRE-33029] Animation preview playback controls
+        //else if (time > mJointMotionList->mLoopOutPoint)
+        else if (time > mJointMotionList->mLoopOutPoint && !mPlaybackTail)
+        // </FS:AR> [FIRE-33029]
         {
             if ((mJointMotionList->mLoopOutPoint - mJointMotionList->mLoopInPoint) == 0.f)
             {
@@ -817,6 +821,14 @@ void LLKeyframeMotion::setStopTime(F32 time)
         }
         mStopTimestamp = llmax(time,
             (time - loop_fraction_time) + (mJointMotionList->mDuration - mJointMotionList->mLoopInPoint) - getEaseOutDuration());
+
+        // <FS:AR> [FIRE-33029] Animation preview playback controls
+        // stopped while showing the part after loop out, so there is no loop cycle left to finish
+        if (mLastLoopedTime > mJointMotionList->mLoopOutPoint)
+        {
+            mStopTimestamp = llmax(time, mActivationTimestamp + mJointMotionList->mDuration - getEaseOutDuration());
+        }
+        // </FS:AR> [FIRE-33029]
     }
 }
 

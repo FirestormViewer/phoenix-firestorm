@@ -120,6 +120,14 @@ public:
     // motions must report their total duration
     virtual F32 getDuration() = 0;
 
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    // range covered by playback; looping motions repeat from the start point once they reach the end point
+    virtual F32 getPlaybackStart() { return 0.f; }
+    virtual F32 getPlaybackEnd() { return getDuration(); }
+    // lets a looping motion run past its loop out point instead of wrapping around
+    virtual void setPlaybackTail(bool tail) {}
+    // </FS:AR> [FIRE-33029]
+
     // motions must report their "ease in" duration
     virtual F32 getEaseInDuration() = 0;
 
