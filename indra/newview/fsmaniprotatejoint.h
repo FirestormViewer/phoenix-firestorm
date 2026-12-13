@@ -176,6 +176,12 @@ protected:
 
 private:
     bool isMouseOverJoint(S32 mouseX, S32 mouseY, const LLVector3& jointWorldPos, F32 jointRadius, F32& outDistanceFromCamera, F32& outDistanceFromCenter) const;
+
+    // Joints are always in the world, so these are used instead of the LLManipRotate equivalents, which give a
+    // HUD ray while the viewer's selection is, or was last, a HUD attachment.
+    static void      jointMouseToRay(S32 x, S32 y, LLVector3& ray_pt, LLVector3& ray_dir);
+    static LLVector3 intersectMouseWithJointSphere(S32 x, S32 y, const LLVector3& sphere_center, F32 sphere_radius);
+
     static const std::vector<std::string_view> sSelectableBodyJoints;
     static const std::vector<std::string_view> sSelectableFaceJoints;
     static const std::vector<std::string_view> sSelectableHandJoints;

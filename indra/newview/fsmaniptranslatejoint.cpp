@@ -251,7 +251,8 @@ void FSManipTranslateJoint::handleSelect()
     {
         gFloaterTools->setStatusText("move");
     }
-    LLManip::handleSelect();
+    // LLManip::handleSelect() is deliberately not called. Joints are not part of the viewer's selection, and taking
+    // it would apply HUD mouse maths to them while the selection is, or was last, a HUD attachment.
 }
 
 bool FSManipTranslateJoint::handleMouseDown(S32 x, S32 y, MASK mask)
