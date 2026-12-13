@@ -102,9 +102,14 @@ void LLViewerWindowListener::saveSnapshot(const LLSD& event) const
         TypeMap::const_iterator found = types.find(event["type"]);
         if (found == types.end())
         {
-            LL_ERRS("LLViewerWindowListener") << "LLViewerWindowListener::saveSnapshot(): "
-                                              << "unrecognized type " << event["type"] << LL_ENDL;
-        return;
+            // <Kitely> Reply with an error, instead of closing the viewer
+            //LL_ERRS("LLViewerWindowListener") << "LLViewerWindowListener::saveSnapshot(): "
+            //                                  << "unrecognized type " << event["type"] << LL_ENDL;
+            LL_WARNS("LLViewerWindowListener") << "LLViewerWindowListener::saveSnapshot(): "
+                                               << "unrecognized image type " << event["type"] << LL_ENDL;
+            sendReply(llsd::map("ok", false, "error", "unrecognized image type " + event["type"].asString()), event);
+            // </Kitely>
+            return;
         }
         type = found->second;
     }
