@@ -3821,6 +3821,16 @@ void LLMeshHeaderHandler::processFailure(LLCore::HttpStatus status)
                        << " (" << status.toTerseString() << ").  Not retrying."
                        << LL_ENDL;
 
+    // <Kitely> The loop below reports this mesh's LODs as unavailable, including the LOD requests
+    // that waited for this header. So remove those requests from the list of LODs that wait for a
+    // header. Otherwise a later request for this mesh will find them, assume that the header
+    // request is still running, and never end.
+    {
+        LLMutexLock lock(gMeshRepo.mThread->mPendingMutex);
+        gMeshRepo.mThread->mPendingLOD.erase(mMeshParams.getSculptID());
+    }
+    // </Kitely>
+
     // Can't get the header so none of the LODs will be available
     LLMutexLock lock(gMeshRepo.mThread->mLoadedMutex);
     for (int i(0); i < LLVolumeLODGroup::NUM_LODS; ++i)
