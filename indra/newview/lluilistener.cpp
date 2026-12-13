@@ -38,6 +38,7 @@
 #include "lluictrl.h"
 #include "llerror.h"
 #include "llcombobox.h"
+#include "stringize.h" // <Kitely/>
 
 
 LLUIListener::LLUIListener():
@@ -66,15 +67,16 @@ LLUIListener::LLUIListener():
 
 void LLUIListener::call(const LLSD& event) const
 {
+    Response response(LLSD(), event); // <Kitely/>
     LLUICtrl::commit_callback_t* func =
         LLUICtrl::CommitCallbackRegistry::getValue(event["function"]);
     if (! func)
     {
-        // This API is intended for use by a script. It's a fire-and-forget
-        // API: we provide no reply. Therefore, a typo in the script will
-        // provide no feedback whatsoever to that script. To rub the coder's
-        // nose in such an error, crump rather than quietly ignoring it.
-        LL_ERRS("LLUIListener") << "function '" << event["function"] << "' not found" << LL_ENDL;
+        // <Kitely> Reply with an error, instead of closing the viewer.
+        // Scripts can make mistakes, and we shouldn't terminate the user's session because of it.
+        //LL_ERRS("LLUIListener") << "function '" << event["function"] << "' not found" << LL_ENDL;
+        response.error(stringize("function '", event["function"].asString(), "' not found"));
+        // </Kitely>
     }
     else
     {
