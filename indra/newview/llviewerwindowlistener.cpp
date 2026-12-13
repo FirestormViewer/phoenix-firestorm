@@ -62,6 +62,8 @@ LLViewerWindowListener::LLViewerWindowListener(LLViewerWindow* llviewerwindow):
         "values go from the near plane (0) to the far plane (the highest value). DEPTH stores each\n"
         "distance in 8 bits, as a gray image. DEPTH24 stores it in 24 bits: the red channel has the\n"
         "highest 8 bits, and the blue channel has the lowest.\n"
+        "The file name's extension sets the format: .png, .jpg or .jpeg. Any other name saves a BMP.\n"
+        "Don't save a depth image as a JPEG, because JPEG changes the values.\n"
         // </Kitely>
         "Post on [\"reply\"] an event containing [\"ok\"]",
         &LLViewerWindowListener::saveSnapshot,
@@ -113,7 +115,20 @@ void LLViewerWindowListener::saveSnapshot(const LLSD& event) const
         }
         type = found->second;
     }
-    bool ok = mViewerWindow->saveSnapshot(event["filename"], width, height, showui, showhud, rebuild, true /*L$ Balance*/, type);
+    // <Kitely>
+    LLSnapshotModel::ESnapshotFormat format(LLSnapshotModel::SNAPSHOT_FORMAT_BMP);
+    std::string extension = gDirUtilp->getExtension(event["filename"]);
+    if (extension == "png")
+    {
+        format = LLSnapshotModel::SNAPSHOT_FORMAT_PNG;
+    }
+    else if (extension == "jpg" || extension == "jpeg")
+    {
+        format = LLSnapshotModel::SNAPSHOT_FORMAT_JPEG;
+    }
+    //bool ok = mViewerWindow->saveSnapshot(event["filename"], width, height, showui, showhud, rebuild, true /*L$ Balance*/, type);
+    bool ok = mViewerWindow->saveSnapshot(event["filename"], width, height, showui, showhud, rebuild, true /*L$ Balance*/, type, format);
+    // </Kitely>
     sendReply(LLSDMap("ok", ok), event);
 }
 
