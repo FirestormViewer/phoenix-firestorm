@@ -55,7 +55,14 @@ LLViewerWindowListener::LLViewerWindowListener(LLViewerWindow* llviewerwindow):
 //  saveSnapshotArgs["type"] = LLSD::String();
     add("saveSnapshot",
         "Save screenshot: [\"filename\"], [\"width\"], [\"height\"], [\"showui\"], [\"showhud\"], [\"rebuild\"], [\"type\"]\n"
-        "type: \"COLOR\", \"DEPTH\"\n"
+        // <Kitely>
+        //"type: \"COLOR\", \"DEPTH\"\n"
+        "type: \"COLOR\", \"DEPTH\", \"DEPTH24\"\n"
+        "A depth image stores each pixel's distance from the camera, along the camera's direction. The\n"
+        "values go from the near plane (0) to the far plane (the highest value). DEPTH stores each\n"
+        "distance in 8 bits, as a gray image. DEPTH24 stores it in 24 bits: the red channel has the\n"
+        "highest 8 bits, and the blue channel has the lowest.\n"
+        // </Kitely>
         "Post on [\"reply\"] an event containing [\"ok\"]",
         &LLViewerWindowListener::saveSnapshot,
         saveSnapshotArgs);
@@ -71,6 +78,7 @@ void LLViewerWindowListener::saveSnapshot(const LLSD& event) const
 #define tp(name) types[#name] = LLSnapshotModel::SNAPSHOT_TYPE_##name
     tp(COLOR);
     tp(DEPTH);
+    tp(DEPTH24); // <Kitely/>
 #undef  tp
     // Our add() call should ensure that the incoming LLSD does in fact
     // contain our required arguments. Deal with the optional ones.
