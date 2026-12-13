@@ -3,10 +3,12 @@
 @file snapshot_after_load.py
 @brief Starts Firestorm, waits until the scene has loaded, saves a snapshot, and quits.
 
-This script tests the LEAP command getLoadingCounts of the LLStats pump. It runs Firestorm with
-the script itself as a LEAP plugin. You log in as usual. Then the script waits until the scene
-has loaded, saves a snapshot, prints its path, and quits Firestorm. The script prints the viewer's
-progress every second, by querying getLoadingCounts.
+This script tests the LEAP command getLoadingCounts of the LLStats pump, and the command
+saveSnapshot of the LLViewerWindow pump. It runs Firestorm with the script itself as a LEAP
+plugin. You log in as usual. Then the script waits until the scene has loaded, saves a snapshot,
+prints its path and its field of view, and quits Firestorm. The script prints the viewer's
+progress every second, by querying getLoadingCounts. With --depth, the script also saves a depth
+image.
 
 It runs on Python 3.8 or newer. For example:
 
@@ -26,6 +28,7 @@ but a LEAP plugin doesn't have a terminal.
 
 import argparse
 import json
+import math
 import os
 import struct
 import subprocess
@@ -99,13 +102,21 @@ def launcher(args, viewer_args):
     cwd = os.path.abspath(args.cwd) if args.cwd else find_working_folder(executable)
     print(f"{timestamp()} Firestorm: {executable}", flush=True)
 
-    snapshot = os.path.abspath(args.snapshot or time.strftime("leap-snapshot-%H%M%S.bmp"))
+    snapshot = os.path.abspath(args.snapshot or time.strftime("leap-snapshot-%H%M%S.jpg"))
+    # The viewer can't save the snapshot in a folder that doesn't exist, and its reply doesn't
+    # say why it failed. So check the folder now.
+    if not os.path.isdir(os.path.dirname(snapshot)):
+        print(f"{timestamp()} The snapshot's folder doesn't exist: {os.path.dirname(snapshot)}",
+              flush=True)
+        return 1
     progress = os.path.join(tempfile.gettempdir(), f"leap-snapshot-{uuid.uuid4().hex}.log")
     open(progress, "w").close()
     env = dict(os.environ)
     env[PROGRESS_ENV] = progress
-    env[OPTIONS_ENV] = json.dumps({"snapshot": snapshot, "settle": args.settle,
-                                   "timeout": args.timeout, "keep": args.keep})
+    env[OPTIONS_ENV] = json.dumps({"snapshot": snapshot, "width": args.width,
+                                   "height": args.height, "depth": args.depth,
+                                   "settle": args.settle, "timeout": args.timeout,
+                                   "keep": args.keep})
 
     python = plugin_path(sys.executable)
     script = plugin_path(__file__)
@@ -354,13 +365,33 @@ def run(leap, options, log):
     seconds = int(max(loaded_since, most_objects_since) - start)
     log(f"The scene loaded in {seconds // 60}:{seconds % 60:02d}")
 
+    # Without a width and a height, the image has the window's size
+    size = {}
+    if options["width"]:
+        size["width"] = options["width"]
+    if options["height"]:
+        size["height"] = options["height"]
+
     log("Saving a snapshot...")
     reply = leap.call("LLViewerWindow", "saveSnapshot", filename=options["snapshot"],
-                      showui=False, showhud=False)
+                      showui=False, showhud=False, **size)
     if not reply.get("ok"):
         log(f"The snapshot failed: {reply}")
         return 1
     log(f"Snapshot: {options['snapshot']}")
+    log(f"Vertical field of view: {math.degrees(reply['fov']):.1f} degrees")
+
+    if options["depth"]:
+        # A JPEG would change the depth values, so the depth image is a PNG
+        depth_file = os.path.splitext(options["snapshot"])[0] + "-depth.png"
+        depth_type = "DEPTH" if options["depth"] == 8 else "DEPTH24"
+        log(f"Saving a {options['depth']}-bit depth image...")
+        reply = leap.call("LLViewerWindow", "saveSnapshot", filename=depth_file,
+                          type=depth_type, showui=False, showhud=False, **size)
+        if not reply.get("ok"):
+            log(f"The depth image failed: {reply}")
+            return 1
+        log(f"Depth image: {depth_file}")
     return 0
 
 
@@ -380,7 +411,16 @@ def main():
     parser.add_argument("--viewer", required=True,
                         help="The viewer's executable, or its app bundle on a Mac")
     parser.add_argument("--cwd", help="The viewer's working folder (default: found by itself)")
-    parser.add_argument("--snapshot", help="The snapshot's path (default: leap-snapshot-<time>.bmp)")
+    parser.add_argument("--snapshot",
+                        help="The snapshot's path. The extension sets the format: .jpg, .png or"
+                             " .bmp (default: leap-snapshot-<time>.jpg)")
+    parser.add_argument("--width", type=int,
+                        help="The snapshot's width in pixels (default: the window's width)")
+    parser.add_argument("--height", type=int,
+                        help="The snapshot's height in pixels (default: the window's height)")
+    parser.add_argument("--depth", type=int, choices=[8, 24],
+                        help="Also save a depth image with this many bits, as"
+                             " <snapshot>-depth.png")
     parser.add_argument("--settle", type=float, default=3,
                         help="How many seconds to wait to be sure that nothing more is loading"
                              " (default: 3)")
