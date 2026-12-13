@@ -208,6 +208,12 @@ void LLFloaterBuyCurrencyUI::updateUI()
 #ifdef OPENSIM
         if( !LLGridManager::getInstance()->isInSecondLife() )
         {
+            // <Kitely>
+            // OpenSim grids sell their currency on their website. The grid answers with a message
+            // and a link to the website. That isn't an error, so the title shouldn't be
+            // "Unable to Buy".
+            args["TITLE"] = getTitle();
+            // </Kitely>
             args["LINK"] = mManager.errorURI();
             LLNotificationsUtil::add("CouldNotBuyCurrencyOS", args);
         }
