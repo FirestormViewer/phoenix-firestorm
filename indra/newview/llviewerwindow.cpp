@@ -6558,8 +6558,13 @@ bool LLViewerWindow::rawSnapshot(LLImageRaw *raw, S32 image_width, S32 image_hei
     // <Kitely> The distance from the camera is 1 / (factor_1 - d * factor_2), where d is the value
     // in the depth buffer, from 0 to 1. It's the perspective projection solved for the distance,
     // with 2d - 1 as the normalized device coordinate.
-    F32 depth_conversion_factor_1 = 1.f / LLViewerCamera::getInstance()->getNear();
-    F32 depth_conversion_factor_2 = (LLViewerCamera::getInstance()->getFar() - LLViewerCamera::getInstance()->getNear()) / (LLViewerCamera::getInstance()->getFar() * LLViewerCamera::getInstance()->getNear());
+    // The near and far planes are those of the projection that writes the depth buffer (see
+    // setup3DRender()). Its far plane is fixed. Note that it *isn't* the camera's far plane. That's
+    // the draw distance, and it only determines what is drawn.
+    const F32 depth_near = LLViewerCamera::getInstance()->getNear();
+    const F32 depth_far = MAX_FAR_CLIP * 2.f;
+    F32 depth_conversion_factor_1 = 1.f / depth_near;
+    F32 depth_conversion_factor_2 = (depth_far - depth_near) / (depth_far * depth_near);
     // </Kitely>
 
     // Subimages are in fact partial rendering of the final view. This happens when the final view is bigger than the screen.
