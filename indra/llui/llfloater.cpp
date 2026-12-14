@@ -2761,7 +2761,7 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
         //         good to ignore the draggable status here. This fixes pinned floaters
         //         behaving weird when the viewer's main window changes size.
         // if (!floaterp->isMinimized() && floaterp->getCanDrag())
-        if (!floaterp->isMinimized())
+        if (!floaterp->isMinimized() && (floaterp->getCanDrag() || floaterp->isPinned()))
         // </FS:Zi>
         {
             LLRect old_rect = floaterp->getRect();
