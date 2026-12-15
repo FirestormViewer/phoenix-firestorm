@@ -32,6 +32,7 @@
 
 #include "tea.h"
 #include <boost/algorithm/string.hpp>
+#include <regex>
 
 
 std::string Tea::sGridCurrency="L$";
@@ -73,10 +74,36 @@ void Tea::updateActiveCurrencySymbol()
 
 std::string Tea::wrapCurrency(const std::string& to_substitute)
 {
-    return boost::algorithm::replace_all_copy(to_substitute, "L$",  sActiveCurrency);
+    std::string result = to_substitute;
+    wrapCurrency(result);
+    return result;
 }
 
+// Put OpenSim currency symbols after the amount, e.g.: "5 G$" or "5 KC".
+// This change affects only OpenSim; the Second Life currency "L$" remains unchanged.
+// (The Second Life strings are inconsistent where they put the currency: some
+// show "L$5" and some show "5 L$". But since that's what Linden Lab's own viewer
+// shows, we keep its behavior unchanged, and we only fix the OpenSim strings.)
 void Tea::wrapCurrency(std::string& to_substitute)
 {
-    boost::algorithm::replace_all(to_substitute, "L$",  sActiveCurrency);
+    if (sActiveCurrency == "L$" || to_substitute.find("L$") == std::string::npos)
+    {
+        return;
+    }
+
+    // Replace each "L$" with a marker that can't exist in the text. This makes
+    // it easy to move the markers around with regexes.
+    static const std::string marker = "\x1F";
+    boost::algorithm::replace_all(to_substitute, "L$", marker);
+
+    // Change the currency's position
+    static const std::string amount = R"((\[[A-Za-z0-9_]+\]|-?\d+(?:[.,]\d+)*))";
+    static const std::string space = "(?: |" "\xC2\xA0" ")?";
+    static const std::regex currency_before(marker + space + amount);
+    static const std::regex currency_after(amount + space + marker);
+    to_substitute = std::regex_replace(to_substitute, currency_before, "$1 " + marker);
+    to_substitute = std::regex_replace(to_substitute, currency_after, "$1 " + marker);
+
+    // Replace the markers with the real currency
+    boost::algorithm::replace_all(to_substitute, marker, sActiveCurrency);
 }
