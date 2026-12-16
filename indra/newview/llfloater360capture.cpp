@@ -729,7 +729,10 @@ void LLFloater360Capture::handleMediaEvent(LLPluginClassMedia* self, EMediaEvent
             if (mWaitingForDownloadCompletion)
             {
                 mWaitingForDownloadCompletion = false;
-                if (!gSavedSettings.getBOOL("QuietSnapshotsToDisk"))
+                // <FS:Trish> FIRE-8190: QuietSnapshotsToDisk is PlayModeUISndSnapshot
+                //if (!gSavedSettings.getBOOL("QuietSnapshotsToDisk"))
+                if (!gSavedSettings.getBOOL("PlayModeUISndSnapshot"))
+                // </FS:Trish>
                 {
                     gViewerWindow->playSnapshotAnimAndSound();
                 }

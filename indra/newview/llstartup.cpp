@@ -2656,6 +2656,11 @@ bool idle_startup()
         // So, we need to make sure that we have the callbacks registered before we get the friends list.
         // This appears to crop up on some systems somewhere between STATE_AGENT_SEND and STATE_INVENTORY_SEND.  It's happened to me a few times now.
         // -Geenz 2025-03-12
+        // <FS:Ansariel> Contact Sets. (Note from FIRE-37217: The contact sets are loaded before the friend status callbacks are registered)
+        LGGContactSets* cs_instance = LGGContactSets::getInstance();
+        cs_instance->loadFromDisk();
+        LLAvatarNameCache::instance().setCustomNameCheckCallback(boost::bind(&LGGContactSets::checkCustomName, cs_instance, _1, _2, _3));
+        // </FS:Ansariel>
         LL_INFOS() << " AvatarTracker" << LL_ENDL;
         LLAvatarTracker::instance().registerCallbacks(gMessageSystem);
 
@@ -2867,12 +2872,6 @@ bool idle_startup()
             LLAvatarTracker::instance().addBuddyList(list);
             do_startup_frame();
         }
-
-        // <FS:Ansariel> Contact sets
-        LGGContactSets* cs_instance = LGGContactSets::getInstance();
-        cs_instance->loadFromDisk();
-        LLAvatarNameCache::instance().setCustomNameCheckCallback(boost::bind(&LGGContactSets::checkCustomName, cs_instance, _1, _2, _3));
-        // </FS:Ansariel>
 
         FSGroupTitleRegionMgr::getInstance()->loadFromDisk(); // <FS:PP> Region-based group titles
 
@@ -4458,6 +4457,18 @@ void LLStartUp::setStartSLURL(const LLSLURL& slurl)
 #endif
     // </FS:Ansariel>
     default:
+            // <Kitely>
+            // Don't switch to a grid that isn't in the grid list. This can happen if a hop:// link
+            // specifies an unknown grid. But if the grid list hasn't been loaded yet, then every
+            // grid is unknown, so let setGridChoice() handle it.
+            if (!LLGridManager::getInstance()->getKnownGrids().empty() &&
+                LLGridManager::getInstance()->getGrid(slurl.getGrid()).empty())
+            {
+                LL_WARNS("AppInit") << "The start location is on an unknown grid: "
+                                    << slurl.getGrid() << LL_ENDL;
+                break;
+            }
+            // </Kitely>
             LLGridManager::getInstance()->setGridChoice(slurl.getGrid());
             break;
     }

@@ -100,6 +100,9 @@ private:
     void onLocationSLURL();
     void onUsernameTextChanged();
     void syncShowHidePasswordButton();          // Update which button is shown based on mShowPassword
+    void matchUserToGrid(const std::string& grid);
+    static std::string userOfGrid(const std::string& grid);
+    static std::string gridOfCredential(const std::string& credential_name);
 
     static void onClickConnect(void*);
     static void onClickNewAccount(void*);

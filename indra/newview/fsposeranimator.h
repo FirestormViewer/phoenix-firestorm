@@ -660,6 +660,17 @@ public:
     void clearHistory(LLVOAvatar* avatar);
 
     /// <summary>
+    /// Notes that the pose of the supplied avatar has been saved, so closing needs not save it again.
+    /// </summary>
+    void markPoseSaved(LLVOAvatar* avatar);
+
+    /// <summary>
+    /// Gets the number of net edits made to the pose of the supplied avatar which have not been saved.
+    /// </summary>
+    /// <returns>Zero if the avatar is not being posed, or its pose is as it was when last saved; otherwise the count of its edits.</returns>
+    size_t getUnsavedEditCount(LLVOAvatar* avatar) const;
+
+    /// <summary>
     /// Moves a joint as directed by an in-world manipulator, during a drag started with beginJointDrag().
     /// </summary>
     /// <param name="avatar">The avatar whose joint is to be moved.</param>

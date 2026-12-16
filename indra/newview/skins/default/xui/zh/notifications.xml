@@ -6123,7 +6123,7 @@ https://wiki.firestormviewer.org/fs_media#one_or_more_viewer_processes_are_curre
 		外部編輯器伺服器已停止。
 	</notification>
 	<notification name="ChatServiceHistoryDeleteFailed">
-		部分本機歷史紀錄無法安全刪除。在「刪除對話記錄」成功之前，歷史紀錄將維持隱藏。
+		部分本機歷史紀錄無法安全刪除。在「清除聊天內容」成功之前，歷史紀錄將維持隱藏。
 	</notification>
 	<!-- 相機連結 -->
 	<notification name="FSCameraLinkTeleport">

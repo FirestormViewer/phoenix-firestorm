@@ -410,6 +410,29 @@ void FSPoserAnimator::clearHistory(LLVOAvatar* avatar)
         posingMotion->getHistory().clear();
 }
 
+void FSPoserAnimator::markPoseSaved(LLVOAvatar* avatar)
+{
+    if (!isAvatarSafeToUse(avatar))
+        return;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (posingMotion)
+        posingMotion->getHistory().markSaved();
+}
+
+size_t FSPoserAnimator::getUnsavedEditCount(LLVOAvatar* avatar) const
+{
+    if (!isAvatarSafeToUse(avatar))
+        return 0;
+
+    FSPosingMotion* posingMotion = getPosingMotion(avatar);
+    if (!posingMotion || posingMotion->isStopped())
+        return 0;
+
+    const FSPoseHistory& history = posingMotion->getHistory();
+    return history.hasUnsavedEdits() ? history.getEditCount() : 0;
+}
+
 LLVector3 FSPoserAnimator::getJointPosition(LLVOAvatar* avatar, const FSPoserJoint& joint) const
 {
     LLVector3 pos;

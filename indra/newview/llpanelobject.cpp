@@ -1168,7 +1168,7 @@ void LLPanelObject::getState( )
             else
             {
                 mSpinScaleX->set( scale_x );
-                mSpinScaleY->set( scale_x );
+                mSpinScaleY->set( scale_y );
                 mSpinScaleX->setMinValue(-4000.f);
                 mSpinScaleX->setMaxValue(4000.f);
                 mSpinScaleY->setMinValue(-4000.f);

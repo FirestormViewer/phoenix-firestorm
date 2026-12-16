@@ -191,4 +191,24 @@ void FSPoseHistory::clear()
 {
     mUndoEntries.clear();
     mRedoEntries.clear();
+    mSavedSignature = getSignature(); // an empty history is the pose as it stands: nothing to save
+}
+
+U64 FSPoseHistory::getSignature() const
+{
+    // sequences are unique and never reused, so the same entries always give the same value, in any order
+    U64 signature = 0;
+    for (const FSPoseHistoryEntry& entry : mUndoEntries)
+        signature ^= entry.sequence * 0x9E3779B97F4A7C15ULL;
+
+    return signature;
+}
+
+void FSPoseHistory::markSaved()
+{
+    // a later edit must not merge into an entry which has been saved, or the pose would change but not the signature
+    if (!mUndoEntries.empty())
+        mUndoEntries.back().closed = true;
+
+    mSavedSignature = getSignature();
 }

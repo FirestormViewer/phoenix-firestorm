@@ -1280,6 +1280,17 @@
 							 top_pad="10"
 							 width="134" />
 							<check_box
+							 control_name="FSPoserAutoSaveWhenClosed"
+							 enabled_control="FSPoserStopPosingWhenClosed"
+							 name="autosave_on_close_checkbox"
+							 height="16"
+							 label="Autosave when closed"
+							 follows="left|top"
+							 left="20"
+							 tool_tip="When posing is stopped on closing, first save the pose of anyone you have made unsaved changes to. Each avatar or animesh has one 'Autosave - name' pose, which is replaced each time; the oldest are removed beyond ten."
+							 top_pad="5"
+							 width="119" />
+							<check_box
 							 control_name="FSPoserSaveExternalFileAlso"
 							 name="also_save_bvh_checkbox"
 							 height="16"

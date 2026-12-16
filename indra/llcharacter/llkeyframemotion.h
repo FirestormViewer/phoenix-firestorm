@@ -172,6 +172,23 @@ public:
         return (mJointMotionList) ? mJointMotionList->mLoopOutPoint : 0.f;
     }
 
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    F32 getPlaybackStart() {
+        return (mJointMotionList && mJointMotionList->mLoop) ? llclamp(mJointMotionList->mLoopInPoint, 0.f, getPlaybackEnd()) : 0.f;
+    }
+
+    F32 getPlaybackEnd() {
+        if (!mJointMotionList) return 0.f;
+        F32 duration = mJointMotionList->mDuration;
+        F32 loop_out = mJointMotionList->mLoopOutPoint;
+        return (mJointMotionList->mLoop && loop_out > 0.f) ? llmin(loop_out, duration) : duration;
+    }
+    // </FS:AR> [FIRE-33029]
+
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    void setPlaybackTail(bool tail) { mPlaybackTail = tail; }
+    // </FS:AR> [FIRE-33029]
+
     void setLoopIn(F32 in_point);
 
     void setLoopOut(F32 out_point);
@@ -433,6 +450,7 @@ protected:
     U32                             mLastSkeletonSerialNum;
     F32                             mLastUpdateTime;
     F32                             mLastLoopedTime;
+    bool                            mPlaybackTail = false; // <FS:AR/> [FIRE-33029] Animation preview playback controls
     AssetStatus                     mAssetStatus;
 
 public:

@@ -256,6 +256,17 @@ public:
     void setLoadingProgress(bool started);
     void startPosingSelf();
     void stopPosingAllAvatars();
+
+    /// <summary>
+    /// Saves the pose of each avatar being posed which has enough unsaved edits to be worth keeping.
+    /// Each avatar has one autosave file, which is overwritten. Needs no UI and shows no dialogs, so is safe when closing or quitting.
+    /// </summary>
+    void autoSaveAllPosedAvatars();
+
+    /// <summary>
+    /// Keeps the number of autosave files within a limit, removing the oldest.
+    /// </summary>
+    void pruneAutoSaveFiles() const;
     // visual manipulators control
     void enableVisualManipulators();
     void disableVisualManipulators() const;

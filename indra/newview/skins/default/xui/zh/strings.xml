@@ -6952,7 +6952,7 @@ SecondLife.com網站的「支援」部分
 		導覽
 	</string>
 	<string name="FSCmdLineCamBookmarkUsage">
-		相機書籤（用法：cmd add [name]、cmd follow [name]、cmd followturn [name]、cmd go [name]、cmd print [name]、cmd tour [name]、cmd stop、cmd list）。print 會將目前視角或某個書籤的連結顯示在附近聊天中。follow 會讓相機保持相對於目前所對準的目標：Alt 點擊的焦點、選取的物件或您的化身；followturn 還會隨目標一起轉向。指令字即為 FSCmdLineCamBookmark 設定。
+		相機書籤（用法：cmd add [name]、cmd follow [name]、cmd followturn [name]、cmd go [name]、cmd print [name]、cmd tour [name]、cmd stop、cmd list）。print 會將目前視角或某個書籤的連結傳送到附近聊天中。follow 會讓相機保持相對於目前所對準的目標：Alt 點擊的焦點、選取的物件或您的化身；followturn 還會隨目標一起轉向。指令字即為 FSCmdLineCamBookmark 設定。
 	</string>
 	<string name="FSCmdLineCamBookmarkAdded">
 		已新增相機書籤「[NAME]」：[LINK]

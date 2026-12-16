@@ -52,6 +52,9 @@
 #include "llwindow.h"
 #include "v4color.h"
 
+#include <algorithm>
+#include <set>
+
 namespace
 {
 constexpr char             POSE_INTERNAL_FORMAT_FILE_MASK[]    = "*.xml";
@@ -68,6 +71,10 @@ constexpr char             XML_JOINT_DELTAROT_STRING_PREFIX[]  = "joint_delta_ro
 constexpr char             BVH_JOINT_TRANSFORM_STRING_PREFIX[] = "bvh_joint_transform_";
 constexpr std::string_view POSER_TRACKPAD_SENSITIVITY_SAVE_KEY = "FSPoserTrackpadSensitivity";
 constexpr std::string_view POSER_STOPPOSINGWHENCLOSED_SAVE_KEY = "FSPoserStopPosingWhenClosed";
+constexpr std::string_view POSER_AUTOSAVEWHENCLOSED_SAVE_KEY   = "FSPoserAutoSaveWhenClosed";
+constexpr char             AUTOSAVE_FILE_PREFIX[]              = "Autosave - ";
+constexpr size_t           AUTOSAVE_MINIMUM_EDITS              = 3;  // fewer net edits than this are not worth keeping
+constexpr size_t           AUTOSAVE_MAXIMUM_FILES              = 10; // the oldest beyond this are removed
 constexpr std::string_view POSER_SAVEEXTERNALFORMAT_SAVE_KEY   = "FSPoserSaveExternalFileAlso";
 constexpr std::string_view POSER_SAVECONFIRMREQUIRED_SAVE_KEY  = "FSPoserOnSaveConfirmOverwrite";
 constexpr std::string_view POSER_UNLOCKPELVISINBVH_SAVE_KEY    = "FSPoserPelvisUnlockedForBvhSave";
@@ -463,6 +470,10 @@ void FSFloaterPoser::onClose(bool app_quitting)
 {
     if (gSavedSettings.getBOOL(POSER_STOPPOSINGWHENCLOSED_SAVE_KEY))
     {
+        // must come first: only an avatar still being posed can be saved
+        if (gSavedSettings.getBOOL(POSER_AUTOSAVEWHENCLOSED_SAVE_KEY))
+            autoSaveAllPosedAvatars();
+
         stopPosingAllAvatars();
     }
 
@@ -773,6 +784,7 @@ bool FSFloaterPoser::savePoseToXml(LLVOAvatar* avatar, const std::string& poseFi
         return false;
     }
 
+    mPoserAnimator.markPoseSaved(avatar); // so closing does not autosave what has just been saved
     return true;
 }
 
@@ -1746,6 +1758,87 @@ void FSFloaterPoser::stopPosingAllAvatars()
     }
 
     onAvatarSelect();
+}
+
+void FSFloaterPoser::autoSaveAllPosedAvatars()
+{
+    // Runs when closing, including when the viewer is quitting: no dialogs, no waiting, and nothing allowed to escape.
+    try
+    {
+        if (!gAgentAvatarp || gAgentAvatarp.isNull() || !mAvatarSelectionScrollList)
+            return;
+
+        std::set<std::string> namesUsed;
+        bool                  savedAny = false;
+        for (auto listItem : mAvatarSelectionScrollList->getAllData())
+        {
+            LLScrollListCell* uuidCell = listItem->getColumn(COL_UUID);
+            LLScrollListCell* nameCell = listItem->getColumn(COL_NAME);
+            if (!uuidCell || !nameCell)
+                continue;
+
+            LLVOAvatar* avatar = getAvatarByUuid(uuidCell->getValue().asUUID());
+            if (!avatar || !mPoserAnimator.isPosingAvatar(avatar))
+                continue;
+
+            if (mPoserAnimator.getUnsavedEditCount(avatar) < AUTOSAVE_MINIMUM_EDITS)
+                continue;
+
+            // a name which is safe in a file name; the same avatar gives the same name so its autosave is replaced, not added to
+            std::string name;
+            for (char c : nameCell->getValue().asString())
+                name += (c >= ' ' && c <= '~' && std::string_view("<>:\"/\\|?*").find(c) == std::string_view::npos) ? c : '_';
+            LLStringUtil::trim(name);
+            if (name.empty())
+                name = "avatar";
+
+            std::string fileName = AUTOSAVE_FILE_PREFIX + name;
+            for (S32 duplicate = 2; !namesUsed.insert(fileName).second; ++duplicate)
+                fileName = AUTOSAVE_FILE_PREFIX + name + " (" + std::to_string(duplicate) + ")";
+
+            if (savePoseToXml(avatar, fileName))
+            {
+                savedAny = true;
+                LL_INFOS("Poser") << "Autosaved pose as " << fileName << LL_ENDL;
+            }
+            else
+            {
+                LL_WARNS("Poser") << "Failed to autosave pose as " << fileName << LL_ENDL;
+            }
+        }
+
+        if (savedAny)
+            pruneAutoSaveFiles();
+    }
+    catch (const std::exception& e)
+    {
+        LL_WARNS("Poser") << "Exception caught autosaving poses: " << e.what() << LL_ENDL;
+    }
+}
+
+void FSFloaterPoser::pruneAutoSaveFiles() const
+{
+    std::string dir = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY);
+
+    std::vector<std::pair<time_t, std::string>> files; // modification time, path
+    std::string                                 file;
+    llstat                                      stat_data;
+    LLDirIterator                               dir_iter(dir, std::string(AUTOSAVE_FILE_PREFIX) + POSE_INTERNAL_FORMAT_FILE_MASK);
+    while (dir_iter.next(file))
+    {
+        std::string path = gDirUtilp->add(dir, file);
+        files.emplace_back(LLFile::stat(path, &stat_data) ? 0 : stat_data.st_mtime, path);
+    }
+
+    if (files.size() <= AUTOSAVE_MAXIMUM_FILES)
+        return;
+
+    std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) { return a.first > b.first; }); // newest first
+    for (size_t i = AUTOSAVE_MAXIMUM_FILES; i < files.size(); ++i)
+    {
+        LL_INFOS("Poser") << "Removing old autosave " << files[i].second << LL_ENDL;
+        LLFile::remove(files[i].second);
+    }
 }
 
 void FSFloaterPoser::onPoseStartStop()

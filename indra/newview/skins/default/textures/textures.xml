@@ -934,6 +934,7 @@ with the same filename but different name
   <texture name="skin firestorm blue" file_name="skinspreview/fs_blue.jpg" preload="true" />
   <texture name="skin firestorm high contrast" file_name="skinspreview/fs_contrast.jpg" preload="true" />
   <texture name="skin firestorm ctrlaltstudio" file_name="skinspreview/fs_ctrlaltstudio.jpg" preload="true" />
+  <texture name="skin firestorm sin enchantment" file_name="skinspreview/fs_sinenchantment.jpg" preload="true" />
   <texture name="skin metaharper modern coolocean" file_name="skinspreview/meta_coolocean.jpg" preload="true" />
   <texture name="skin metaharper modern appalachiansky" file_name="skinspreview/meta_appalachia.jpg" preload="true" />
   <texture name="skin metaharper modern blackglass" file_name="skinspreview/meta_blackglass.jpg" preload="true" />
