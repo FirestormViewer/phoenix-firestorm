@@ -8600,6 +8600,17 @@
     <key>Value</key>
     <integer>1</integer>
   </map>
+  <key>FSPoserAutoSaveWhenClosed</key>
+  <map>
+    <key>Comment</key>
+    <string>Whether to save the pose of anyone you have made several unsaved changes to when the poser window is closed, before posing is stopped. Only applies if FSPoserStopPosingWhenClosed is on.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>1</integer>
+  </map>
   <key>FSPoserStopPosingWhenClosed</key>
   <map>
     <key>Comment</key>

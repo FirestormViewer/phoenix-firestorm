@@ -128,7 +128,29 @@ class FSPoseHistory
 
     void clear();
 
+    /// <summary>
+    /// Gets the number of net edits made since posing began or a pose was loaded; undone edits are not counted.
+    /// </summary>
+    size_t getEditCount() const { return mUndoEntries.size(); }
+
+    /// <summary>
+    /// Notes that the pose, as it is now, has been saved.
+    /// </summary>
+    void markSaved();
+
+    /// <summary>
+    /// Gets whether the pose differs from how it was when markSaved() was last called; or from when it started, if never saved.
+    /// </summary>
+    /// <remarks>
+    /// Undo removes an entry and redo restores it, so the pose matches the saved one only when the same entries are present.
+    /// Losing the oldest entry to the size limit also counts as a difference; that errs toward saving.
+    /// </remarks>
+    bool hasUnsavedEdits() const { return getSignature() != mSavedSignature; }
+
   private:
+    /// The entries present, regardless of their order.
+    U64 getSignature() const;
+
     static constexpr size_t MAXIMUM_ENTRIES = 100;
 
     static S32 findNext(const std::vector<FSPoseHistoryEntry>& entries, const std::set<size_t>& jointIndexes);
@@ -136,6 +158,7 @@ class FSPoseHistory
     std::vector<FSPoseHistoryEntry> mUndoEntries; // oldest edit first
     std::vector<FSPoseHistoryEntry> mRedoEntries; // most recently undone last
     U64                             mNextSequence = 1;
+    U64                             mSavedSignature = 0;
 };
 
 #endif // FS_POSEHISTORY_H
