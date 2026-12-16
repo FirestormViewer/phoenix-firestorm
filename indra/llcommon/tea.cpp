@@ -32,6 +32,7 @@
 
 #include "tea.h"
 #include <boost/algorithm/string.hpp>
+#include <cctype>
 #include <regex>
 
 
@@ -79,11 +80,10 @@ std::string Tea::wrapCurrency(const std::string& to_substitute)
     return result;
 }
 
-// Put OpenSim currency symbols after the amount, e.g.: "5 G$" or "5 KC".
-// This change affects only OpenSim; the Second Life currency "L$" remains unchanged.
-// (The Second Life strings are inconsistent where they put the currency: some
-// show "L$5" and some show "5 L$". But since that's what Linden Lab's own viewer
-// shows, we keep its behavior unchanged, and we only fix the OpenSim strings.)
+// Replace "L$" with the grid's currency.
+// If the currency touches the amount with a letter, add a no-break space.
+// E.g.: "G$5" vs. "KC 5".
+// Text with "L$" stays unchanged.
 void Tea::wrapCurrency(std::string& to_substitute)
 {
     if (sActiveCurrency == "L$" || to_substitute.find("L$") == std::string::npos)
@@ -92,17 +92,28 @@ void Tea::wrapCurrency(std::string& to_substitute)
     }
 
     // Replace each "L$" with a marker that can't exist in the text. This makes
-    // it easy to move the markers around with regexes.
+    // it easy to find the markers with regexes.
     static const std::string marker = "\x1F";
+    static const std::string no_break_space = "\xC2\xA0";
     boost::algorithm::replace_all(to_substitute, "L$", marker);
 
-    // Change the currency's position
-    static const std::string amount = R"((\[[A-Za-z0-9_]+\]|-?\d+(?:[.,]\d+)*))";
-    static const std::string space = "(?: |" "\xC2\xA0" ")?";
-    static const std::regex currency_before(marker + space + amount);
-    static const std::regex currency_after(amount + space + marker);
-    to_substitute = std::regex_replace(to_substitute, currency_before, "$1 " + marker);
-    to_substitute = std::regex_replace(to_substitute, currency_after, "$1 " + marker);
+    // An amount is a number, or a placeholder such as "[AMOUNT]" in LLTrans's strings
+    auto is_letter = [](char c)
+    {
+        return static_cast<unsigned char>(c) < 0x80 && std::isalpha(static_cast<unsigned char>(c));
+    };
+    if (!sActiveCurrency.empty() && is_letter(sActiveCurrency.back()))
+    {
+        static const std::regex currency_then_amount(marker + R"((?=\[|-?\d))");
+        to_substitute = std::regex_replace(to_substitute, currency_then_amount,
+                                           marker + no_break_space);
+    }
+    if (!sActiveCurrency.empty() && is_letter(sActiveCurrency.front()))
+    {
+        static const std::regex amount_then_currency(R"((\]|\d))" + marker);
+        to_substitute = std::regex_replace(to_substitute, amount_then_currency,
+                                           "$1" + no_break_space + marker);
+    }
 
     // Replace the markers with the real currency
     boost::algorithm::replace_all(to_substitute, marker, sActiveCurrency);
