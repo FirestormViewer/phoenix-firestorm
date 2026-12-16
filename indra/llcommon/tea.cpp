@@ -32,6 +32,8 @@
 
 #include "tea.h"
 #include <boost/algorithm/string.hpp>
+#include <cctype>
+#include <regex>
 
 
 std::string Tea::sGridCurrency="L$";
@@ -73,10 +75,46 @@ void Tea::updateActiveCurrencySymbol()
 
 std::string Tea::wrapCurrency(const std::string& to_substitute)
 {
-    return boost::algorithm::replace_all_copy(to_substitute, "L$",  sActiveCurrency);
+    std::string result = to_substitute;
+    wrapCurrency(result);
+    return result;
 }
 
+// Replace "L$" with the grid's currency.
+// If the currency touches the amount with a letter, add a no-break space.
+// E.g.: "G$5" vs. "KC 5".
+// Text with "L$" stays unchanged.
 void Tea::wrapCurrency(std::string& to_substitute)
 {
-    boost::algorithm::replace_all(to_substitute, "L$",  sActiveCurrency);
+    if (sActiveCurrency == "L$" || to_substitute.find("L$") == std::string::npos)
+    {
+        return;
+    }
+
+    // Replace each "L$" with a marker that can't exist in the text. This makes
+    // it easy to find the markers with regexes.
+    static const std::string marker = "\x1F";
+    static const std::string no_break_space = "\xC2\xA0";
+    boost::algorithm::replace_all(to_substitute, "L$", marker);
+
+    // An amount is a number, or a placeholder such as "[AMOUNT]" in LLTrans's strings
+    auto is_letter = [](char c)
+    {
+        return static_cast<unsigned char>(c) < 0x80 && std::isalpha(static_cast<unsigned char>(c));
+    };
+    if (!sActiveCurrency.empty() && is_letter(sActiveCurrency.back()))
+    {
+        static const std::regex currency_then_amount(marker + R"((?=\[|-?\d))");
+        to_substitute = std::regex_replace(to_substitute, currency_then_amount,
+                                           marker + no_break_space);
+    }
+    if (!sActiveCurrency.empty() && is_letter(sActiveCurrency.front()))
+    {
+        static const std::regex amount_then_currency(R"((\]|\d))" + marker);
+        to_substitute = std::regex_replace(to_substitute, amount_then_currency,
+                                           "$1" + no_break_space + marker);
+    }
+
+    // Replace the markers with the real currency
+    boost::algorithm::replace_all(to_substitute, marker, sActiveCurrency);
 }
