@@ -133,6 +133,8 @@ private:
     LLTextBox* mAccountPlan{ nullptr };
     LLButton*  mConnectButton{ nullptr };
     LLButton*  mDisconnectButton{ nullptr };
+
+    bool       mConnectRequested{ false };
 };
 
 

@@ -416,6 +416,16 @@ void FSPrimfeedAuth::checkUserStatus()
         },
         [this](LLSD const &aData) {
             LL_INFOS("FSPrimfeedAuth") << "Check-user-status response (failure): " << aData << LL_ENDL;
+            // Primfeed rejected the stored token (expired or revoked): forget it.
+            const LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(
+                aData[LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS]);
+            if (status.getType() == HTTP_UNAUTHORIZED || status.getType() == HTTP_FORBIDDEN)
+            {
+                gSavedPerAccountSettings.setString("FSPrimfeedOAuthToken", "");
+                gSavedPerAccountSettings.setString("FSPrimfeedProfileLink", "");
+                gSavedPerAccountSettings.setString("FSPrimfeedPlan", "");
+                gSavedPerAccountSettings.setString("FSPrimfeedUsername", "");
+            }
             // Optionally, call the same processing for failure or handle separately.
             FSPrimfeedAuthResponse(aData, [this](bool success, const LLSD &response){
                 this->gotUserStatus(success, response);
