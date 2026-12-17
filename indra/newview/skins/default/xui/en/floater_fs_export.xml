@@ -26,6 +26,9 @@
 	<floater.string name="title_textures">
 		Backup [OBJECT] working - Fetching textures...
 	</floater.string>
+	<floater.string name="nothing_exportable">
+		Nothing in the selection can be backed up (you need to be the creator and owner).
+	</floater.string>
 	<layout_stack
 	 follows="all"
 	 layout="topleft"

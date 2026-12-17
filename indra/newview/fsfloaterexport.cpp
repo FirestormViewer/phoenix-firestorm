@@ -1142,7 +1142,8 @@ void FSFloaterObjectExport::populateObjectList()
     if (mObjectList)
     {
         mObjectList->deleteAllItems();
-        mObjectList->setCommentText(LLTrans::getString("LoadingData"));
+        // Only shown while the list is empty.
+        mObjectList->setCommentText(mSelectionPending ? LLTrans::getString("LoadingData") : getString("nothing_exportable"));
         for (obj_info_t::iterator obj_iter = mObjects.begin(); obj_iter != mObjects.end(); ++obj_iter)
         {
             LLSD element;
@@ -1181,6 +1182,7 @@ void FSFloaterObjectExport::addSelectedObjects()
     mObjects.clear();
     mTextures.clear();
     mTextureNames.clear();
+    mSelectionPending = false;
 
     if (mObjectSelection)
     {
@@ -1193,6 +1195,11 @@ void FSFloaterObjectExport::addSelectedObjects()
             {
                 node = *iter;
                 mTotal++;
+                // Used to differentiate between loading and "cannot export"
+                if (!node->mValid)
+                {
+                    mSelectionPending = true;
+                }
                 if (!node->getObject()->getVolume() || !FSExportPermsCheck::canExportNode(node, false)) continue;
                 mIncluded++;
                 addObject(node->getObject(), node->mName);

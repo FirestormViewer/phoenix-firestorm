@@ -130,6 +130,7 @@ private:
     bool mExported;
     bool mAborted;
     bool mDirty;
+    bool mSelectionPending{ false };    // some selected object's properties haven't arrived yet
 
     typedef std::vector<LLUUID> id_list_t;
     typedef std::vector<std::string> string_list_t;
