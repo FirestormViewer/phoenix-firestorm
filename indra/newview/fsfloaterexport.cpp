@@ -479,6 +479,10 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
                 if (light_image_param_block)
                 {
                     prim["light_texture"] = light_image_param_block->asLLSD();
+                    if (!exportTexture(light_image_param_block->getLightTexture()))
+                    {
+                        prim["light_texture"]["texture"] = LLUUID::null;
+                    }
                 }
             }
 
