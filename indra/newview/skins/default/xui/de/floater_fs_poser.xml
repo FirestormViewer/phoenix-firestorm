@@ -291,11 +291,12 @@
 							</text>
 							<slider name="trackpad_sensitivity_slider" tool_tip="Stellt die Sensitivität der Steuerkugel ein"/>
 							<check_box name="stop_posing_on_close_checkbox" label="Beim Schließen stoppen" tool_tip="Die Pose beim Schließen nicht zu stoppen kann hilfreich sein, um die bisher getätigte Arbeit nicht zu verlieren."/>
+							<check_box name="autosave_on_close_checkbox" label="Auto-Speichern" tool_tip="Wenn Posieren beim Schließen gestoppt wird, die erste Pose von Jedem mit ungespeicherten Änderungen speichern. Jeder Avatar oder jedes Animesh hat eine 'Autosave - Name'-Pose, die im Zeitverlauf ersetzt wird: Posen älter als die 10 aktuellsten werden gelöscht.."/>
 							<check_box name="also_save_bvh_checkbox" label="BHV beim Speichern erst." tool_tip="Wenn die Pose gespeichert wird, wird ebenfalls eine BHV-Datei erstellt. BHV-Dateien können via Bauen > Hochladen > Animation hochgeladen und zum Posieren vom eigenen Avatar oder anderen Avataren verwendet werden kann. Hierzu muss die Basis der Gelenke auf Null gesetzt werden, da BHV nicht von anderen Posen abgeleitet wird."/>
 							<check_box name="confirm_overwrite_on_save_checkbox" label="Überschreiben bestätigen" tool_tip="Wenn die Pose gespeichert wird und die Datei bereits existiert, muss der Speichern-Button erneut geklickt werden um zu bestätigen, dass Sie die Datei überschreiben möchten."/>
 							<check_box name="natural_direction_checkbox" label="Natürl. Ausrichtung verw." tool_tip="Das Skelett besitzt standardmäßig unnatürliche Gelenk-Rotationen, was das Posieren erschwert. Falls aktiviert, werden die Gelenke in eine natürlichere Rotation versetzt."/>
 							<check_box name="show_joint_markers_checkbox" label="Gelenk-Marker anzeigen" tool_tip="Zeigt Indikatoren an, um das Auswählen von Gelenken beim Posieren zu vereinfachen."/>
-							<check_box name="dof_edit_mode_checkbox" label="Schärfentiefe im Edit-Modus" tool_tip="Beim Verwenden des Manipulators ist Schärfentiefe normalerweise deaktiviert. Mit dieser Option bleibt Schärfentiefe beim Bearbeiten von Posen oder Primitiven aktiviert."/>
+							<check_box name="dof_edit_mode_checkbox" label="Schärfent. im Edit-Modus" tool_tip="Beim Verwenden des Manipulators ist Schärfentiefe normalerweise deaktiviert. Mit dieser Option bleibt Schärfentiefe beim Bearbeiten von Posen oder Primitiven aktiviert."/>
 						</panel>
 						<panel title="Kontrollen" name="marker_settings_panel">
 							<text name="marker_scale_joint_label">
