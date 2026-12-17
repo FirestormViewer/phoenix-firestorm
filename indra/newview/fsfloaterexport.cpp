@@ -63,6 +63,7 @@
 #include "fsexportperms.h"
 
 #include "llfloaterreg.h"
+#include "llgltfmaterial.h"
 #include "llappviewer.h"
 #include "fscommon.h"
 
@@ -502,24 +503,46 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
         for(U8 i = 0; i < texture_count; ++i)
         {
             LLTextureEntry *checkTE = object->getTE(i);
+            LLSD te_llsd = checkTE->asLLSD();
             LL_DEBUGS("export") << "Checking texture number " << (S32)i
                 << ", ID " << checkTE->getID() << LL_ENDL;
             if (FSCommon::isDefaultTexture(checkTE->getID()))   // <FS:CR> Check against default textures
             {
                 LL_DEBUGS("export") << "...is a default texture." << LL_ENDL;
-                prim["texture"].append(checkTE->asLLSD());
             }
             else if (exportTexture(checkTE->getID()))
             {
                 LL_DEBUGS("export") << "...export check passed." << LL_ENDL;
-                prim["texture"].append(checkTE->asLLSD());
             }
             else
             {
                 LL_DEBUGS("export") << "...export check failed." << LL_ENDL;
-                checkTE->setID(LL_DEFAULT_WOOD_UUID); // TODO: use user option of default texture.
-                prim["texture"].append(checkTE->asLLSD());
+                te_llsd["imageid"] = LL_DEFAULT_WOOD_UUID; // TODO: use user option of default texture.
             }
+
+            // PBR material overrides carry their own texture UUIDs, check those before exporting too.
+            if (const LLGLTFMaterial* gltf_override = checkTE->getGLTFMaterialOverride())
+            {
+                LLPointer<LLGLTFMaterial> exported_override = new LLGLTFMaterial(*gltf_override);
+                bool override_changed = false;
+                for (LLUUID& override_texture_id : exported_override->mTextureId)
+                {
+                    if (override_texture_id.notNull()
+                        && !FSCommon::isDefaultTexture(override_texture_id)
+                        && override_texture_id != LLGLTFMaterial::GLTF_OVERRIDE_NULL_UUID
+                        && !exportTexture(override_texture_id))
+                    {
+                        LL_DEBUGS("export") << "...material override texture " << override_texture_id << " failed the export check." << LL_ENDL;
+                        override_texture_id.setNull();
+                        override_changed = true;
+                    }
+                }
+                if (override_changed)
+                {
+                    te_llsd["gltf_override"] = exported_override->asJSON();
+                }
+            }
+            prim["texture"].append(te_llsd);
 
             // [FS:CR] Materials support
             if (checkTE->getMaterialParams().notNull())
