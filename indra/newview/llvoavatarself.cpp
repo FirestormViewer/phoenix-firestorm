@@ -3389,17 +3389,21 @@ bool LLVOAvatarSelf::sendAppearanceMessage(LLMessageSystem *mesgsys) const
 
 
     // <ClientTag> hack -- Zwagoth
-    LL_INFOS() << "Setting clientTag" << LL_ENDL;
-    LLTextureEntry* entry = getTE(0);
-    //You edit this to change the tag in your client. Yes.
-    const char* tag_client = "Firestorm";
-    LLUUID client_name;
-    strncpy((char*)&client_name.mData[0], tag_client, UUID_BYTES);
-    static LLCachedControl<LLColor4> tag_color(gSavedPerAccountSettings, "FirestormTagColor", LLColor4(1,0,1,1));
-    entry->setColor(tag_color);
-    //This glow is used to tell if the tag color is set or not.
-    entry->setGlow(0.1f);
-    entry->setID(client_name);
+    // <FS:Trish /> Client tags are only read outside Second Life.
+    if (!LLGridManager::getInstance()->isInSecondLife())
+    {
+        LL_INFOS() << "Setting clientTag" << LL_ENDL;
+        LLTextureEntry* entry = getTE(0);
+        //You edit this to change the tag in your client. Yes.
+        const char* tag_client = "Firestorm";
+        LLUUID client_name;
+        strncpy((char*)&client_name.mData[0], tag_client, UUID_BYTES);
+        static LLCachedControl<LLColor4> tag_color(gSavedPerAccountSettings, "FirestormTagColor", LLColor4(1,0,1,1));
+        entry->setColor(tag_color);
+        //This glow is used to tell if the tag color is set or not.
+        entry->setGlow(0.1f);
+        entry->setID(client_name);
+    }
 
     // Need to reset these if you turn off the tag system without relogging, they persist otherwise.
     //
