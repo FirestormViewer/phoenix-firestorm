@@ -56,7 +56,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
             LLVector3 vec = object->getScale();
             if (vec.mV[VX] > max_object_size || vec.mV[VY] > max_object_size || vec.mV[VZ] > max_object_size)
             {
-                exportable = (creator == LLUUID("7ffd02d0-12f4-48b4-9640-695708fd4ae4") // Zwagoth Klaar
+                exportable = (creator == LLUUID("7ffd02d0-12f4-48b4-9640-695708fd4ae4") // Zwagoth Klaar; Released in 2008 with full perms, effectively considered in the public domain.
                     || creator == gAgentID);
             }
         }
