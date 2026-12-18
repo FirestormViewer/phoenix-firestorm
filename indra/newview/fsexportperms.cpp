@@ -53,7 +53,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
         if (!exportable)
         {
             // Megaprim check - either your own or the ones created by Zwagoth Klaar
-            // that has been released in 2008 with full perms, effectively considered in the public domain.
+            // that have been released in 2008 with full perms, effectively considered in the public domain.
             const F32 max_object_size = LLWorld::getInstance()->getRegionMaxPrimScale();
             const LLVector3& vec = object->getScale();
             if (vec.mV[VX] > max_object_size || vec.mV[VY] > max_object_size || vec.mV[VZ] > max_object_size)
@@ -152,7 +152,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
             {
                 if (sculpt_params && !volobjp->isMesh())
                 {
-                    LLUUID asset_id = sculpt_params->getSculptTexture();
+                    const LLUUID& asset_id = sculpt_params->getSculptTexture();
                     LLViewerInventoryCategory::cat_array_t cats;
                     LLViewerInventoryItem::item_array_t items;
                     LLAssetIDMatches asset_id_matches(asset_id);
