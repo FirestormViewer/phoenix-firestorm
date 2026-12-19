@@ -97,7 +97,7 @@
 				<combo_box.item label="Teleportar para o local" name="2" />
 			</combo_box>
 			<check_box label="Permitir ação de clique duplo em objetos com script" name="FSAllowDoubleClickOnScriptedObjects" />
-			<button label="Configuração do joystick" name="joystick_setup_button" />
+			<button label="Dispositivos 3Dconnexion" name="joystick_setup_button" />
 		</panel>
 
 		

@@ -230,6 +230,7 @@
 	<!--Build 2-->
 	<panel label="Construção 2" name="BuildTab2">
 		<check_box label="Usar Ctrl+mouse para agarrar objetos" tool_tip="Se ativado, objetos podem ser agarrados e movidos com o mouse enquanto a tecla Ctrl estiver pressionada." name="FSEnableGrab"/>
+		<check_box label="Usar Ctrl+mouse para mover HUDs na tela" tool_tip="Se ativado, você pode segurar Ctrl e arrastar um HUD que possa modificar para movê-lo pela tela, sem abrir as ferramentas de construção." name="FSCtrlDragHUDs"/>
 		<check_box label="Clicar-arrastar/escalar em face de textura ao construir" tool_tip="Se ativado, habilita clicar-arrastar ou clicar-escalar (com Caps Lock) em uma face de textura no modo de construção. Este é um recurso experimental e deve ser usado com cautela." name="FSExperimentalDragTexture"/>
 		<check_box label="Prévia de animação no próprio avatar ao fazer upload" tool_tip="Se ativado, as animações serão reproduzidas na pré-visualização no seu próprio avatar" name="FSUploadAnimationOnOwnAvatar"/>
 		<check_box label="Sempre mostrar info. avançada de animações" tool_tip="Mostra informações avançadas de animação na janela de propriedades" name="FSAnimationPreviewExpanded"/>

@@ -19,6 +19,20 @@
 	<string name="header_L_UPPER_ARM">Braços</string>
 	<string name="header_L_UPPER_LEG">Pernas</string>
 
+	<string name="history_undo_tip">Desfazer: [EDIT]</string>
+	<string name="history_undo_none">Desfazer a última alteração</string>
+	<string name="history_redo_tip">Refazer: [EDIT]</string>
+	<string name="history_redo_none">Refazer a última alteração</string>
+	<string name="history_kind_rotate">girar</string>
+	<string name="history_kind_move">mover</string>
+	<string name="history_kind_scale">escalar</string>
+	<string name="history_kind_reset">redefinir</string>
+	<string name="history_kind_flip">espelhar</string>
+	<string name="history_kind_recapture">recapturar</string>
+	<string name="history_kind_flip_pose">espelhar pose</string>
+	<string name="history_kind_symmetrize">simetrizar</string>
+	<string name="history_kind_load">carregar pose</string>
+
 	<!-- These are names to appear on the UI for the joints/bones/thingos -->
 	<string name="title_mPelvis">Avatar inteiro</string>
 	<string name="title_mTorso">Tronco</string>
@@ -218,11 +232,26 @@
 							<scroll_list.columns label="Parte do corpo" name="joint"/>
 						</scroll_list>
 					</panel>
-					<panel title="Rosto" name="face_joints_panel">
-						<scroll_list name="face_joints_scroll">
-							<scroll_list.columns label="Parte do corpo" name="joint"/>
-						</scroll_list>
-					</panel>
+					<tab_container title="Rosto" name="face_tabs">
+						<panel title="Ajustar" name="face_joints_panel">
+							<scroll_list name="face_joints_scroll">
+								<scroll_list.columns label="Parte do corpo" name="joint"/>
+							</scroll_list>
+						</panel>
+						<panel title="Predefinidos" name="face_presets_panel">
+							<scroll_list name="face_presets_scroll">
+								<scroll_list.columns label="Nome" name="load_file_name_column"/>
+								<scroll_list.columns label="Data" name="load_file_date_column"/>
+							</scroll_list>
+							<text name="face_preset_strength_label">
+								Intensidade:
+							</text>
+							<slider name="face_preset_strength_slider" tool_tip="Com que intensidade aplicar o predefinido, como percentual do próprio predefinido"/>
+							<spinner name="face_preset_strength_spinner" tool_tip="Com que intensidade aplicar o predefinido, como percentual do próprio predefinido"/>
+							<button label="Aplicar" name="button_loadFacePose" tool_tip="Clique para definir o rosto no predefinido selecionado, com a intensidade escolhida. Alterar a intensidade depois refaz a expressão aplicada."/>
+							<button label="Nos selecionados" name="button_loadFacePoseSelected" tool_tip="Clique para definir apenas os ossos do rosto selecionados na aba Ajustar no predefinido selecionado, com a intensidade escolhida"/>
+						</panel>
+					</tab_container>
 					<tab_container title="Mãos" name="hands_tabs">
 						<panel title="Ajustar" name="hands_joints_panel">
 							<scroll_list name="hand_joints_scroll">
@@ -255,18 +284,59 @@
 						<button label="Iniciar pose" label_selected="Parar pose" tool_tip="Iniciar pose no avatar ou Animesh selecionado, se permitido." name="start_stop_posing_button"/>
 						<button label="Aplicar T-pose" tool_tip="Clique para colocar o avatar selecionado em T-pose" name="set_t_pose_button"/>
 					</panel>
-					<panel title="Config." name="settings_panel">
-						<text name="trackpad_sensitivity_label">
-							Sensibil. da esfera de controle:
-						</text>
-						<slider name="trackpad_sensitivity_slider" tool_tip="Define a sensibilidade da esfera de controle"/>
-						<check_box name="stop_posing_on_close_checkbox" label="Parar ao fechar" tool_tip="Não parar a pose ao fechar pode ajudar a não perder o trabalho já feito."/>
-						<check_box name="also_save_bvh_checkbox" label="Criar BVH ao salvar" tool_tip="Ao salvar a pose, um arquivo BVH também será criado. Arquivos BVH podem ser enviados em Construir &gt; Upload &gt; Animação e usados para posar seu avatar ou outros avatares. Para isso, a base das juntas deve ser zerada, pois o BVH não é derivado de outras poses."/>
-						<check_box name="confirm_overwrite_on_save_checkbox" label="Confirmar sobrescrita" tool_tip="Se a pose for salva com um nome já existente, o botão Salvar deve ser clicado novamente para confirmar a sobrescrita."/>
-						<check_box name="natural_direction_checkbox" label="Usar direção natural" tool_tip="O esqueleto usa rotações de juntas pouco naturais por padrão, o que dificulta a pose. Quando ativado, as juntas usam rotações mais naturais."/>
-						<check_box name="show_joint_markers_checkbox" label="Mostrar marcadores de juntas" tool_tip="Mostra indicadores para facilitar a seleção de juntas durante a pose."/>
-						<check_box name="dof_edit_mode_checkbox" label="Prof. de campo no modo ediç." tool_tip="Ao usar o manipulador, a profundidade de campo normalmente fica desativada. Com esta opção, ela permanece ativa ao editar poses ou prims."/>
-					</panel>
+					<tab_container title="Config." name="settings_tabs">
+						<panel title="Geral" name="settings_panel">
+							<text name="trackpad_sensitivity_label">
+								Sensibil. da esfera de controle:
+							</text>
+							<slider name="trackpad_sensitivity_slider" tool_tip="Define a sensibilidade da esfera de controle"/>
+							<check_box name="stop_posing_on_close_checkbox" label="Parar ao fechar" tool_tip="Não parar a pose ao fechar pode ajudar a não perder o trabalho já feito."/>
+							<check_box name="autosave_on_close_checkbox" label="Salvar auto. ao fechar" tool_tip="Quando a pose é interrompida ao fechar, salva primeiro a pose de quem teve alterações não salvas. Cada avatar ou animesh tem uma pose 'Autosave - nome', substituída a cada vez; as mais antigas são removidas depois de dez."/>
+							<check_box name="also_save_bvh_checkbox" label="Criar BVH ao salvar" tool_tip="Ao salvar a pose, um arquivo BVH também será criado. Arquivos BVH podem ser enviados em Construir &gt; Upload &gt; Animação e usados para posar seu avatar ou outros avatares. Para isso, a base das juntas deve ser zerada, pois o BVH não é derivado de outras poses."/>
+							<check_box name="confirm_overwrite_on_save_checkbox" label="Confirmar sobrescrita" tool_tip="Se a pose for salva com um nome já existente, o botão Salvar deve ser clicado novamente para confirmar a sobrescrita."/>
+							<check_box name="natural_direction_checkbox" label="Usar direção natural" tool_tip="O esqueleto usa rotações de juntas pouco naturais por padrão, o que dificulta a pose. Quando ativado, as juntas usam rotações mais naturais."/>
+							<check_box name="show_joint_markers_checkbox" label="Mostrar marcadores de juntas" tool_tip="Mostra indicadores para facilitar a seleção de juntas durante a pose."/>
+							<check_box name="dof_edit_mode_checkbox" label="Prof. de campo no modo ediç." tool_tip="Ao usar o manipulador, a profundidade de campo normalmente fica desativada. Com esta opção, ela permanece ativa ao editar poses ou prims."/>
+						</panel>
+						<panel title="Controles" name="marker_settings_panel">
+							<text name="marker_scale_joint_label">
+								Junta
+							</text>
+							<text name="marker_scale_label">
+								Tam. ponto
+							</text>
+							<text name="gimbal_scale_label">
+								Gimbal
+							</text>
+							<text name="scale_body_label">
+								Corpo
+							</text>
+							<spinner name="marker_scale_body_spinner" tool_tip="Tamanho dos pontos das juntas do corpo, das juntas diversas e dos volumes de colisão."/>
+							<spinner name="gimbal_scale_body_spinner" tool_tip="Tamanho dos gimbals de rotação e movimento do corpo e de outras juntas."/>
+							<text name="scale_face_label">
+								Rosto
+							</text>
+							<spinner name="marker_scale_face_spinner" tool_tip="Tamanho dos pontos das juntas do rosto."/>
+							<spinner name="gimbal_scale_face_spinner" tool_tip="Tamanho dos gimbals de rotação e movimento das juntas do rosto."/>
+							<text name="scale_hands_label">
+								Mãos
+							</text>
+							<spinner name="marker_scale_hands_spinner" tool_tip="Tamanho dos pontos das juntas das mãos."/>
+							<spinner name="gimbal_scale_hands_spinner" tool_tip="Tamanho dos gimbals de rotação e movimento das juntas das mãos."/>
+							<text name="marker_color_label">
+								Cores dos pontos das juntas:
+							</text>
+							<color_swatch name="marker_color_swatch" tool_tip="Cor dos pontos das juntas."/>
+							<text name="marker_color_swatch_label">
+								Pontos
+							</text>
+							<color_swatch name="marker_highlight_color_swatch" tool_tip="Cor do ponto da junta sob o mouse."/>
+							<text name="marker_highlight_color_swatch_label">
+								Ponto destacado
+							</text>
+							<check_box label="Mostrar linhas de ligação" name="show_marker_lines_checkbox" tool_tip="Desenha linhas entre os pontos das juntas. As linhas só aparecem quando os marcadores de juntas estão visíveis."/>
+						</panel>
+					</tab_container>
 				</tab_container>
 				<button name="toggleVisualManipulators" tool_tip="Ativar/desativar manipuladores visuais" />
 			</panel>
@@ -311,6 +381,7 @@
 					<button name="poser_joint_reset" tool_tip="Clique para restaurar todas as partes selecionadas aos valores originais."/>
 					<button name="delta_mode_toggle" tool_tip="Ao editar várias juntas, aplicar o mesmo delta em vez de forçar a mesma rotação. Também ajuda a evitar gimbal lock."/>
 					<button name="toggle_LockWorldRotation" tool_tip="Bloquear rotação no mundo para os membros selecionados. Membros bloqueados mantêm a rotação quando os membros-pai se movem. Exemplo: com os olhos bloqueados, ao girar a cabeça os olhos continuam olhando quase na mesma direção."/>
+					<button name="toggle_PinJoint" tool_tip="Fixar a(s) mão(s) ou o(s) pé(s) selecionado(s) onde estão agora. Juntas fixadas permanecem no lugar enquanto você move o resto do corpo: fixe os dois pés e depois abaixe a pelve para agachar. Funciona para pulsos e tornozelos, com o braço ou a perna se dobrando conforme necessário. Clique de novo para soltar."/>
 					<button label="Esp." name="button_toggleMirrorRotation" tool_tip="Espelhar mudanças na junta oposta."/>
 					<button label="Cop." name="button_toggleSympatheticRotation" tool_tip="Copiar mudanças para a junta oposta."/>
 					<button label="W" name="poser_world_frame_toggle" tool_tip="Aplicar rotação relativa ao mundo"/>

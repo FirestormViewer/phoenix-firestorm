@@ -294,6 +294,10 @@
 			<text name="FSCmdLineCopyCam_txt">
 				câmerapos. copiar para a área de transferência
 			</text>
+			<text name="FSCmdLineCamBookmark_txt">
+				Marcadores de câmera (cmd add | go)
+			</text>
+			<line_editor tool_tip="cmd add [name], cmd follow [name], cmd followturn [name]: marca a visão atual. cmd go [name]: vai até um marcador. cmd print [name]: diz um link de câmera no chat próximo. cmd tour [name]: reproduz uma tour. cmd stop: encerra a tour. cmd list: lista os marcadores." name="FSCmdLineCamBookmark"/>
 			<text name="FSCmdLineAO_txt">
 				Ligar/desligar AO (comando: cmd ligar/desligar)
 			</text>

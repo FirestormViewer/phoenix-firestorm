@@ -5026,8 +5026,11 @@ Eles podem usar http://opensimulator.org/wiki/inventory para corrigir os erros d
 		<usetemplate canceltext="Cancelar" name="yesnocancelbuttons" notext="Modo atual" yestext="Todos os modos"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		Isso excluirá as transcrições de todas as conversas anteriores. A lista de conversas anteriores não é afetada. Todos os arquivos com os sufixos .txt e txt.backup na pasta [FOLDER] serão excluídos.
+		Isso remove os arquivos locais de transcrição e o histórico baixado do Chat Service. Os registros remotos são mantidos, mas as linhas do serviço iguais ou anteriores ao limite de exclusão registrado continuam ocultas localmente. A lista de conversas anteriores não é afetada.
 		<usetemplate ignoretext="Peça confirmação antes de excluir as transcrições." name="okcancelignore" notext="Cancelar" yestext="OK"/>
+	</notification>
+	<notification name="ChatServiceHistoryDeleteFailed">
+		Parte do histórico local não pôde ser excluída com segurança. O histórico permanece oculto até que Excluir transcrições seja concluído.
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Os arquivos não podem ser movidos. O caminho anterior foi restaurado.
@@ -6361,5 +6364,115 @@ Isso remove apenas a pasta e seus links de favoritos. Os itens originais do inve
 		Não foi possível criar a pasta de Vestíveis favoritos "[FOLDER_NAME]".
 Nomes de pasta não podem conter / ou \.
 		<usetemplate name="okbutton" yestext="OK"/>
+	</notification>
+	<notification name="FSCameraLinkTeleport">
+		Esta visão da câmera está em &lt;nolink&gt;[REGION]&lt;/nolink&gt;. Teleportar para lá e mostrar a visão ao chegar?
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Teleportar"/>
+	</notification>
+	<notification name="FSCameraLinkCopied">
+		Link da câmera de &lt;nolink&gt;[REGION]&lt;/nolink&gt; copiado para a área de transferência.
+	</notification>
+	<notification name="FSCameraLinkInvalid">
+		Este link da câmera não é válido: a região, a posição, o ponto de foco ou o campo de visão está ausente ou fora do intervalo.
+	</notification>
+	<notification name="FSCameraLinkNoRegion">
+		Não é possível criar um link da câmera: a câmera não está em uma região.
+	</notification>
+	<notification name="FSCameraLinkRlvCamera">
+		Não é possível seguir o link da câmera: sua câmera está restrita pelo RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvDistance">
+		Não é possível seguir o link da câmera: a visão está mais longe do que o RLVa permite.
+	</notification>
+	<notification name="FSCameraLinkRlvTeleport">
+		Não é possível seguir o link da câmera: os teleportes estão restritos pelo RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvLocation">
+		Não é possível criar o link da câmera: os nomes das regiões estão ocultos pelo RLVa.
+	</notification>
+	<notification name="FSCameraLinkGaveUp">
+		A visão da câmera em &lt;nolink&gt;[REGION]&lt;/nolink&gt; foi descartada: você não chegou a essa região em um minuto.
+	</notification>
+	<notification name="FSCameraLinkTargetGone">
+		O alvo acompanhado desapareceu; a câmera foi para o ponto inicial de acompanhamento.
+	</notification>
+	<notification name="FSCameraLinkTargetLost">
+		O alvo acompanhado foi perdido; a câmera ficou no lugar. Pressione ESC para voltar.
+	</notification>
+	<notification name="FSCameraLinkNoTarget">
+		Nada para acompanhar: dê Alt+clique no objeto ou avatar primeiro (ou selecione um objeto) e depois salve a visão da câmera.
+	</notification>
+	<notification name="FSCameraLinkTargetTooFar">
+		O alvo está longe demais da câmera. Aproxime a câmera dele primeiro.
+	</notification>
+	<notification name="FSCameraTourInterfaceHidden">
+		A interface fica oculta enquanto a tour da câmera é reproduzida. ESC encerra a tour e traz a interface de volta.
+	</notification>
+	<notification name="FSCameraTourNoneInReach">
+		Esta tour não pode ser reproduzida daqui: as paradas exigem teleporte ou estão além do que o RLVa permite à câmera. Aproxime-se do ponto de partida.
+	</notification>
+	<notification name="FSCameraTourCopied">
+		A tour da câmera "[NAME]" foi copiada para a área de transferência (paradas: [COUNT]).
+	</notification>
+	<notification name="FSCameraTourPasted">
+		A tour da câmera "[NAME]" foi adicionada a partir da área de transferência (paradas: [COUNT]).
+	</notification>
+	<notification name="FSCameraLinksCopied">
+		Links da câmera copiados para a área de transferência.
+	</notification>
+	<notification label="Tour da câmera" name="FSCameraTourName">
+		Nome da tour da câmera:
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Cancelar"/>
+		</form>
+	</notification>
+	<notification label="Tour da câmera" name="FSCameraTourStopName">
+		Nome da parada da tour:
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Cancelar"/>
+		</form>
+	</notification>
+	<notification name="FSCameraTourDelete">
+		Excluir a tour da câmera "[NAME]"? Os marcadores dela serão mantidos na lista de marcadores.
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Excluir"/>
+	</notification>
+	<notification name="FSCameraBookmarkPasteNone">
+		A área de transferência não contém um link de câmera válido para adicionar.
+	</notification>
+	<notification name="FSCameraBookmarkAlreadySaved">
+		Essa visão da câmera já está salva como marcador.
+	</notification>
+	<notification name="FSCameraBookmarksPasted">
+		Marcadores de câmera adicionados da área de transferência: [ADDED]. Já salvos: [SKIPPED]. Inválidos: [INVALID].
+	</notification>
+	<notification label="Marcador de câmera" name="FSCameraBookmarkName">
+		Nome do marcador de câmera:
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Cancelar"/>
+		</form>
+	</notification>
+	<notification name="FSCameraBookmarkDelete">
+		Excluir o marcador de câmera "[NAME]"?
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Excluir"/>
+	</notification>
+	<notification name="FSCameraBookmarksDelete">
+		Excluir os [COUNT] marcadores de câmera selecionados?
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Excluir"/>
+	</notification>
+	<notification name="FSCameraBookmarkUpdate">
+		Definir o marcador de câmera "[NAME]" para a visão atual da câmera? A visão antiga será substituída.
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Substituir"/>
 	</notification>
 </notifications>
