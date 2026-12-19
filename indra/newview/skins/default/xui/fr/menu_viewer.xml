@@ -49,6 +49,8 @@
 		</menu>
 		<menu_item_check label="Contrôles des mouvements" name="Movement Controls"/>
 		<menu_item_check label="Contrôles de la caméra..." name="Camera Controls"/>
+		<menu_item_call label="Copier le lien de la caméra" name="Copy Camera Link"/>
+		<menu_item_check label="Signets de la caméra" name="Camera Bookmarks"/>
 		<menu label="Santé de l'avatar" name="avhealth">
 			<menu_item_call label="Arrêter les animations de l'avatar" name="Stop Animating My Avatar"/>
 			<menu_item_call label="Arrêter les animations de l'avatar &amp; révoquer les permissions" name="Stop Animating My Avatar With Revoke"/>

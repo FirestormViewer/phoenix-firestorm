@@ -17,6 +17,19 @@
 	<string name="header_HEAD">Corps</string>
 	<string name="header_L_UPPER_ARM">Bras</string>
 	<string name="header_L_UPPER_LEG">Jambes</string>
+	<string name="history_undo_tip">Annuler : [EDIT]</string>
+	<string name="history_undo_none">Annuler le dernier changement</string>
+	<string name="history_redo_tip">Refaire : [EDIT]</string>
+	<string name="history_redo_none">Refaire le dernier changement</string>
+	<string name="history_kind_rotate">pivoter</string>
+	<string name="history_kind_move">déplacer</string>
+	<string name="history_kind_scale">échelle</string>
+	<string name="history_kind_reset">réinitialiser</string>
+	<string name="history_kind_flip">retourner</string>
+	<string name="history_kind_recapture">recapturer</string>
+	<string name="history_kind_flip_pose">retourner la pose</string>
+	<string name="history_kind_symmetrize">symétriser</string>
+	<string name="history_kind_load">charger une pose</string>
 	<string name="title_mPelvis">Tout l'avatar</string>
 	<string name="title_mTorso">Torse</string>
 	<string name="title_mSpine1">Colonne vertébrale 1</string>
@@ -204,15 +217,38 @@
 							<scroll_list.columns label="Partie du corps" name="joint" />
 						</scroll_list>
 					</panel>
-					<panel title="Visage" name="face_joints_panel">
-						<scroll_list name="face_joints_scroll">
-							<scroll_list.columns label="Partie du corps" name="joint" />
-						</scroll_list>
-					</panel>
+					<tab_container title="Visage" name="face_tabs">
+						<panel title="Ajuster" name="face_joints_panel">
+							<scroll_list name="face_joints_scroll">
+								<scroll_list.columns label="Partie du corps" name="joint"/>
+							</scroll_list>
+						</panel>
+						<panel title="Param." name="face_presets_panel">
+							<scroll_list name="face_presets_scroll">
+								<scroll_list.columns label="Réglage" name="load_file_name_column" />
+								<scroll_list.columns label="Date" name="load_file_date_column" />
+								<scroll_list.columns label="Date" name="load_file_date_sort_column" />
+							</scroll_list>
+							<text name="face_preset_strength_label">
+								Force :
+							</text>
+							<slider name="face_preset_strength_slider" tool_tip="How strongly to apply the preset, as a percentage of the preset itself"/>
+							<spinner name="face_preset_strength_spinner" tool_tip="How strongly to apply the preset, as a percentage of the preset itself"/>
+							<button label="Apply" name="button_loadFacePose" tool_tip="Click to set the face to the selected preset, at the chosen strength. Changing the strength afterwards reworks the expression applied."/>
+							<button label="To Selected" name="button_loadFacePoseSelected" tool_tip="Click to set only the face bones selected on the Adjust tab to the selected preset, at the chosen strength"/>
+						</panel>
+					</tab_container>
 					<tab_container title="Mains" name="hands_tabs">
-						<panel title="Param." name="hands_presets_panel">
+						<panel title="Ajuster" name="hands_joints_panel">
+							<scroll_list name="hand_joints_scroll">
+								<scroll_list.columns label="Część ciała" name="joint" />
+							</scroll_list>
+						</panel>
+						<panel title="Paramètres" name="hands_presets_panel">
 							<scroll_list name="hand_presets_scroll">
-								<scroll_list.columns label="Param." name="name" />
+								<scroll_list.columns label="Réglage" name="load_file_name_column" />
+								<scroll_list.columns label="Date" name="load_file_date_column" />
+								<scroll_list.columns label="Date" name="load_file_date_sort_column" />
 							</scroll_list>
 							<button label="Gauche" name="button_loadHandPoseLeft" tool_tip="Cliquez pour placer la main gauche sur la valeur souhaitée." />
 							<button label="Droite" name="button_loadHandPoseRight" tool_tip="Cliquez pour placer la main droite sur la valeur souhaitée." />
@@ -231,26 +267,46 @@
 					<panel title="Modèle" name="avatarSelection_panel">
 						<scroll_list tool_tip="Sélectionnez l'Avatar ou l'Animesh que vous souhaitez mettre en pose." name="avatarSelection_scroll">
 							<scroll_list.columns label="Sélectionnez quelqu'un pour poser..." name="name"/>
-							<scroll_list.columns label="UUID" name="uuid"/>
-							<scroll_list.columns label="SaveFileName" name="saveFileName"/>
 						</scroll_list>
 						<button label="" name="refresh_avatars" tool_tip="Actualiser la liste des avatars et des animeshes"/>
 						<button label="Commencer pose" label_selected="Arrêter pose" tool_tip="Commencez à faire poser l'avatar ou l'animesh sélectionné, si vous y êtes autorisé." name="start_stop_posing_button"/>
 						<button label="Mettre en pose T" name="set_t_pose_button" tool_tip="Cliquez sur l'avatar sélectionné pour lui faire prendre la pose en « T »."/>
 					</panel>
-					<panel title="Param." name="settings_panel">
-						<text name="trackpad_sensitivity_label">
-							Sensibilité du trackpad :
-						</text>
-						<slider name="trackpad_sensitivity_slider" tool_tip="Règle la sensibilité du trackpad"/>
-						<check_box name="stop_posing_on_close_checkbox" label="Arrêt pose si fermeture" tool_tip="Ne pas arrêter votre pose peut être utile si vous travaillez beaucoup et que vous ne voulez pas la perdre accidentellement."/>
-						<check_box name="reset_base_rotation_on_edit_checkbox" label="Réinitialisation de la rotation" tool_tip="Lorsque vous modifiez une rotation pour la première fois, la remet à zéro. Cela signifie que votre travail peut enregistrer une pose (et non une différence - voir charger/enregistrer). Une coche verte apparaît à côté de chaque articulation dont l'exportation a été remise à zéro."/>
-						<check_box name="also_save_bvh_checkbox" label="Ajouter BVH à l'enregis.**" tool_tip="Lorsque vous enregistrez votre pose, écrivez également un fichier BVH, qui peut être téléchargé via 'Construire > Charger > Animation' pour poser vous-même ou d'autres personnes dans le monde. Pour ce faire, les articulations doivent remettre leur « base » à zéro, car le BVH nécessite que l'on travaille sur l'original."/>
-						<check_box name="confirm_overwrite_on_save_checkbox" label="Confirmer l'écrasement" tool_tip="Lorsque vous enregistrez une pose, si le fichier existe déjà, vous devez cliquer à nouveau sur le bouton d'enregistrement pour confirmer que vous êtes sûr de vouloir l'écraser."/>
-						<check_box name="natural_direction_checkbox" label="Utiliser l'alignement naturel" tool_tip="Le squelette a des rotations d'articulations non naturelles par défaut. Cela complique la pose. Si cette option est cochée, les articulations tourneront de manière plus naturelle."/>
-						<check_box name="show_joint_markers_checkbox" label="Aff. marqueurs de jointure" tool_tip="Afficher de petits indicateurs pour faciliter la sélection des articulations lors de la pose."/>
-						<check_box name="dof_edit_mode_checkbox" label="Activer PdF en mode édition" tool_tip="Normalement, lorsque vous utilisez le manipulateur, la profondeur de champ est désactivée automatiquement. Cette option permet de conserver la profondeur de champ activée lors de la modification des poses ou des prims."/>
-					</panel>
+					<tab_container title="Autres" name="settings_tabs">
+						<panel title="Param." name="settings_panel">
+							<text name="trackpad_sensitivity_label">
+								Sensibilité du trackpad :
+							</text>
+							<slider name="trackpad_sensitivity_slider" tool_tip="Règle la sensibilité du trackpad"/>
+							<check_box name="stop_posing_on_close_checkbox" label="Arrêt pose si fermeture" tool_tip="Ne pas arrêter votre pose peut être utile si vous travaillez beaucoup et que vous ne voulez pas la perdre accidentellement."/>
+							<check_box name="autosave_on_close_checkbox" label="Enr. auto à la fermeture" tool_tip="Lorsque la fonction de pose est désactivée à la fermeture, veillez d'abord à enregistrer la pose de tout personnage pour lequel vous avez apporté des modifications non enregistrées. Chaque avatar ou animesh dispose d'une pose « Enregistrement automatique - nom », qui est remplacée à chaque fois ; les plus anciennes sont supprimées dès qu'elles dépassent le nombre de dix."/>
+							<check_box name="also_save_bvh_checkbox" label="Ajouter BVH à l'enregis.**" tool_tip="Lorsque vous enregistrez votre pose, écrivez également un fichier BVH, qui peut être téléchargé via 'Construire > Charger > Animation' pour poser vous-même ou d'autres personnes dans le monde. Pour ce faire, les articulations doivent remettre leur « base » à zéro, car le BVH nécessite que l'on travaille sur l'original."/>
+							<check_box name="confirm_overwrite_on_save_checkbox" label="Confirmer l'écrasement" tool_tip="Lorsque vous enregistrez une pose, si le fichier existe déjà, vous devez cliquer à nouveau sur le bouton d'enregistrement pour confirmer que vous êtes sûr de vouloir l'écraser."/>
+							<check_box name="natural_direction_checkbox" label="Utiliser l'alignement naturel" tool_tip="Le squelette a des rotations d'articulations non naturelles par défaut. Cela complique la pose. Si cette option est cochée, les articulations tourneront de manière plus naturelle."/>
+							<check_box name="show_joint_markers_checkbox" label="Aff. marqueurs de jointure" tool_tip="Afficher de petits indicateurs pour faciliter la sélection des articulations lors de la pose."/>
+							<check_box name="dof_edit_mode_checkbox" label="Activer PdF en mode édition" tool_tip="Normalement, lorsque vous utilisez le manipulateur, la profondeur de champ est désactivée automatiquement. Cette option permet de conserver la profondeur de champ activée lors de la modification des poses ou des prims."/>
+						</panel>
+						<panel title="Contrôles" name="marker_settings_panel">
+							<text name="marker_scale_joint_label">Joint</text>
+							<text name="marker_scale_label">Points</text>
+							<text name="gimbal_scale_label">Gimbal</text>
+							<text name="scale_body_label">Corps</text>
+							<spinner name="marker_scale_body_spinner" tool_tip="Taille des points de joint pour le corps, les joints divers et les volumes de collision." />
+							<spinner name="gimbal_scale_body_spinner" tool_tip="Amplitude de rotation et de translation des cardans pour le corps et les autres articulations." />
+							<text name="scale_face_label">Visage</text>
+							<spinner name="marker_scale_face_spinner" tool_tip="Taille des points correspondant aux articulations du visage." />
+							<spinner name="gimbal_scale_face_spinner" tool_tip="Amplitude de rotation et de déplacement des cardans pour les articulations du visage." />
+							<text name="scale_hands_label">Mains</text>
+							<spinner name="marker_scale_hands_spinner" tool_tip="La taille des points correspondant aux articulations de la main." />
+							<spinner name="gimbal_scale_hands_spinner" tool_tip="Amplitude de rotation et de translation des cardans au niveau des articulations de la main." />
+							<text name="marker_color_label">Couleurs des points :</text>
+							<color_swatch name="marker_color_swatch" tool_tip="Couleur des points représentant les articulations." />
+							<text name="marker_color_swatch_label">Points</text>
+							<color_swatch name="marker_highlight_color_swatch" tool_tip="Couleur du point situé sous le curseur de la souris." />
+							<text name="marker_highlight_color_swatch_label">Point surligné</text>
+							<check_box name="show_marker_lines_checkbox" label="Afficher les lignes de liaison" tool_tip="Tracez des lignes entre les points représentant les articulations. Ces lignes ne s'affichent que lorsque les repères d'articulations sont activés." />
+						</panel>
+					</tab_container>
 				</tab_container>
 				<button name="toggleVisualManipulators" tool_tip="Activer et désactiver les manipulateurs visuels"/>
 			</panel>
@@ -294,6 +350,8 @@
 					<button name="button_redo_change" tool_tip="Rétablir la dernière modification annulée" />
 					<button name="poser_joint_reset" tool_tip="Cliquez pour remettre toutes les parties du corps sélectionnées dans l'état où elles se trouvaient lorsque vous avez commencé à poser." />
 					<button name="delta_mode_toggle" tool_tip="Si vous modifiez plusieurs articulations, chacune d'entre elles sera modifiée de la même manière, au lieu de toutes les modifier du même coup. Sert également à déverrouiller le Gimbal Lock." />
+					<button name="toggle_LockWorldRotation" tool_tip="Bloque les rotations dans l'espace pour le ou les membres sélectionnés. Les membres bloqués conservent la même orientation dans l'espace, tandis que leurs membres parents se déplacent. Par exemple : bloquez les yeux et tournez la tête ; les yeux continueront à regarder dans la même direction." />
+					<button name="toggle_PinJoint" tool_tip="Fixez la ou les mains ou le ou les pieds de votre choix là où ils se trouvent actuellement. Les articulations fixées restent en place lorsque vous bougez le reste du corps : fixez les deux pieds, puis abaissez le bassin pour vous accroupir. Cela fonctionne pour les poignets et les chevilles, et la main ou la jambe se plie en conséquence. Cliquez à nouveau pour les débloquer." />
 					<button label="Miroir" name="button_toggleMirrorRotation" tool_tip="Changer l'articulation opposée, comme dans un miroir." />
 					<button label="Sym." name="button_toggleSympatheticRotation" tool_tip="Copier les modifications sur l'articulation opposée." />
 					<button label="M" name="poser_world_frame_toggle" tool_tip="Effectuer des changements de rotation par rapport au Monde"/>
@@ -307,6 +365,7 @@
 				<scroll_list tool_tip="Charge une pose pour le personnage animé." name="poses_scroll">
 					<scroll_list.columns label="Nom" name="load_file_name_column" />
 					<scroll_list.columns label="Date" name="load_file_date_column"/>
+					<scroll_list.columns label="Date" name="load_file_date_sort_column" />
 				</scroll_list>
 				<line_editor label="Nom de la pose à enregistrer..." name="pose_save_name" />
 			</panel>

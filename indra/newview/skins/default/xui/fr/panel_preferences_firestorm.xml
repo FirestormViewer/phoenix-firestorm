@@ -158,6 +158,7 @@
 		</panel>
 		<panel label="Construction 2" name="BuildTab2">
 			<check_box label="Utiliser Ctrl+clic pour attraper et déplacer des objets" tool_tip="Quand coché, vous pourrez attraper et déplacer des objets en utilisant la souris et la touche Ctrl." name="FSEnableGrab"/>
+			<check_box label="Utilisez Ctrl + souris pour déplacer les HUD à l'écran" tool_tip="Lorsque cette option est cochée, vous pouvez maintenir la touche Ctrl enfoncée et faire glisser un HUD personnalisable pour le déplacer à l'écran, sans avoir à ouvrir les outils de création." name="FSCtrlDragHUDs"/>
 			<check_box label="Déplacer les textures directement en maintenant Shift-Clic en mode construction" tool_tip="Activer cette option vous permettra de faire glisser la texture sur la face de l'objet en mode de construction" name="FSExperimentalDragTexture"/>
 			<check_box label="Prévisualiser les animations sur son avatar pendant le téléchargement sur le serveur" tool_tip="Si activé, vous pouvez prévisualiser les animations sur votre propre avatar pendant le téléchargement sur le serveur" name="FSUploadAnimationOnOwnAvatar"/>
 			<check_box label="Toujours développer les informations détaillées de la prévisualisation de l'animation" tool_tip="Développer par défaut les informations détaillées sur l'animation dans le flotteur de l'aperçu de l'animation" name="FSAnimationPreviewExpanded"/>

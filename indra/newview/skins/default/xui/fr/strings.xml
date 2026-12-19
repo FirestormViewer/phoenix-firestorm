@@ -725,6 +725,9 @@ Si vous pensez qu'il s'agit d'une erreur, veuillez contacter support@secondlife.
 	<string name="BUTTON_HELP">
 		Afficher l&apos;aide
 	</string>
+	<string name="BUTTON_PIN">
+		Position et taille des épingles
+	</string>
 	<string name="BUTTON_SNOOZE">
 		Veille
 	</string>
@@ -1266,6 +1269,12 @@ http://secondlife.com/support pour vous aider à résoudre ce problème.
 	<string name="ChangeEnvSettings">
 		Changer vos paramètres d&apos;environnement
 	</string>
+	<string name="PrivilegedLandAccess">
+		Vendre un terrain en votre nom.
+	</string>
+	<string name="UseGameControlInputs">
+		Utiliser les commandes de la manette.
+	</string>
 	<string name="SnapshotSavedToDisk">
 		Photo enregistrée : [FILENAME]
 	</string>
@@ -1672,6 +1681,9 @@ http://secondlife.com/support pour vous aider à résoudre ce problème.
 	</string>
 	<string name="InventoryNoMatchingItems">
 		Aucun élément correspondant.
+	</string>
+	<string name="InventoryNoMatchingRecentItems">
+		Vous n'avez pas trouvé ce que vous cherchiez ? Essayez [secondlife:///app/inventory/filters Afficher les filtres].
 	</string>
 	<string name="InventoryNoMatchingRecentItems">
 		Avez-vous trouvé ce que vous cherchiez ? Essayez [secondlife:///app/inventory/filters Show filters].
@@ -6045,6 +6057,9 @@ Essayez avec le chemin d&apos;accès à l&apos;éditeur entre guillemets doubles
 	<string name="Command_FaceNearest_Label">
 		Face à l'avatar le plus proche
 	</string>
+	<string name="Command_CameraBookmarks_Label">
+		Signets de la caméra
+	</string>
 	 <string name="Command_360_Capture_Tooltip">
 		Capturez une image équirectangulaire de 360°.
 	</string>
@@ -6212,6 +6227,15 @@ Essayez avec le chemin d&apos;accès à l&apos;éditeur entre guillemets doubles
 	</string>
 	<string name="Command_RegionTracker_Tooltip">
 		Suivre le statut de différentes régions
+	</string>
+	<string name="Command_AvatarAlign_Tooltip">
+		Alignez votre avatar sur un point cardinal ou tournez-vous vers l'avatar le plus proche
+	</string>
+	<string name="Command_FaceNearest_Tooltip">
+		Tournez-vous vers l'avatar le plus proche situé à moins de 20 m
+	</string>
+	<string name="Command_CameraBookmarks_Tooltip">
+		Enregistrez des vues de caméra et revenez-y, ou visionnez-les sous forme de circuit
 	</string>
 	<string name="Command_Group_Titles_Tooltip">
 		Modifier le titre de groupe affiché
@@ -6621,6 +6645,57 @@ correctement. Si vous continuez à recevoir ce message d&apos;erreur, veuillez v
 	</string>
 	<string name="FSCmdLineZOffsetUsage">
 		Définir la hauteur de l'avatar au survol (utilisation : /zoffset value ou +delta).
+	</string>
+	<string name="FSCmdLineNoValidRegion">
+		Impossible d'obtenir un pointeur de région valide.
+	</string>
+	<string name="FSCmdLineTrackPosUsage">
+		Suivre une position ou un avatar sur la carte du monde (commande : cmd &lt;x, y, z&gt; ou cmd nom).
+	</string>
+	<string name="FSCmdLineTrackPosParseError">
+		Position non valide. Utilisez le format cpcampos : &lt;x, y, z&gt; ou &lt;x, y, z&gt;|&lt;fx, fy, fz&gt;|roll.
+	</string>
+	<string name="FSCmdLineTrackPosLocation">
+		Suivi [REGION] ([POS]).
+	</string>
+	<string name="FSCmdLineTrackPosAvatar">
+		Suivi [NAME].
+	</string>
+	<string name="FSCmdLineTrackPosNotFound">
+		Impossible de trouver un avatar correspondant à « [NOM] » sur le radar.
+	</string>
+	<string name="FSCmdLineTrackPosMapError">
+		Impossible d'ouvrir la carte du monde.
+	</string>
+	<string name="FSCmdLineCamBookmarkUsage">
+		Signets de caméra (utilisation : cmd add [nom], cmd follow [nom], cmd followturn [nom], cmd go [nom], cmd print [nom], cmd tour [nom], cmd stop, cmd list). La commande « print » affiche le lien vers la vue actuelle, ou vers un signet, dans le chat de proximité. La commande « follow » maintient la caméra orientée vers ce sur quoi elle est focalisée : un clic avec la touche Alt, l'objet sélectionné ou votre avatar ; la commande « followturn » permet également de pivoter avec cet élément. Le mot-clé correspond au paramètre FSCmdLineCamBookmark.
+	</string>
+	<string name="FSCmdLineCamBookmarkAdded">
+		Signet « [NOM] » ajouté : [LIEN]
+	</string>
+	<string name="FSCmdLineCamBookmarkGo">
+		Accéder au signet « [NOM] » de la caméra.
+	</string>
+	<string name="FSCmdLineCamBookmarkNotFound">
+		Aucun signet de caméra ne correspond à « [NOM] ».
+	</string>
+	<string name="FSCmdLineCamBookmarkRlvLocation">
+		Impossible d'imprimer le lien de la caméra : les noms des régions sont masqués par RLVa.
+	</string>
+	<string name="FSCmdLineCamTourNotFound">
+		Aucune visite guidée par caméra ne correspond à « [NOM] ».
+	</string>
+	<string name="FSCmdLineCamTourPlaying">
+		Lancer la visite guidée « [NOM] ». Appuyez sur la touche Échap pour y mettre fin.
+	</string>
+	<string name="FSCmdLineCamTourStopped">
+		La visite guidée par caméra s'est terminée.
+	</string>
+	<string name="FSCmdLineCamBookmarkList">
+		Signets de la caméra : [BOOKMARKS]. Visites guidées de la caméra : [TOURS].
+	</string>
+	<string name="FSCameraTourUnnamed">
+		Tour
 	</string>
 	<string name="FSCmdLineDrawDistanceSet">
 		Distance d'affichage réglèe [DISTANCE]m.
@@ -7189,6 +7264,12 @@ Votre position actuelle : [AVATAR_POS]
 	</string>
 	<string name="FSUrlEntryWearLabel">
 		Porter le dossier de l'inventaire
+	</string>
+	<string name="FSUrlEntryCameraLabel">
+		Angle de prise de vue dans
+	</string>
+	<string name="TooltipFSUrlEntryCamera">
+		Cliquez ici pour orienter votre caméra vers cette vue
 	</string>
 	<string name="TexturePickerOutfitHeader">
 		Image pour le vêtement

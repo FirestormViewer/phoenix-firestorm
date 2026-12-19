@@ -14,6 +14,7 @@
 		<panel label="Réseau &amp; fichiers" name="input"/>
 		<panel label="Affichage/Dépl." name="move"/>
 		<panel label="Contrôles" name="controls" />
+		<panel label="Contrôles de jeu" name="game_control"/>
 		<panel label="Notifications" name="msgs"/>
 		<panel label="Confidentialité" name="im"/>
 		<panel label="Avancées" name="advanced1"/>

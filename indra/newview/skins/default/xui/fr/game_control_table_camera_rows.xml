@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<contents>
+	<rows name="camera_actions">
+		<columns label="Camera movement" name="action"/>
+	</rows>
+	<rows name="advance">
+		<columns name="action" tool_tip="Déplacement de la caméra vers l'avant/vers l'arrière" value="Avant/Arrière" />
+	</rows>
+	<rows name="pan">
+		<columns name="action" tool_tip="Panoramique de la caméra vers la gauche/droite" value="Panoramique gauche/droite" />
+	</rows>
+	<rows name="rise">
+		<columns name="action" tool_tip="Élèvement/abaissement de la caméra" value="Monter/Descendre" />
+	</rows>
+	<rows name="pitch">
+		<columns name="action" tool_tip="Réglage de l'inclinaison de la caméra" value="Elevation/abaissement" />
+	</rows>
+	<rows name="yaw">
+		<columns name="action" tool_tip="Rotation de la caméra vers la gauche/droite" value="Rotation CCW/CW" />
+	</rows>
+	<rows name="zoom">
+		<columns name="action" tool_tip="Zoom avant/arrière de la caméra" value="Zoom Avant/Arrière" />
+	</rows>
+	<!--
+	<rows name="roll_ccw">
+		<columns name="action" tool_tip="Faites pivoter la pellicule dans le sens inverse des aiguilles d'une montre" value="Pivoter dans le sens inverse des aiguilles d'une montre" />
+	</rows>
+	<rows name="roll_cw">
+		<columns name="action" tool_tip="Faites pivoter la pellicule dans le sens des aiguilles d'une montre" value="Pivoter dans le sens des aiguilles d'une montre" />
+	</rows>
+	-->
+</contents>

@@ -153,6 +153,10 @@
 			<check_box name="FSOpenIMContainerOnOfflineMessage" label="Afficher les messages reçus hors-ligne à la connexion"/>
 			<check_box name="FSRestoreOpenIMs" label="Restaurer les conversations de la session précédente avec les résidents"/>
 			<check_box label="Envoyer les IMs par email si je suis déconnecté ([EMAIL])" name="send_im_to_email"/>
+			<button label="Open email notification settings for offline IMs..." name="email_settings"/>
+			<text name="email_settings_login_to_change">
+				Connectez-vous pour modifier les paramètres de transfert des messages instantanés hors ligne vers l'e-mail
+			</text>
 			<check_box name="FSShowIMInChatHistory" label="Afficher les IMs dans le Chat local"/>
 			<check_box name="FSLogIMInChatHistory" label="Sauvegarder les IMs dans le Chat local"/>
 			<text name="FSIMChatHistoryFade_label">Fondu du texte des IM dans le fond de la fenêtre de Chat</text>
@@ -225,6 +229,10 @@
 			<text name="FSCmdLineBandWidth_txt">Bande passante max. (ex: cmd kbps)</text>
 			<text name="FSCmdLineCopyCam_txt">Copier la position de la caméra</text>
 			<text name="FSCmdLinePasteCam_txt">Définir paramètres caméra (cmd pos|focus|roll)</text>
+			<text name="FSCmdLineCamBookmark_txt">
+				Signets de caméra (cmd add | go)
+			</text>
+			<line_editor name="FSCmdLineCamBookmark" tool_tip="cmd add [nom], cmd follow [nom], cmd followturn [nom] : ajouter la vue actuelle aux signets. cmd go [nom] : accéder à un signet. cmd print [nom] : partager un lien vers la caméra dans le chat local. cmd tour [nom] : lancer une visite guidée. cmd stop : mettre fin à la visite guidée. cmd list : afficher la liste des signets."/>
 			<text name="FSCmdLineAO_txt">Activer/désactiver l'AO (ex: cmd on/off)</text>
 			<text name="FSCmdLineClearChat_txt">Effacer les transcriptions (ex: cmd)</text>
 			<line_editor tool_tip="Effacer les transcriptions de conversation pour limiter les effets de spams." name="FSCmdLineClearChat"/>

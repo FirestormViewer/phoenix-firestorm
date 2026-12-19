@@ -72,6 +72,13 @@
 			<text name="autoresponse_item_label" width="295">Objet envoyé avec toutes les réponses automatiques :</text>
 			<fs_copytrans_inventory_drop_target name="autoresponse_item" right="480" tool_tip="Glisser et déposer l'objet d'inventaire ici."/>
 			<button label="Effacer" name="clear_autoresponse_item" width="50"/>
+			<text name="autoresponse_variables_label">
+				Variables disponibles pour les réponses automatiques :
+				• #n pour le nom du destinataire
+				• #tl, #tu, #ts pour l'heure locale, l'heure UTC ou l'heure SLT
+				• #p pour votre position actuelle
+				• #i pour le temps d'absence en minutes
+        </text>
 		</panel>
 	</tab_container>
 </panel>

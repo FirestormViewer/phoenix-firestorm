@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<floater name="fs_camera_bookmarks" title="Camera Bookmarks">
+	<string name="invalid_link">(lien non valide)</string>
+	<string name="following">Suivre [NAME]</string>
+	<string name="following_unnamed">Suivre un objet</string>
+	<string name="show_tours">Circuits &gt;&gt;</string>
+	<string name="hide_tours">&lt;&lt; Tours</string>
+	<string name="compact_view">Compact</string>
+	<string name="full_view">Plein</string>
+	<string name="no_tours">(pas encore de circuits)</string>
+	<string name="new_tour_name">Mon circuit</string>
+	<string name="pasted_tour_name">Circuit passé</string>
+	<string name="tour_play">Jouer</string>
+	<string name="tour_stop">Arrêter</string>
+	<string name="tour_status">[TOUR] : arrêter [NUMBER] de [COUNT], [NAME]</string>
+	<string name="tour_status_skipped">[TOUR]: arrêter [NUMBER] de [COUNT], [NAME] ([SKIPPED] hors de portée, sauté)</string>
+	<string name="tour_duration">Arrêts : [COUNT]. Une fois passé : [TIME]</string>
+	<string name="invalid_stop">[NAME] (Lien non valide)</string>
+	<string name="unit_degrees">degrés</string>
+	<string name="move_orbit_left">Orbite à gauche [AMOUNT]°</string>
+	<string name="move_orbit_right">Orbite à droite [AMOUNT]°</string>
+	<string name="move_pan_left">Panoramique vers la gauche [AMOUNT]°</string>
+	<string name="move_pan_right">Panoramique vers la droite [AMOUNT]°</string>
+	<string name="move_push_in">Enfoncer [AMOUNT]%</string>
+	<string name="move_pull_out">Retirer [AMOUNT]%</string>
+	<string name="move_rise">Élever [AMOUNT] m</string>
+	<string name="move_sink">Plonger [AMOUNT] m</string>
+	<panel name="bookmarks_panel">
+		<filter_editor name="filter" label="Filtrer par nom ou par région"/>
+		<button name="compact_toggle" label="Compact" tool_tip="Le mode compact ne conserve que la liste des repères."/>
+		<button name="tours_toggle" label="&lt;&lt; Tours" tool_tip="Affiche ou masque le panneau de circuits."/>
+		<scroll_list name="bookmarks" tool_tip="Double-cliquez pour accéder à la vue ; une vue située dans une autre région propose d'abord une téléportation, puis s'affiche la vue correspondante. Cliquez avec le bouton droit pour plus d'options. Sélectionnez plusieurs vues à l'aide des touches Ctrl ou Maj pour les copier, les supprimer ou les ajouter ensemble à un circuit."/>
+		<button name="add_following" width="200" label="Ajouter une vue cible à suivre" tool_tip="Enregistrer la vue actuelle en fonction de ce sur quoi la caméra est braquée : l'objet ou l'avatar sur lequel vous avez cliqué en maintenant la touche Alt enfoncée, sinon l'objet sélectionné, sinon votre avatar."/>
+		<check_box name="follow_turns" label="Tourner avec" tool_tip="La caméra pivote également par rapport à la cible en mouvement. Si cette case n'est pas cochée, la caméra conserve son orientation initiale et se contente de suivre la cible."/>
+		<button name="add" width="140" label="Ajouter vue actuelle" tool_tip="Enregistrer la vue actuelle de la caméra sous un nom donné, avec son champ de vision et son angle de roulis"/>
+		<button name="paste" width="90" label="Coller liens" tool_tip="Ajoutez les liens vers les caméras du presse-papiers."/>
+		<button name="go" label="Aller" tool_tip="Déplacer la caméra vers la vue sélectionnée, en la téléportant au préalable si elle se trouve dans une autre région"/>
+		<button name="copy" width="90" label="Copier lien" tool_tip="Copie le lien de la caméra de la vue sélectionnée pour le coller dans le chat ou dans une fiche. Si plusieurs vues sont sélectionnées, elles sont copiées sous forme de lignes « nom : lien »."/>
+		<button name="rename" width="76" label="Renommer"/>
+		<button name="update_view" label="Définir comme vue actuelle" tool_tip="Remplacer la vue du signet sélectionné par la vue actuelle de la caméra."/>
+		<button name="delete" width="76" label="Supprimer"/>
+		<button name="move_up" label="Haut" tool_tip="Déplacer le signet sélectionné vers le haut"/>
+		<button name="move_down" label="Bas" tool_tip="Déplacer le signet sélectionné vers le bas"/>
+	</panel>
+	<panel name="tours_panel">
+		<text name="tour_label" width="45">
+			Circuit :
+		</text>
+		<combo_box name="tour_combo" right="-230" tool_tip="Le circuit à modifier et à jouer"/>
+		<button name="new_tour" right="-150" width="80" label="Nouveau" tool_tip="Crée un nouveau circuit vide"/>
+		<button name="rename_tour" right="-81" width="75" label="Renommer"/>
+		<button name="delete_tour" width="75" label="Supprimer"/>
+		<scroll_list name="stops" tool_tip="Les signets de la visite guidée. Sélectionnez-en un ou plusieurs pour modifier leur durée et le mouvement de la caméra ci-dessous. Double-cliquez pour accéder à un signet.">
+			<scroll_list.columns name="name" label="Stop"/>
+			<scroll_list.columns name="fly" label="Voler s" tool_tip="Les secondes passées depuis l'arrêt précédent" />
+			<scroll_list.columns name="hold" label="Attendre s" tool_tip="Secondes ici" />
+			<scroll_list.columns name="move" label="Mouvement de caméra" tool_tip="Ce que fait la caméra pendant qu'elle reste figée ici" />
+		</scroll_list>
+		<button name="add_stops" width="130" label="Ajouter des signets" tool_tip="Ajouter les signets sélectionnés à gauche à la fin de ce circuit, dans l'ordre (un nouveau circuit est créé s'il n'y en a pas)."/>
+		<button name="add_current_stop" width="126" label="Ajouter vue actuelle" tool_tip="Ajouter la vue actuelle de la caméra à la fin de ce parcours, sans l'enregistrer comme signet"/>
+		<button name="remove_stops" width="75" label="Supprimer" tool_tip="Supprimer l'étape sélectionnée de ce circuit."/>
+		<button name="stop_up" label="Haut" tool_tip="Déplacer le point d'arrêt sélectionné vers le haut"/>
+		<button name="stop_down" label="Bas" tool_tip="Déplacer le point d'arrêt sélectionné vers le bas"/>
+		<text name="stop_editor_label">
+			Arrêts sélectionnés :
+		</text>
+		<spinner name="stop_travel" label="Voler s" tool_tip="Nombre de secondes que met la caméra pour se déplacer de l'arrêt précédent à celui-ci"/>
+		<spinner name="stop_hold" label="Attendre s" tool_tip="Nombre de secondes pendant lesquelles la caméra reste à cet emplacement, en se déplaçant comme indiqué ci-dessous"/>
+		<combo_box name="stop_ease" tool_tip="Comment la caméra accélère et ralentit le mouvement de la caméra ici. Le « doux » démarre et s'achève en douceur ; le « linéaire » maintient une vitesse constante, pour un plan continu malgré des arrêts qui ne durent pas ; le « douceur d'entrée » démarre lentement ; le « douceur de sortie » s'achève lentement.">
+			<combo_box.item label="Doux" name="smooth"/>
+			<combo_box.item label="Linéaire" name="linear"/>
+			<combo_box.item label="Douceur d'entrée" name="ease_in"/>
+			<combo_box.item label="Douceur de sortie out" name="ease_out"/>
+		</combo_box>
+		<combo_box name="stop_move" tool_tip="Types de mouvements de la caméra lorsqu'elle est fixe. L'« orbite » consiste à tourner en cercle autour du point de visée ; le « panoramique » consiste à faire pivoter la caméra sur place ; le « zoom avant » et le « zoom arrière » consistent à se rapprocher ou à s'éloigner de ce point ; la « montée » et la « descente » consistent à se déplacer verticalement vers le haut ou vers le bas.">
+			<combo_box.item label="Fixe" name="none" value="none" />
+			<combo_box.item label="Orbite gauche" name="orbit_left" value="orbit_left" />
+			<combo_box.item label="Orbite droite" name="orbit_right" value="orbit_right" />
+			<combo_box.item label="Panoramique gauche" name="pan_left" value="pan_left" />
+			<combo_box.item label="Panoramique droite" name="pan_right" value="pan_right" />
+			<combo_box.item label="Zoom avant" name="push_in" value="push_in" />
+			<combo_box.item label="Zoom arrière" name="pull_out" value="pull_out" />
+			<combo_box.item label="Montée" name="rise" value="rise" />
+			<combo_box.item label="Descente" name="sink" value="sink" />
+		</combo_box>
+		<spinner name="stop_amount" tool_tip="Amplitude du déplacement de la caméra sur le plan : en degrés pour l'orbite et le panoramique, en pourcentage de la distance pour le zoom avant et le zoom arrière, en mètres pour la montée et la descente"/>
+		<combo_box name="tour_repeat" tool_tip="Après le dernier arrêt : rester là, recommencer depuis le premier, ou revenir en arrière en passant par tous les arrêts et refaire le circuit">
+			<combo_box.item label="Jouer une fois" name="once"/>
+			<combo_box.item label="En boucle" name="loop"/>
+			<combo_box.item label="En va-et-vient" name="bounce"/>
+		</combo_box>
+		<combo_box name="tour_path" tool_tip="Des mouvements droits en ligne droite d'un point d'arrêt à l'autre ; des mouvements courbes reliant les points d'arrêt selon une courbe fluide, pour un mouvement continu (avec des points d'arrêt linéaires qui ne s'attardent pas)">
+			<combo_box.item label="Chemin droit" name="straight"/>
+			<combo_box.item label="Chemin sinueux" name="curved"/>
+		</combo_box>
+		<spinner name="tour_speed" label="Vitesse" label_width="58" tool_tip="Vitesse de lecture."/>
+		<check_box name="tour_hide_ui" label="Masquer UI" tool_tip="Masquer l'interface pendant la lecture de la visite guidée. La touche Échap met fin à la visite guidée et affiche à nouveau l'interface."/>
+		<button name="play_tour" label="Jouer" tool_tip="Faites parcourir la caméra par les points d'arrêt dans l'ordre, en partant de celui qui est sélectionné (ou du premier). Les points d'arrêt nécessitant une téléportation ou situés au-delà des limites de la caméra sont ignorés. Appuyez sur Échap ou marchez pour mettre fin au circuit."/>
+		<button name="go_stop" width="100" label="Aller à l'arrêt" tool_tip="Déplacez la caméra jusqu'à l'arrêt sélectionné"/>
+		<button name="copy_tour" width="100" label="Copier le circuit" tool_tip="Copiez ce circuit sous forme de texte, en incluant son nom, ses options ainsi que la durée et le trajet de chaque étape, afin de le distribuer. La fonction « Coller le circuit » le retransforme en circuit."/>
+		<button name="paste_tour" width="100" label="Coller le circuit" tool_tip="Ajouter le circuit au presse-papiers en tant que nouveau circuit."/>
+	</panel>
+</floater>

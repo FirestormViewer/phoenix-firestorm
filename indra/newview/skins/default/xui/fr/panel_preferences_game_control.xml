@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel label="Commandes de jeu" name="game_control_panel">
+	<tab_container name="game_control_tabs">
+		<panel name="tab_action_mappings" label="Mappages d'actions">
+			<combo_box name="action_mode" tool_tip="Sélectionnez un mode pour modifier son mappage.">
+				<combo_box.item label="Lors du déplacement de l'avatar" name="avatar"/>
+				<combo_box.item label="En mode « mouselook »" name="mouselook"/>
+				<combo_box.item label="Lors du déplacement en flycam" name="flycam"/>
+				<combo_box.item label="En position assise" name="captive"/>
+				<combo_box.item label="Lors de l'utilisation du curseur de la souris" name="cursor"/>
+			</combo_box>
+			<check_box name="action_mode_enabled" label="Mode activé" tool_tip="Décochez cette case pour verrouiller le mappage de ce mode et cesser de convertir les commandes du jeu en actions propres à celui-ci."/>
+			<check_box name="flycam_allow_roll" label="Autoriser le roulis" tool_tip="Activer l'entrée « Rotation » pour faire pivoter la FlyCam autour de son axe avant. Affiché uniquement lors de la modification des mappages FlyCam."/>
+			<text name="speed_slow_label">
+				Lent
+			</text>
+			<slider name="speed_factor" tool_tip="FlyCam : vitesse de déplacement de la caméra. Mouselook : vitesse de rotation/de regard. Avatar : vitesse de rotation. Affiché uniquement lors de la modification des mappages FlyCam, Mouselook ou Avatar."/>
+			<text name="speed_fast_label" width="40">
+				Rapide
+			</text>
+			<check_box name="flycam_hide_cursor" label="Masquer le curseur de la souris" tool_tip="Masquer le curseur de la souris pendant le pilotage de la FlyCam. Il réapparaît lorsque l'on déplace la souris et se masque à nouveau 5 secondes plus tard, ou dans la seconde qui suit le déplacement de la FlyCam. Affiché uniquement lors de la modification des mappages de la FlyCam."/>
+			<check_box name="flycam_crosshair" label="Afficher le réticule" tool_tip="Tracez un réticule au centre de l'écran lorsque vous pilotez la FlyCam. Affiché uniquement lors de la modification des mappages FlyCam."/>
+			<button name="restore_actions_defaults" label="Paramètres par défaut" tool_tip="Rétablit les associations d'actions par défaut pour le mode actuel."/>
+			<text name="current_mode_indicator">
+				Mode actif : 
+			</text>
+			<panel name="action_mappings_panel">
+				<panel name="action_mappings_axes_panel">
+					<scroll_list name="action_mappings_axes">
+						<scroll_list.columns name="action" label="Action"/>
+						<scroll_list.columns name="input" label="Saisie"/>
+						<scroll_list.columns name="input_description" label="Axes"/>
+						<scroll_list.columns name="invert" label="Inverser"/>
+					</scroll_list>
+				</panel>
+				<panel name="action_mappings_buttons_panel">
+					<scroll_list name="action_mappings_buttons">
+						<scroll_list.columns name="action" label="Action"/>
+						<scroll_list.columns name="input" label="Saisie"/>
+						<scroll_list.columns name="input_description" label="Bouton"/>
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel name="tab_device_mappings" label="Mappages périphériques">
+			<text name="nodevice_message">
+				Pas de périphérique
+			</text>
+			<check_box name="show_all_known_devices" label="Afficher tous les périphériques connus"/>
+			<text name="device_prompt">
+				Périphérique :
+			</text>
+			<combo_box name="device_list"/>
+			<button name="restore_device_defaults" label="Rétablir les paramètres par défaut" tool_tip="Rétablit les paramètres par défaut du périphérique sélectionné."/>
+			<panel name="device_settings">
+				<panel name="axis_channels_panel">
+					<scroll_list name="axis_channels">
+						<scroll_list.columns name="input_description" label="Ce sur quoi vous cliquez" relative_width="0.35"/>
+						<scroll_list.columns name="output_description" label="Ce que vous obtenez"/>
+					</scroll_list>
+				</panel>
+				<panel name="button_channels_panel">
+					<scroll_list name="button_channels">
+						<scroll_list.columns name="input_description" label="Ce sur quoi vous cliquez"/>
+						<scroll_list.columns name="output_description" label="Ce que vous obtenez"/>
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel name="tab_device_options" label="Options périphérique">
+			<text name="state_nodevice_message">
+				Pas de périphérique
+			</text>
+			<text name="state_device_prompt">
+				Périphérique :
+			</text>
+			<button name="restore_device_options_defaults" label="Rétablir les paramètres par défaut" tool_tip="Rétablit les valeurs par défaut des paramètres Décalage, Inverser et Zone morte pour chaque axe du périphérique sélectionné."/>
+			<button name="auto_calibrate" label="Calibrage automatique" tool_tip="Effectue un échantillonnage des axes bruts du périphérique sélectionné sur 5 images ; tout axe qui ne bouge pas est considéré comme étant au repos, et son décalage (Offset) ainsi que sa zone morte (Dead Zone) sont définis à partir de cette mesure."/>
+			<panel name="device_state_settings">
+				<panel name="axis_state_panel">
+					<scroll_list name="axis_state">
+						<scroll_list.columns name="input_glyph" label="Saisie"/>
+						<scroll_list.columns name="input" label="Axes"/>
+						<scroll_list.columns name="raw_value" label="Valeur brute"/>
+						<scroll_list.columns name="offset" label="Décalage"/>
+						<scroll_list.columns name="invert" label="Inverser"/>
+						<scroll_list.columns name="dead_zone" label="Zone morte"/>
+						<scroll_list.columns name="fixed_value" label="Valeur ajustée"/>
+					</scroll_list>
+				</panel>
+				<panel name="button_state_panel">
+					<scroll_list name="button_state">
+						<scroll_list.columns name="input_glyph" label="Saisie"/>
+						<scroll_list.columns name="input" label="Bouton"/>
+						<scroll_list.columns name="value" label="Valeur"/>
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel name="tab_server_data" label="Données du serveur">
+			<check_box name="game_control_to_server" label="Envoyer les données GameControl au serveur"/>
+			<text name="data_note">
+				Données envoyées au serveur : axes/boutons canoniques, puis axes/boutons sémantiques pour le mode actuel.
+			</text>
+			<panel name="data_panel">
+				<scroll_list name="data_output">
+					<scroll_list.columns name="output" label="Nom"/>
+					<scroll_list.columns name="value"  label="Valeur"/>
+				</scroll_list>
+			</panel>
+		</panel>
+	</tab_container>
+	<combo_box name="axis_input_selector">
+		<combo_box.item label="Manette Gauche ↔" name="axis_leftx"/>
+		<combo_box.item label="Manette Gauche ↔" name="axis_lefty"/>
+		<combo_box.item label="Manette Droite ↔" name="axis_rightx"/>
+		<combo_box.item label="Manette Droite ↕" name="axis_righty"/>
+		<combo_box.item label="Déclencheurs ↘↙" name="axis_triggers"/>
+		<combo_box.item label="Aucun" name="axis_none"/>
+	</combo_box>
+	<combo_box name="axis_output_selector">
+		<combo_box.item label="Manette Gauche ↔" name="axis_0"/>
+		<combo_box.item label="Manette Gauche ↔" name="axis_1"/>
+		<combo_box.item label="Manette Droite ↔" name="axis_2"/>
+		<combo_box.item label="Manette Droite ↕" name="axis_3"/>
+		<combo_box.item label="Déclencheur Gauche ↘" name="axis_4"/>
+		<combo_box.item label="Déclencheur Droite ↙" name="axis_5"/>
+		<combo_box.item label="Déclencheurs ↘↙" name="axis_output_triggers"/>
+		<combo_box.item label="Aucun" name="axis_none"/>
+	</combo_box>
+	<combo_box name="analog_action_selector">
+		<combo_box.item label="Pénalité ↔" name="Strafe"/>
+		<combo_box.item label="Avancer ↕" name="Advance"/>
+		<combo_box.item label="Tourner ↔" name="Turn"/>
+		<combo_box.item label="Regarder ↕" name="Look"/>
+		<combo_box.item label="Voler ↕" name="Fly"/>
+		<combo_box.item label="Zoom -/+" name="Zoom"/>
+		<combo_box.item label="Faire défiler -/+" name="Scroll"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="button_input_selector">
+		<combo_box.item label="Sud" name="BUTTON_0"/>
+		<combo_box.item label="Est" name="BUTTON_1"/>
+		<combo_box.item label="Ouest" name="BUTTON_2"/>
+		<combo_box.item label="Nord" name="BUTTON_3"/>
+		<combo_box.item label="Sélectionner" name="BUTTON_4"/>
+		<combo_box.item label="Maison" name="BUTTON_5"/>
+		<combo_box.item label="Départ" name="BUTTON_6"/>
+		<combo_box.item label="Manette Gauche" name="BUTTON_7"/>
+		<combo_box.item label="Manette Droite" name="BUTTON_8"/>
+		<combo_box.item label="Épaule Gauche" name="BUTTON_9"/>
+		<combo_box.item label="Épaule Droite" name="BUTTON_10"/>
+		<combo_box.item label="DPad haut" name="BUTTON_11"/>
+		<combo_box.item label="DPad bas" name="BUTTON_12"/>
+		<combo_box.item label="DPad gauche" name="BUTTON_13"/>
+		<combo_box.item label="DPad droite" name="BUTTON_14"/>
+		<combo_box.item label="Misc1" name="BUTTON_15"/>
+		<combo_box.item label="Paddle 1" name="BUTTON_16"/>
+		<combo_box.item label="Paddle 2" name="BUTTON_17"/>
+		<combo_box.item label="Paddle 3" name="BUTTON_18"/>
+		<combo_box.item label="Paddle 4" name="BUTTON_19"/>
+		<combo_box.item label="Touchpad" name="BUTTON_20"/>
+		<combo_box.item label="Aucun" name="BUTTON_NONE"/>
+	</combo_box>
+	<combo_box name="binary_action_selector">
+		<combo_box.item label="Sauter" name="Jump"/>
+		<combo_box.item label="S'accroupir'" name="Crouch"/>
+		<combo_box.item label="S'asseoir'" name="Toggle sit"/>
+		<!-- TODO: implement Interact feature
+		<combo_box.item label="Intéragir" name="Interact"/>
+		-->
+		<combo_box.item label="Activer voix" name="Toggle speak"/>
+		<combo_box.item label="Activer mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="FlyCam" name="FlyCam"/>
+		<combo_box.item label="Bouger le curseur" name="Mouse cursor"/>
+		<combo_box.item label="Avancer ↑" name="Avdance"/>
+		<combo_box.item label="Retreat ↓" name="Retreat"/>
+		<combo_box.item label="Pénalité ←" name="Strafe left"/>
+		<combo_box.item label="Pénalité →" name="Strafe right"/>
+		<combo_box.item label="Voler ↑" name="Fly up"/>
+		<combo_box.item label="Voler ↓" name="Fly down"/>
+		<combo_box.item label="Tourner ←" name="Turn left"/>
+		<combo_box.item label="Tourner →" name="Turn right"/>
+		<combo_box.item label="Zoom +" name="Zoom +"/>
+		<combo_box.item label="Zoom -" name="Zoom -"/>
+		<combo_box.item label="Faire défiler +" name="Scroll +"/>
+		<combo_box.item label="Faire défiler -" name="Scroll -"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="mouselook_analog_action_selector">
+		<combo_box.item label="Pénalité ↔" name="Strafe left/right"/>
+		<combo_box.item label="Avancer ↕" name="Avdance forward/back"/>
+		<combo_box.item label="Tourner ↔" name="Turn left/right"/>
+		<combo_box.item label="Regarder ↕" name="Look up/down"/>
+		<combo_box.item label="Voler ↕" name="Fly up/down"/>
+		<combo_box.item label="Zoom -/+" name="Zoom +/-"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="mouselook_binary_action_selector">
+		<combo_box.item label="Sauter" name="Jump"/>
+		<combo_box.item label="S'accroupir'" name="Crouch"/>
+		<combo_box.item label="S'assoir'" name="Toggle sit"/>
+		<combo_box.item label="Toggle speak" name="Toggle speak"/>
+		<combo_box.item label="Toggle mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="FlyCam" name="Toggle Flycam"/>
+		<combo_box.item label="Mouse cursor" name="Toggle mouse cursor"/>
+		<combo_box.item label="Mouse left" name="Mouse click left"/>
+		<combo_box.item label="Mouse right" name="Mouse click right"/>
+		<combo_box.item label="Avancer ↑" name="Avdance forward"/>
+		<combo_box.item label="Retreat ↓" name="Avdance back"/>
+		<combo_box.item label="Pénalité ←" name="Strafe left"/>
+		<combo_box.item label="Pénalité →" name="Strafe right"/>
+		<combo_box.item label="Voler ↑" name="Fly up"/>
+		<combo_box.item label="Voler ↓" name="Fly down"/>
+		<combo_box.item label="Tourner ←" name="Turn left"/>
+		<combo_box.item label="Tourner →" name="Turn right"/>
+		<combo_box.item label="Zoom +" name="Zoom +"/>
+		<combo_box.item label="Zoom -" name="Zoom -"/>
+		<combo_box.item label="ESC" name="ESC"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="sit_binary_action_selector">
+		<combo_box.item label="Se lever" name="Toggle Sit"/>
+		<!-- TODO: implement Interact feature
+		<combo_box.item label="Intéragir" name="Interact"/>
+		-->
+		<combo_box.item label="Activer voix" name="Toggle speak"/>
+		<combo_box.item label="Activer mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="FlyCam" name="Toggle flycam"/>
+		<combo_box.item label="Curseur de la souris" name="Toggle mouse cursor"/>
+		<combo_box.item label="Zoom +" name="Zoom +"/>
+		<combo_box.item label="Zoom -" name="Zoom -"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="cursor_analog_action_selector">
+		<combo_box.item label="Mouse ↔" name="Mouse left/right"/>
+		<combo_box.item label="Mouse ↕" name="Mouse up/down"/>
+		<combo_box.item label="Tourner ↔" name="Turn left/right"/>
+		<combo_box.item label="Regarder ↕" name="Look up/down"/>
+		<combo_box.item label="Voler ↕" name="Fly up/down"/>
+		<combo_box.item label="Pénalité ↔" name="Strafe left/right"/>
+		<combo_box.item label="Avancer ↕" name="Avdance forward/back"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="cursor_binary_action_selector">
+		<combo_box.item label="Sauter" name="Jump"/>
+		<combo_box.item label="S'accroupir" name="Crouch"/>
+		<combo_box.item label="S'asseoir" name="Toggle sit"/>
+		<combo_box.item label="Activer voix" name="Toggle speak"/>
+		<combo_box.item label="Activer mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="FlyCam" name="Toggle flycam"/>
+		<combo_box.item label="Activer le curseur de la souris" name="Toggle mouse cursor"/>
+		<combo_box.item label="Bouton gauche souris" name="Mouse click left"/>
+		<combo_box.item label="Bouton droit souris" name="Mouse click right"/>
+		<combo_box.item label="Avancer ↑" name="Avdance forward"/>
+		<combo_box.item label="Recul ↓" name="Avdance back"/>
+		<combo_box.item label="Pénalité ←" name="Strafe left"/>
+		<combo_box.item label="Pénalité →" name="Strafe right"/>
+		<combo_box.item label="Voler ↑" name="Fly up"/>
+		<combo_box.item label="Voler ↓" name="Fly down"/>
+		<combo_box.item label="Tourner ←" name="Turn left"/>
+		<combo_box.item label="Tourner →" name="Right right"/>
+		<combo_box.item label="Curseur ↑" name="Cursor up"/>
+		<combo_box.item label="Curseur ↓" name="Cursor down"/>
+		<combo_box.item label="Curseur ←" name="Cursor left"/>
+		<combo_box.item label="Curseur →" name="Cursor right"/>
+		<combo_box.item label="ESC" name="ESC"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="flycam_analog_action_selector">
+		<combo_box.item label="Travelling ↔" name="Truck left/right"/>
+		<combo_box.item label="Dolly ↕" name="Dolly forward/back"/>
+		<combo_box.item label="Panoramique ↔" name="Pan left/right"/>
+		<combo_box.item label="Incliner ↕" name="Tilt up/down"/>
+		<combo_box.item label="Boom ↕" name="Boom up/down"/>
+		<combo_box.item label="Pivoter ↻↺" name="Roll CCW/CW"/>
+		<combo_box.item label="Zoom -/+" name="Zoom in/out"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+	<combo_box name="flycam_binary_action_selector">
+		<combo_box.item label="Zoom -" name="Zoom out"/>
+		<combo_box.item label="Panoramique →" name="Pan right"/>
+		<combo_box.item label="Panoramique ←" name="Pan left"/>
+		<combo_box.item label="Zoom +" name="Zoom in"/>
+		<combo_box.item label="Curseur de la souris" name="Toggle mouse cursor"/>
+		<combo_box.item label="Quitter flycam" name="Toggle flycam"/>
+		<combo_box.item label="Dérouler" name="Unroll"/>
+		<combo_box.item label="Pivoter ↺" name="Roll CCW"/>
+		<combo_box.item label="Pivoter ↻" name="Roll CW"/>
+		<combo_box.item label="Orbit" name="Orbit"/>
+		<combo_box.item label="Dolly ↑" name="Dolly forward"/>
+		<combo_box.item label="Dolly ↓" name="Dolly back"/>
+		<combo_box.item label="Travelling ←" name="Truck left"/>
+		<combo_box.item label="Travelling →" name="Truck right"/>
+		<combo_box.item label="Boom ↑" name="Boom up"/>
+		<combo_box.item label="Boom ↓" name="Boom down"/>
+		<combo_box.item label="ESC" name="ESC"/>
+		<combo_box.item label="Aucun" name="None"/>
+	</combo_box>
+</panel>

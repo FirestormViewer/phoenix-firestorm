@@ -5,6 +5,7 @@
 		<combo_box.item label="En vue subjective" name="first_person"/>
 		<combo_box.item label="En modification d'apparence" name="edit_avatar"/>
 		<combo_box.item label="En position assise" name="sitting"/>
+		<combo_box.item label="En utilisant flycam" name="flycam"/>
 	</combo_box>
 	<button label="Réinitialiser" tool_tip="Restores default values for all control modes." name="restore_defaults"/>
 </panel>

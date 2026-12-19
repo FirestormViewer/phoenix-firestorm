@@ -78,7 +78,7 @@
 				<combo_box.item label="Se téléporter à l'endroit" name="2"/>
 			</combo_box>
 			<check_box label="Autoriser le double-clic sur les objets scriptés" name="FSAllowDoubleClickOnScriptedObjects"/>
-			<button label="Config. de la manette" name="joystick_setup_button"/>
+			<button label="Périph. 3Dconnexion" name="joystick_setup_button"/>
 		</panel>
 		<panel label="Téléportations" name="tab-teleports">
 			<check_box label="Jouer un effet sonore lors des téléportations" name="PlayTeleportSound"/>
