@@ -342,6 +342,7 @@ void LLAvatarList::onPinnedChanged()
     // the pinned-first comparators take effect immediately.
     std::vector<LLPanel*> items;
     getItems(items);
+    FSPinnedFriends* pinned = FSPinnedFriends::getInstance();
     for (auto* panel : items)
     {
         // Skip the (non-LLAvatarListItem) separator - it has no pinned
@@ -349,7 +350,7 @@ void LLAvatarList::onPinnedChanged()
         // or removes it based on the real items' pinned status anyway.
         if (LLAvatarListItem* item = dynamic_cast<LLAvatarListItem*>(panel))
         {
-            item->setPinned(FSPinnedFriends::getInstance()->isPinned(item->getAvatarId()));
+            item->setPinned(pinned->isPinned(item->getAvatarId()));
         }
     }
     sort();
