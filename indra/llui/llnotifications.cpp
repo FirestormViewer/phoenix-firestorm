@@ -42,6 +42,7 @@
 #include "llstring.h"
 #include "llsdparam.h"
 #include "llsdutil.h"
+#include "tea.h" // <Kitely/>
 
 #include <algorithm>
 #include <boost/regex.hpp>
@@ -366,12 +367,14 @@ void LLNotificationForm::formatElements(const LLSD& substitutions)
         if ((*it).has("text"))
         {
             std::string text = (*it)["text"].asString();
+            Tea::wrapCurrency(text); // <Kitely/>
             LLStringUtil::format(text, substitutions);
             (*it)["text"] = text;
         }
         if ((*it)["type"].asString() == "text" && (*it).has("value"))
         {
             std::string value = (*it)["value"].asString();
+            Tea::wrapCurrency(value); // <Kitely/>
             LLStringUtil::format(value, substitutions);
             (*it)["value"] = value;
         }
@@ -915,6 +918,7 @@ std::string LLNotification::getMessage() const
         return std::string();
 
     std::string message = mTemplatep->mMessage;
+    Tea::wrapCurrency(message); // <Kitely/>
     LLStringUtil::format(message, mSubstitutions);
     return message;
 }
@@ -925,6 +929,7 @@ std::string LLNotification::getFooter() const
         return std::string();
 
     std::string footer = mTemplatep->mFooter;
+    Tea::wrapCurrency(footer); // <Kitely/>
     LLStringUtil::format(footer, mSubstitutions);
     return footer;
 }
@@ -932,6 +937,7 @@ std::string LLNotification::getFooter() const
 std::string LLNotification::getLabel() const
 {
     std::string label = mTemplatep->mLabel;
+    Tea::wrapCurrency(label); // <Kitely/>
     LLStringUtil::format(label, mSubstitutions);
     return (mTemplatep ? label : "");
 }
