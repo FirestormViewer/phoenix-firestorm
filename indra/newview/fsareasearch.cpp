@@ -67,6 +67,7 @@
 #include "rlvhandler.h"
 #include "llclipboard.h"
 #include "lluri.h"
+#include "llviewermenufile.h" // LLFilePickerReplyThread (CSV export)
 
 // max number of objects that can be (de-)selected in a single packet.
 constexpr S32 MAX_OBJECTS_PER_PACKET = 255;
@@ -1571,6 +1572,9 @@ bool FSPanelAreaSearchList::postBuild()
     mRefreshButton = getChild<LLButton>("Refresh");
     mRefreshButton->setClickedCallback(boost::bind(&FSPanelAreaSearchList::onClickRefresh, this));
 
+    mExportButton = getChild<LLButton>("export_csv");
+    mExportButton->setClickedCallback(boost::bind(&FSPanelAreaSearchList::onClickExport, this));
+
     mCheckboxBeacons = getChild<LLCheckBoxCtrl>("beacons");
     mCheckboxBeacons->setCommitCallback(boost::bind(&FSPanelAreaSearchList::onCommitCheckboxBeacons, this));
 
@@ -1670,6 +1674,100 @@ void FSPanelAreaSearchList::onCopyToClipboard()
     // Copy to system clipboard
     LLWString wstr = utf8str_to_wstring(clipboard_text);
     LLClipboard::instance().copyToClipboard(wstr, 0, static_cast<S32>(wstr.length()));
+}
+
+// Export every row of the results list (in the current sort order) to a CSV file.
+void FSPanelAreaSearchList::onClickExport()
+{
+    if (!mResultList || mResultList->isEmpty())
+    {
+        LLSD args;
+        args["MESSAGE"] = LLTrans::getString("ListEmpty");
+        LLNotificationsUtil::add("GenericAlert", args);
+        return;
+    }
+
+    LLFilePickerReplyThread::startPicker(
+        boost::bind(&FSPanelAreaSearchList::exportCallback, getDerivedHandle<FSPanelAreaSearchList>(), _1),
+        LLFilePicker::FFSAVE_CSV, "area_search.csv");
+}
+
+// static
+std::string FSPanelAreaSearchList::csvEscape(const std::string& value)
+{
+    // RFC 4180: quote fields containing separators, quotes or line breaks; double embedded quotes.
+    if (value.find_first_of(",\"\r\n") == std::string::npos)
+    {
+        return value;
+    }
+    std::string escaped = "\"";
+    for (char ch : value)
+    {
+        if (ch == '"')
+        {
+            escaped += '"';
+        }
+        escaped += ch;
+    }
+    escaped += '"';
+    return escaped;
+}
+
+// static
+void FSPanelAreaSearchList::exportCallback(LLHandle<FSPanelAreaSearchList> handle, const std::vector<std::string>& filenames)
+{
+    FSPanelAreaSearchList* self = handle.get();
+    if (!self || !self->mResultList || filenames.empty())
+    {
+        return;
+    }
+
+    const std::string& filename = filenames[0];
+    llofstream file(filename.c_str(), std::ios::out | std::ios::binary);
+    if (!file.is_open())
+    {
+        LL_WARNS("FSAreaSearch") << "Unable to open " << filename << " for writing" << LL_ENDL;
+        LLNotificationsUtil::add("ExportFailed");
+        return;
+    }
+
+    // UTF-8 byte order mark so spreadsheet apps show non-ASCII names correctly
+    file << "\xEF\xBB\xBF";
+
+    FSScrollListCtrl* list = self->mResultList;
+    const S32 column_count = list->getNumColumns();
+
+    // Header row: column labels as shown in the list, plus the object UUID
+    for (S32 i = 0; i < column_count; ++i)
+    {
+        LLScrollListColumn* column = list->getColumn(i);
+        std::string label = column ? column->mLabel.getString() : "";
+        if (label.empty() && column)
+        {
+            label = column->mName;
+        }
+        file << csvEscape(label) << ",";
+    }
+    file << "UUID\r\n";
+
+    S32 rows = 0;
+    for (LLScrollListItem* item : list->getAllData())
+    {
+        if (!item)
+        {
+            continue;
+        }
+        for (S32 i = 0; i < column_count; ++i)
+        {
+            LLScrollListCell* cell = item->getColumn(i);
+            file << csvEscape(cell ? cell->getValue().asString() : "") << ",";
+        }
+        file << item->getValue().asString() << "\r\n";
+        ++rows;
+    }
+    file.close();
+
+    LL_INFOS("FSAreaSearch") << "Exported " << rows << " area search results to " << filename << LL_ENDL;
 }
 
 void FSPanelAreaSearchList::onCommitCheckboxBeacons()

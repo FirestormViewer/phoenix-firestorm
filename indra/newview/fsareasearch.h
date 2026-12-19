@@ -325,6 +325,9 @@ private:
     void onCommitCheckboxBeacons();
 	
 	void onCopyToClipboard();
+    void onClickExport();
+    static void exportCallback(LLHandle<FSPanelAreaSearchList> handle, const std::vector<std::string>& filenames);
+    static std::string csvEscape(const std::string& value);
 	bool handleKeyHere(KEY key, MASK mask) override;
 
     bool onContextMenuItemClick(const LLSD& userdata);
@@ -338,6 +341,7 @@ private:
 
     FSAreaSearch* mFSAreaSearch{ nullptr };
     LLButton* mRefreshButton{ nullptr };
+    LLButton* mExportButton{ nullptr };
     FSScrollListCtrl* mResultList{ nullptr };
     LLCheckBoxCtrl* mCheckboxBeacons{ nullptr };
     LLTextBox* mCounterText{ nullptr };
