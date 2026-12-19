@@ -6,7 +6,7 @@
 	<floater.string name="anim_too_long">
 		Animasyon dosyası [LENGTH] saniye uzunluğunda.
 
-Maksimum animasyon uzunluğu [LENGTH] saniye.
+Maksimum animasyon uzunluğu [MAX_LENGTH] saniye.
 	</floater.string>
 	<floater.string name="failed_file_read">
 		Animasyon dosyası okunamadı.

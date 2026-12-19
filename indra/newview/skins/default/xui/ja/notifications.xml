@@ -720,6 +720,8 @@ L$が不足しているので、このグループに参加することができ
 		お使いのコンピュータは、[APP_NAME]の最小システム要件を満たしていません。
 このためパフォーマンスが低下する場合があります。恐れ入りますが[SUPPORT_SITE]は、サポートされていないシステム構成に対する技術的サポートを提供できません。
 
+[MINSPECS]
+
 詳細について、[_URL] を確認しますか？
 		<usetemplate ignoretext="使用中のコンピューターのハードウェアがサポートされていないとき" notext="いいえ" yestext="はい" name="okcancelignore"/>
 	</notification>
@@ -789,7 +791,7 @@ L$が不足しているので、このグループに参加することができ
 		選択したフォルダを渡す権限がありません。
 	</notification>
 	<notification name="FreezeAvatar">
-		[AVATAR_NAMES]をフリーズしますか？
+		フリーズしますか？
 アバターは一時的に動けなくなり、チャットを含めインワールドで何もできなくなります。
 		<usetemplate canceltext="キャンセル" notext="解除" yestext="フリーズ" name="yesnocancelbuttons"/>
 	</notification>
@@ -807,7 +809,7 @@ L$が不足しているので、このグループに参加することができ
 		<usetemplate canceltext="キャンセル" notext="解除" yestext="フリーズ" name="yesnocancelbuttons"/>
 	</notification>
 	<notification name="EjectAvatarFullname">
-		あなたの土地から[AVATAR_NAMES]を追放しますか？
+		あなたの土地から[AVATAR_NAME]を追放しますか？
 		<usetemplate canceltext="キャンセル" notext="追放しバンする" yestext="追放する" name="yesnocancelbuttons"/>
 	</notification>
 	<notification name="EjectAvatarNoBan">
@@ -815,7 +817,7 @@ L$が不足しているので、このグループに参加することができ
 		<usetemplate notext="キャンセル" yestext="追放する" name="okcancelbuttons"/>
 	</notification>
 	<notification name="EjectAvatarFullnameNoBan">
-		[AVATAR_NAMES]をあなたの土地から追放しますか？
+		[AVATAR_NAME]をあなたの土地から追放しますか？
 		<usetemplate notext="キャンセル" yestext="追放する" name="okcancelbuttons"/>
 	</notification>
 	<notification name="EjectAvatarMultiple">
@@ -2055,7 +2057,7 @@ https://secondlife.com/support/downloads/
 		<usetemplate yestext="閉じる" name="okbutton"/>
 	</notification>
 	<notification name="KickUser">
-		どのようなメッセージを添えて、[AVATAR_NAME]をログアウトますか？
+		どのようなメッセージを添えて、ログアウトますか？
 		<form name="form">
 			<input name="message">あなたは管理者によりログアウトされました。</input>
 			<button text="ＯＫ" name="OK"/>
@@ -2071,7 +2073,7 @@ https://secondlife.com/support/downloads/
 		</form>
 	</notification>
 	<notification name="FreezeUser">
-		どのようなメッセージを添えて、[AVATAR_NAME]をフリーズしますか？
+		どのようなメッセージを添えて、フリーズしますか？
 		<form name="form">
 			<input name="message">あなたはフリーズされています。動くこともチャットすることもできません。管理者がＩＭであなたに連絡します。</input>
 			<button text="ＯＫ" name="OK"/>
@@ -2079,7 +2081,7 @@ https://secondlife.com/support/downloads/
 		</form>
 	</notification>
 	<notification name="UnFreezeUser">
-		どのようなメッセージを添えて、[AVATAR_NAME]のフリーズを解除しますか？
+		どのようなメッセージを添えて、フリーズを解除しますか？
 		<form name="form">
 			<input name="message">あなたのフリーズはすでに解除されています。</input>
 			<button text="ＯＫ" name="OK"/>
@@ -5475,7 +5477,7 @@ http://opensimulator.org/wiki/inventory を使用して問題を修正できま�
 		[OBJECT]を[FILENAME]に正常に保存しました。
 	</notification>
 	<notification name="ExportColladaFailure">
-		[OBJECT]から[FILENAME へのエクスポートに失敗しました。
+		[OBJECT]から[FILENAME] へのエクスポートに失敗しました。
 	</notification>
 	<notification name="MeshMaxConcurrentReqTooHigh">
 		メッシュオブジェクトを読み込むための同時要求数（デバッグ設定[DEBUGNAME]）として設定した値[VALUE]が最大値[MAX]を超えています。デフォルトの[DEFAULT]にリセットされました。

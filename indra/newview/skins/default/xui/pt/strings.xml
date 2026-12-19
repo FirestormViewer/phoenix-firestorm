@@ -1235,6 +1235,9 @@ https://www.firestormviewer.org/support para obter ajuda com este problema.
 	<string name="ScriptQuestionCautionChatDenied">
 		"[OBJECTNAME]", um objeto de "[OWNERNAME]", em [REGIONNAME] [REGIONPOS], teve permissão negada para: [PERMISSIONS].
 	</string>
+	<string name="ScriptTakeMoneyCaution">
+		O objeto “&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;” deseja acesso à sua conta Linden Dollar. Se você permitir, ele poderá sacar dinheiro da conta a qualquer momento ou esvaziá-la completamente sem qualquer aviso prévio.
+	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		Se você permitir acesso à sua conta, também estará permitindo que o objeto:
 	</string>

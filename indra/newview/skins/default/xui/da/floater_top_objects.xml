@@ -4,7 +4,7 @@
 		Mest krævende scripts
 	</floater.string>
 	<floater.string name="top_scripts_text">
-		[COUNT] scripts bruger ialt [TIME] ms
+		[COUNT] scripts bruger ialt [TIME] ms ([MEMORY] KB)
 	</floater.string>
 	<floater.string name="scripts_score_label">
 		Tid

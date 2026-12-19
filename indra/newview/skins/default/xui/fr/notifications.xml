@@ -420,7 +420,7 @@ Vous n&apos;avez pas suffisamment de L$ pour rejoindre ce groupe.
 		La création de ce groupe coûtera L$[COST].
 Les groupes doivent comporter plus d&apos;un membre, sinon ils sont supprimés.
 Veuillez inviter des membres d&apos;ici 48 heures.
-		<usetemplate canceltext="Annuler" name="okcancelbuttons" notext="Annuler" yestext="Créer un groupe pour 100 L$"/>
+		<usetemplate canceltext="Annuler" name="okcancelbuttons" notext="Annuler" yestext="Créer un groupe pour [COST] L$"/>
 	</notification>
 	<notification name="JoinGroupInaccessible">
 		Vous n&apos;avez pas accès à ce groupe.
@@ -760,6 +760,8 @@ L&apos;objet est peut-être inaccessible ou a peut-être été supprimé.
 	<notification name="UnsupportedHardware">
 		Votre ordinateur ne satisfait pas la configuration système requise pour [APP_NAME]. Les performances risquent d&apos;être médiocres. Malheureusement, la section [SUPPORT_SITE] n&apos;offre aucune aide pour les problèmes de configuration système.
 
+[MINSPECS]
+
 Consulter [_URL] pour en savoir plus ?
 		<url name="url" option="0">
 			https://wiki.firestormviewer.org/fs_system_requirements
@@ -960,13 +962,13 @@ Solution de contournement : cliquez avec le bouton droit sur l'application [APP_
 [FILE]
 	</notification>
 	<notification name="SoundFileInvalidTooLong">
-		Le fichier audio est trop long (10 secondes maximum) :
+		Le fichier audio est trop long ([MAX_LENGTH] secondes maximum) :
 [FILE]
 	</notification>
 	<notification name="ProblemWithFile">
 		Problème avec le fichier [FILE] :
 
-[ERROR]
+[REASON]
 	</notification>
 	<notification name="CannotOpenTemporarySoundFile">
 		Impossible d&apos;ouvrir le fichier son compressé temporaire : [FILE]
@@ -998,7 +1000,7 @@ Solution de contournement : cliquez avec le bouton droit sur l'application [APP_
 Veuillez réessayer ultérieurement.
 	</notification>
 	<notification name="CannotUploadSnapshotEmailTooBig">
-		Impossible de transférer l'image [FICHIER] pour la raison suivante : [MOTIF].
+		Impossible de transférer l'image [FILE] pour la raison suivante : [REASON].
 
 Le fichier est peut-être trop lourd, essayez de réduire la résolution, la qualité ou réessayez plus tard.
 	</notification>

@@ -107,6 +107,6 @@
  Nous recommandons les fichiers BVH exportés depuis Poser 4.
 	</text>
 	<button label="Recharger le fichier" width="140" name="reload_btn"/>
-	<button label="Uploader (10 L$)" width="140" name="ok_btn"/>
+	<button label="Uploader ([AMOUNT] L$)" width="140" name="ok_btn"/>
 	<button label="Annuler" width="100" left="170" name="cancel_btn"/>
 </floater>

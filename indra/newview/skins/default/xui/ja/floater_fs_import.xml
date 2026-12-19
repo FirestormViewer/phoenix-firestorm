@@ -29,7 +29,7 @@
 		全[ANIMATIONTOTAL]個中[ANIMATION]個のアニメーションをアップロードしています。
 	</floater.string>
 	<floater.string name="asset_uploading">
-		全[ASSETTOTAL]個中[ASSET個のアセットをアップロードしています。
+		全[ASSETTOTAL]個中[ASSET]個のアセットをアップロードしています。
 	</floater.string>
 	<floater.string name="upload_cost">
 		全アップロード費用：L$ [COST]

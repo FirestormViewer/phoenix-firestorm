@@ -640,6 +640,8 @@ El objeto debe de haber sido borrado o estar fuera de alcance (&apos;out of rang
 	<notification name="UnsupportedHardware">
 		Debes saber que tu ordenador no cumple los requisitos mínimos para la utilización de [APP_NAME]. Puede que experimentes un rendimiento muy bajo. Desafortunadamente, [SUPPORT_SITE] no puede dar asistencia técnica a sistemas con una configuración no admitida.
 
+[MINSPECS]
+
 ¿Ir a [_URL] para más información?
 		<url name="url" option="0">
 			https://wiki.firestormviewer.org/fs_system_requirements
@@ -1634,16 +1636,22 @@ Por favor, realiza la descarga desde https://secondlife.com/support/downloads/
 	</notification>
 	<notification name="PauseForUpdate">
 		La versión [VERSION] es necesaria para iniciar sesión. 
+Notas de la versión: [URL]
+
 Haz clic en OK para descargar e instalar.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		La versión [VERSION] ha sido descargada y está lista para instalar. 
+Notas de la versión: [URL]
+
 Haz clic en OK para instalar.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		La versión [VERSION] ha sido descargada y está lista para instalar. 
+Notas de la versión: [URL]
+
 ¿Deseas continuar?
 		<usetemplate canceltext="Ahora no" name="yesnocancelbuttons" notext="Saltear" yestext="Instalar"/>
 	</notification>
@@ -3273,7 +3281,7 @@ Los scripts asociados a esta experiencia podrán hacer lo siguiente en las regio
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		Atención: El objeto &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; solicita un acceso pleno a tu cuenta de dólares Linden. Si le autorizas el acceso, podrá retirar fondos de tu cuenta en cualquier momento o vaciarla por completo, cuando lo desee y sin más advertencias.
+		Atención: [WARNINGS]
   
 No autorices el acceso a tu cuenta si no conoces cuál es la razón exacta.
 		<form name="form">
@@ -3359,7 +3367,7 @@ Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Ignorar para ignorar a
 		</form>
 	</notification>
 	<notification name="InviteAdHoc">
-		NAME] te está invitando a un chat en multiconferencia.
+		[NAME] te está invitando a un chat en multiconferencia.
 Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Bloquear para ignorar al que llama.
 		<form name="form">
 			<button name="Accept" text="Aceptar"/>
@@ -3492,7 +3500,7 @@ Por tu seguridad, serán bloqueadas durante unos segundos.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="UploadCostConfirmation">
-		Esta subida te costará [PRECIO] L$. ¿Deseas continuar?
+		Esta subida te costará [PRICE] L$. ¿Deseas continuar?
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Subir"/>
 	</notification>
 	<notification name="ConfirmClearTeleportHistory">
@@ -4887,7 +4895,7 @@ Se desactivarán futuras actualizaciones de este archivo.
 Se desactivarán futuras actualizaciones de este archivo.
 	</notification>
 	<notification name="LocalBitmapsVerifyFail">
-		Se ha intentado añadir un archivo de imagen inválido o ilegible, que no ha podido ser abierto o descodificado.
+		Se ha intentado añadir un archivo de imagen ([FNAME]) inválido o ilegible, que no ha podido ser abierto o descodificado.
 Intento cancelado.
 	</notification>
 	<notification name="PathfindingReturnMultipleItems">

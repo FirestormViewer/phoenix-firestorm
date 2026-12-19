@@ -249,6 +249,8 @@ Indtast venligst navn på region i Start lokation feltet eller vælg &quot;Min s
 	<notification name="UnsupportedHardware">
 		Din computer opfylder ikke minimumskravene til [APP_NAME]. Du kan risikere nedsat hastighed. Desværre kan [SUPPORT_SITE] ikke tilbyde teknisk support til konfigurationer der ikke er understøttet.
 
+[MINSPECS]
+
 Besøg [_URL] for yderligere information?
 		<usetemplate ignoretext="Din computer hardware understøttes ikke" name="okcancelignore" notext="No" yestext="Yes"/>
 	</notification>
@@ -933,7 +935,7 @@ Linden Lab
 		<usetemplate ignoretext="Bekræft, inden en system mappe slettes" name="okcancelignore" notext="Annullér" yestext="OK"/>
 	</notification>
 	<notification name="ConfirmEmptyTrash">
-		Er du sikker på at du ønsker at tømme papirkurven?
+		Er du sikker på at du ønsker at tømme papirkurven ([COUNT])?
 		<usetemplate ignoretext="Bekræft før papirkurv i beholdning tømmes" name="okcancelignore" notext="Cancel" yestext="OK"/>
 	</notification>
 	<notification name="ConfirmClearBrowserCache">
@@ -1479,7 +1481,7 @@ Er dette OK?
 	<notification name="ScriptQuestionCaution">
 		Et objeckt med navn &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos;, ejet af  &apos;[NAME]&apos; ønsker at:
 
-[QUESTIONS]
+[WARNINGS]
 Hvis du ikke stoler på dette objekt og dets skaber, bør du afvise dette ønske.
 
 Opfyld dette ønske?
@@ -1675,7 +1677,7 @@ Knappen vil blive vist når der er nok plads til den.
 		Vælg beboere at dele med.
 	</notification>
 	<notification name="MeshUploadError">
-		[LABEL] kunne ikke sendes: [MESSAGE] [IDENTIFIER] [INVALIDITY_IDENTIFIER]
+		[LABEL] kunne ikke sendes: [MESSAGE] [IDENTIFIER]
 	</notification>
 	<notification name="ShareItemsConfirmation">
 		Er du sikker på at du vil dele følgende genstande:
