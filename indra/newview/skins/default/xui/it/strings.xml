@@ -1210,6 +1210,9 @@ https://www.firestormviewer.org/support per avere aiuto nella soluzione.
 	<string name="ScriptQuestionCautionChatDenied">
 		A &apos;[OBJECTNAME]&apos;, un oggetto di proprietà di &apos;[OWNERNAME]&apos;, situato in [REGIONNAME] [REGIONPOS], è stato negato il permesso di: [PERMISSIONS].
 	</string>
+	<string name="ScriptTakeMoneyCaution">
+		L&apos;oggetto &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; ha richiesto accesso completo al tuo account in Dollari Linden. Se consenti l&apos;accesso, potrà rimuovere fondi dal tuo account in qualunque momento e anche svuotare completamente l&apos;account, per un periodo illimitato e senza ulteriori avvisi.
+	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		Se consenti l&apos;accesso al tuo account, consentirai anche all&apos;oggetto di:
 	</string>
@@ -2709,16 +2712,16 @@ Se il messaggio persiste, contattare il supporto Second Life per assistenza http
 		Questo residente ha attivato la modalità &apos;non disturbare&apos; e vedrà il tuo messaggio più tardi.
 	</string>
 	<string name="AutoResponseModeDefault">
-		Il residente a cui hai mandato un messaggio ha attivato la modalità &apos;auto-risposta&apos; di Firestorm e quindi ha chiesto di non essere disturbato. Il messaggio sarà visibile nel pannello IM per essere letto in seguito.
+		Il residente a cui hai mandato un messaggio ha attivato la modalità &apos;auto-risposta&apos; di [APP_NAME] e quindi ha chiesto di non essere disturbato. Il messaggio sarà visibile nel pannello IM per essere letto in seguito.
 	</string>
 	<string name="AutoResponseModeNonFriendsDefault">
-		Il residente a cui hai mandato un messaggio ha attivato la modalità auto-risposta di Firestorm e quindi ha chiesto di non essere disturbato.  Il messaggio sarà visibile nel pannello IM per essere letto in seguito.
+		Il residente a cui hai mandato un messaggio ha attivato la modalità auto-risposta di [APP_NAME] e quindi ha chiesto di non essere disturbato.  Il messaggio sarà visibile nel pannello IM per essere letto in seguito.
 	</string>
 	<string name="RejectTeleportOffersResponseDefault">
-		Il residente a cui hai mandato un messaggio ha attivato la modalità &apos;rifiuta tutti i teleport&apos; di Firestorm e quindi ha chiesto di non essere disturbato con offerte o richieste di TP. Si può sempre mandare un IM.
+		Il residente a cui hai mandato un messaggio ha attivato la modalità &apos;rifiuta tutti i teleport&apos; di [APP_NAME] e quindi ha chiesto di non essere disturbato con offerte o richieste di TP. Si può sempre mandare un IM.
 	</string>
 	<string name="RejectFriendshipRequestsResponseDefault">
-		Il residente a cui hai mandato un messaggio ha attivato la modalità &apos;rifiuta tutte le amicizie&apos; di Firestorm e quindi ha chiesto di non essere disturbato con richieste di amicizia. Si può sempre mandare un IM.
+		Il residente a cui hai mandato un messaggio ha attivato la modalità &apos;rifiuta tutte le amicizie&apos; di [APP_NAME] e quindi ha chiesto di non essere disturbato con richieste di amicizia. Si può sempre mandare un IM.
 	</string>
 	<string name="MutedAvatarsResponseDefault">
 		Il residente a cui hai mandato un messaggio ti ha bloccato la possibilità di mandare messaggi.
@@ -6243,10 +6246,10 @@ Assistenza nel sito SecondLife.com e segnala il problema.
 		Sconosciuta, oltre la gamma normale. Controllare l&apos;impostazione di debug RenderQualityPerformance
 	</string>
 	<string name="fsbridge_cant_create_disabled">
-		Firestorm non può creare un bridge LSL se nelle preferenze non è spuntato "Abilita LSL-Client Bridge".
+		[APP_NAME] non può creare un bridge LSL se nelle preferenze non è spuntato "Abilita LSL-Client Bridge".
 	</string>
 	<string name="fsbridge_no_library">
-		Firestorm non ha potuto creare un bridge LSL. Abilitare la library e riavviare.
+		[APP_NAME] non ha potuto creare un bridge LSL. Abilitare la library e riavviare.
 	</string>
 	<string name="fsbridge_already_creating">
 		Creazione del bridge in corso, impossibile avviarne un&apos;altra. Attendere qualche minuto e riprovare.
@@ -6300,7 +6303,7 @@ Assistenza nel sito SecondLife.com e segnala il problema.
 		Info script: Il bridge ha emesso una risposta malformata. Riprovare.
 	</string>
 	<string name="fsbridge_error_injection">
-		NOTA: Alcuni script sono stati aggiunti al bridge di Firestorm. Se il messaggio è inatteso, usare il comando di menu &apos;Avatar/Salute avatar/Ricrea LSL bridge&apos; per riavviarlo.
+		NOTA: Alcuni script sono stati aggiunti al bridge di [APP_NAME]. Se il messaggio è inatteso, usare il comando di menu &apos;Avatar/Salute avatar/Ricrea LSL bridge&apos; per riavviarlo.
 	</string>
 	<string name="fsbridge_error_wrongvm">
 		NOTA: Lo script del bridge usa la vecchia macchina virtuale LSO (limite di memoria 16 KB) invece della nuova Mono (limite 64 KB). Ciò crea molta probabilità di collisioni stack-heap e di blocco del bridge per esaurimento memoria. Usare il comando di menu &apos;Avatar/Salute avatar/Ricrea LSL bridge&apos; per riavviarlo. Se il messaggio ricompare, riprovare in un&apos;altra regione.

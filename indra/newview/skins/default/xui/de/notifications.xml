@@ -1874,16 +1874,22 @@ Bitte laden Sie die Datei unter https://secondlife.com/support/downloads/ herunt
 	</notification>
 	<notification name="PauseForUpdate">
 		Für die Anmeldung ist Version [VERSION] erforderlich. 
+Versionshinweise: [URL]
+
 Klicken Sie zum Herunterladen und Installieren auf OK.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		Version [VERSION] wurde heruntergeladen und ist bereit zur Installation. 
+Versionshinweise: [URL]
+
 Klicken Sie zur Installation auf OK.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		Version [VERSION] wurde heruntergeladen und ist bereit zur Installation. 
+Versionshinweise: [URL]
+
 Fortfahren?
 		<usetemplate canceltext="Nicht jetzt" name="yesnocancelbuttons" notext="Überspringen" yestext="Installieren"/>
 	</notification>
@@ -2298,6 +2304,7 @@ Tausende Regionen werden verändert und der Spaceserver wird dadurch stark belas
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="EstateParcelEnvironmentOverride">
+		[ESTATENAME]
 		Durch Deaktivieren dieser Option werden jegliche benutzerdefinierten Umgebungen entfernt, die von den Parzelleneigentümern zu ihren Parzellen hinzugefügt wurden. Bitte sprechen Sie mit den Parzellenbesitzern, falls erforderlich. 
 Fortfahren?
 		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
@@ -3608,7 +3615,7 @@ Mit diesem Erlebnis verknüpfte Skripts können in Regionen, in denen dieses Erl
 	</notification>
 	<notification name="ScriptQuestionCaution">
 		Warnung:
-[WARNING]
+[WARNINGS]
 
 Erlauben Sie keinen Zugriff wenn Sie sich nicht vollständig sicher sind, warum ein Zugriff auf Ihr Konto benötigt wird.
 		<form name="form">
@@ -6179,7 +6186,7 @@ Der Name wird überprüft, bevor die Zuweisung gespeichert wird.
 			<button name="Cancel" text="Abbrechen"/>
 		</form>
 	</notification>
-	<notification name="FSWearableFavoritesDeleteFolder">„[POSE_NAME]“
+	<notification name="FSWearableFavoritesDeleteFolder">
 		Kleidungsfavoriten-Ordner „[FOLDER_NAME]“ löschen?
 
 Hierdurch wird der Ordner und die Favoriten-Verknüpfungen geslöscht. Die Original-Gegenstände werden nicht gelöscht.

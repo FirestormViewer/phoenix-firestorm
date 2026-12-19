@@ -3366,7 +3366,7 @@ Bu macəra ilə əlaqəli skriptlər macəranın aktiv olduğu regionlarda aşa�
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		&quot;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&quot; obyekti Linden Dollar hesabınızdan pul götürmək üçün giriş istəyir. Buna icazə versəniz, o, heç bir xəbərdarlıq və ya tələb etmədən istənilən vaxt pulunuzu sizdən ala bilər.
+		[WARNINGS]
 
 Bu obyektin nəyə ehtiyacı olduğunu tam başa düşməyincə hesabınıza girişə icazə verməyin.
 		<form name="form">

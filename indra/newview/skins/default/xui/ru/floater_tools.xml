@@ -420,7 +420,7 @@
 			<text name="LOD_swap_label" value="Обмен LOD" width="65"/>
 			<string name="ll_lod_tooltip_msg">Linden Lab Second Life Viewer по умолчанию ([FACTOR])</string>
 			<text name="LOD_swap_ll_default" value="LL" width="25"/>
-			<string name="fs_lod_tooltip_msg">[APPNAME] по умолчанию ([FACTOR])</string>
+			<string name="fs_lod_tooltip_msg">[APP_NAME] по умолчанию ([FACTOR])</string>
 			<text name="LOD_swap_usr_current" tool_tip="Ваш текущий коэффициент LOD"/>
 			<text name="LOD_swap_LOD_Change_label">
 Выс. ↔ Ср.

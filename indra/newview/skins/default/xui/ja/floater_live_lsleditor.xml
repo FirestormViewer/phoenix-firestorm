@@ -25,7 +25,7 @@
 		読み込んでいます…
 	</floater.string>
 	<text name="obj_name">
-		オブジェクト名
+		オブジェクト名 [SOURCE_OBJECT]
 	</text>
 	<button label="リセット" label_selected="リセット" name="Reset"/>
 	<check_box label="実行中" name="running"/>

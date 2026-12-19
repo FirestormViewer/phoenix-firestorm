@@ -690,6 +690,8 @@ Nesne aralık dışında ya da silinmiş olabilir.
 	<notification name="UnsupportedHardware">
 		Bilgisayarınızın [APP_NAME] uygulamasının minimum sistem gereksinimlerini karşılamadığını bildirmek durumundayız. Performans düşüklüğü yaşayabilirsiniz. Ne yazık ki, [SUPPORT_SITE] desteklenmeyen sistem yapılandırmaları için teknik destek verememektedir.
 
+[MINSPECS]
+
 Daha fazla bilgi için [_URL] adresini ziyaret etmek ister misiniz?
 		<url name="url">
 			https://wiki.firestormviewer.org/fs_system_requirements
@@ -1626,16 +1628,22 @@ Lütfen https://secondlife.com/support/downloads/ adresinden indirin
 	</notification>
 	<notification name="PauseForUpdate">
 		Oturum açmak için [VERSION] sürümü gerekli. 
+Sürüm Notları: [URL]
+
 İndirmek ve yüklemek için Tamam&apos;a tıklayın.
 		<usetemplate name="okbutton" yestext="Tamam"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		[VERSION] sürümü indirildi ve yüklenmeye hazır. 
+Sürüm Notları: [URL]
+
 Yüklemek için Tamam&apos;a tıklayın.
 		<usetemplate name="okbutton" yestext="Tamam"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		[VERSION] sürümü indirildi ve yüklenmeye hazır. 
+Sürüm Notları: [URL]
+
 Devam edilsin mi?
 		<usetemplate canceltext="Şimdi Değil" name="yesnocancelbuttons" notext="Atla" yestext="Yükle"/>
 	</notification>
@@ -1972,6 +1980,7 @@ Binlerce bölgeyi değiştirecek ve alan sunucusunu kesintiye uğratacaktır.
 		<usetemplate name="okbutton" yestext="Tamam"/>
 	</notification>
 	<notification name="EstateParcelEnvironmentOverride">
+		[ESTATENAME]
 		Bu seçeneğin onay işaretinin kaldırılması, parsel sahiplerinin kendi parsellerine eklemiş oldukları tüm özel ortamları kaldırır. Lütfen gerektiğinde parsel sahiplerinizle görüşün. 
 Devam etmek istiyor musunuz?
 		<usetemplate name="okcancelbuttons" notext="İptal Et" yestext="Tamam"/>
@@ -3155,7 +3164,7 @@ Bu deneyimle ilişkili komut dosyaları deneyimin etkin olduğu bölgelerde aşa
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		Uyarı: &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; nesnesi, Linden Dolar hesabınıza tam erişim istiyor. Eğer erişime izin verirseniz, süregelen bir şekilde, ilave uyarı olmaksızın, hesabınızdan herhangi bir zamanda fon çekebilir veya hesabınızı tamamen boşaltabilir.
+		Uyarı: [WARNINGS]
   
 Eğer hesabınıza neden erişmek istediğini tam olarak anlamıyorsanız, erişime izin vermeyin.
 		<form name="form">

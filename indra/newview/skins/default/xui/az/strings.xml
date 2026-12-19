@@ -1238,6 +1238,9 @@ etmək haqqında kömək almaq üçün http://secondlife.com/support ünvanına 
 	<string name="ScriptQuestionCautionChatDenied">
 		«[OWNERNAME]» istifadəçisinə məxsus olan və «[REGIONNAME]» regionunda [REGIONPOS] ərazisində yerləşən «[OBJECTNAME]» obyektinə icazə rədd edilib: [PERMISSIONS].
 	</string>
+	<string name="ScriptTakeMoneyCaution">
+		&quot;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&quot; obyekti Linden Dollar hesabınızdan pul götürmək üçün giriş istəyir. Buna icazə versəniz, o, heç bir xəbərdarlıq və ya tələb etmədən istənilən vaxt pulunuzu sizdən ala bilər.
+	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		Hesabınıza girişə icazə verməklə siz həmçinin obyektə icazə verəcəksiniz:
 	</string>
@@ -6349,7 +6352,7 @@ və xəta xaqqında bildirin.
 		Körpü yaradılıb.
 	</string>
 	<string name="fsbridge_script_info">
-		Skript məlumatı: '[OBJECT_NAME]': [[OBJECT_RUNNING_SCRIPT_COUNT]/[OBJECT_TOTAL_SCRIPT_COUNT]] işləyən skriptlər, [OBJECT_SCRIPT_MEMORY] KB yaddaş limitinə icazə verilir, [OBJECT_SCRIPT_TIME] ms CPU vaxtı [TEXT_PA] TEXT_THIND] sərf olunur.
+		Skript məlumatı: '[OBJECT_NAME]': [[OBJECT_RUNNING_SCRIPT_COUNT]/[OBJECT_TOTAL_SCRIPT_COUNT]] işləyən skriptlər, [OBJECT_SCRIPT_MEMORY] KB yaddaş limitinə icazə verilir, [OBJECT_SCRIPT_TIME] ms CPU vaxtı sərf olunur.[PATHFINDING_TEXT]
 	</string>
 	<string name="fsbridge_script_info_pf">
 		Naviqasiya yolunu tapmaq üçün istifadə olunan orta CPU vaxtı [OBJECT_CHARACTER_TIME] ms-dir.

@@ -466,7 +466,7 @@
 			</string>
 			<text name="LOD_swap_ll_default" value="公式"/>
 			<string name="fs_lod_tooltip_msg">
-				"Firestorm のデフォルト値 ([FACTOR])"
+				"[APP_NAME] のデフォルト値 ([FACTOR])"
 			</string>
 			<text tool_tip="現在のＬｏＤ要素" name="LOD_swap_usr_current"/>
 			<text name="LOD_swap_LOD_Change_label">

@@ -4,7 +4,7 @@
 		Bing uygulama kimliği doğrulanmadı. Lütfen tekrar deneyin.
 	</string>
 	<string name="google_api_key_not_verified">
-		Google API anahtarı doğrulanmadı. Lütfen tekrar deneyin.
+		Google API anahtarı doğrulanmadı ([STATUS]). Lütfen tekrar deneyin.
 	</string>
 	<string name="bing_api_key_verified">
 		Bing uygulama kimliği doğrulandı.

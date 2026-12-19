@@ -5,7 +5,7 @@
      that are returned from one component and may appear in many places-->
 <strings>
 	<string name="SECOND_LIFE">
-		[當前伺服器]
+		[CURRENT_GRID]
 	</string>
 	<string name="APP_NAME">
 		Firestorm
@@ -1331,6 +1331,9 @@ support@secondlife.com.
 	</string>
 	<string name="ScriptQuestionCautionChatDenied">
 		物件「[OBJECTNAME]'」（所有者「[OWNERNAME]」，位於「[REGIONNAME]」，方位「[REGIONPOS]」）已獲得下列權限：[PERMISSIONS]。
+	</string>
+	<string name="ScriptTakeMoneyCaution">
+		物件「&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;」請求訪問你的林登幣賬戶，以便從中提取資金。如果你允許，它將能夠隨時提取你賬戶中的部分或全部資金，而不會再給出任何警告或請求。
 	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		如果你允許該物件存取你的帳戶，則該物件會:

@@ -1873,16 +1873,22 @@ Faça download do arquivo em https://secondlife.com/support/downloads/.
 	</notification>
 	<notification name="PauseForUpdate">
 		A versão [VERSION] é necessária para fazer login. 
+Notas da versão: [URL]
+
 Clique em OK para baixar e instalar.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		A versão [VERSION] foi baixada e está pronta para instalação. 
+Notas da versão: [URL]
+
 Clique em OK para instalar.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		A versão [VERSION] foi baixada e está pronta para instalação. 
+Notas da versão: [URL]
+
 Continuar?
 		<usetemplate canceltext="Agora não" name="yesnocancelbuttons" notext="Pular" yestext="Instalar"/>
 	</notification>
@@ -2297,6 +2303,7 @@ Milhares de regiões são alteradas e o servidor espacial fica sob muita pressã
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="EstateParcelEnvironmentOverride">
+		[ESTATENAME]
 		Desativar esta opção removerá quaisquer ambientes personalizados adicionados pelos proprietários dos lotes aos seus lotes. Por favor, fale com os proprietários do lote, se necessário. 
 Continuar?
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="OK"/>
@@ -3606,7 +3613,7 @@ Os scripts associados a esta experiência podem fazer o seguinte em regiões ond
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		Aviso: O objeto “&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;” deseja acesso à sua conta Linden Dollar. Se você permitir, ele poderá sacar dinheiro da conta a qualquer momento ou esvaziá-la completamente sem qualquer aviso prévio.
+		Aviso: [WARNINGS]
   
 Antes de permitir o acesso, você deve saber o que é o objeto, por que ele precisa de acesso e se você confia no criador. Se não tiver certeza, clique em Negar.
 		<form name="form">
@@ -3739,7 +3746,7 @@ Se você for um membro premium, [[PREMIUM_URL] clique aqui] para usar seu benef�
 	</notification>
 	<notification name="VoiceEffectsNotSupported">
 		Os efeitos de transformação de voz não são suportados por este visualizador.
-Para obter mais informações sobre outras ferramentas de transformação de voz, leia este artigo].
+Para obter mais informações sobre outras ferramentas de transformação de voz, leia [[FAQ_URL] este artigo].
 		<usetemplate ignoretext="Avisar se a transformação de voz não for suportada" name="okignore" yestext="OK"/>
 	</notification>
 	<notification name="Cannot enter parcel: not a group member">

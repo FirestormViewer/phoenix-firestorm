@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <panel name="panel_snapshot_postcard">
 	<string name="default_subject">
-		SECOND_LIFE]&apos;dan posta kartı.
+		[SECOND_LIFE]&apos;dan posta kartı.
 	</string>
 	<string name="default_message">
 		Buna bakın!

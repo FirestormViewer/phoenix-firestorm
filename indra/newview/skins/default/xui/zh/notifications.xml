@@ -523,7 +523,7 @@
 		你需要[COST] L$才能把相片存入你的庫存。 你可以購買L$，或者不存入庫存，而把相片存到你的電腦。
 	</notification>
 	<notification name="ErrorCannotAffordUpload">
-		上傳這個物件需要花費[COSTL$]。
+		上傳這個物件需要花費[COST]L$。
 	</notification>
 	<notification name="ErrorEncodingImage">
 		無法對圖像進行編碼，原因：[REASON]
@@ -1874,6 +1874,8 @@ SHA1指紋：[MD5_DIGEST]
 	</notification>
 	<notification name="PauseForUpdate">
 		必須用[VERSION]版本登錄。
+發行說明: [URL]
+
 點選「確定」開始下載並安裝。
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
@@ -1883,11 +1885,15 @@ SHA1指紋：[MD5_DIGEST]
 	</notification>
 	<notification name="OptionalUpdateReady">
 		[VERSION]版本已下載，可以開始安裝。
+發行說明: [URL]
+
 點選「確定」開始安裝。
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		[VERSION]版本已下載，可以開始安裝。
+發行說明: [URL]
+
 繼續？
 		<usetemplate canceltext="暫時不要" name="yesnocancelbuttons" notext="略過" yestext="安裝"/>
 	</notification>
@@ -2298,6 +2304,7 @@ URL:[UNTRUSTED_URL]
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
 	<notification name="EstateParcelEnvironmentOverride">
+		[ESTATENAME]
 		禁用此選項將移除地塊所有者新增到他們地塊的任何自訂環境設定。如有必要，請與地塊所有者討論。
 繼續嗎？
 		<usetemplate name="okcancelbuttons" notext="取消" yestext="確定"/>
@@ -3686,7 +3693,7 @@ URL：[AUDIOURL]
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		警告：物件「&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;」請求訪問你的林登幣賬戶，以便從中提取資金。如果你允許，它將能夠隨時提取你賬戶中的部分或全部資金，而不會再給出任何警告或請求。
+		警告：[WARNINGS]
 
 在決定是否允許此訪問之前，請務必了解該物件的性質以及它為何提出這樣的請求。此外，仔細考慮你是否信任這個物件的創造者。如果你對此沒有把握，請點擊「拒絕」以防止任何未經授權的資金提取。
 
