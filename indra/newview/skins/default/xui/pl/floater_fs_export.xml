@@ -15,6 +15,9 @@
 	<floater.string name="title_textures">
 		Zapis [OBJECT] w toku - pobieranie tekstur...
 	</floater.string>
+	<floater.string name="nothing_exportable">
+		Niczego w selekcji nie można zapisać (musisz być twórcą i właścicielem).
+	</floater.string>
 	<layout_stack name="resizing_stack">
 		<layout_panel name="control_panel">
 			<text name="SelectionInfoText">
