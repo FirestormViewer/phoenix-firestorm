@@ -56,6 +56,8 @@
 		</menu>
 		<menu_item_check label="Controles" name="Movement Controls"/>
 		<menu_item_check label="Controles da câmera" name="Camera Controls"/>
+		<menu_item_call label="Copiar link da câmera" name="Copy Camera Link"/>
+		<menu_item_check label="Marcadores de câmera" name="Camera Bookmarks"/>
 		<menu label="Saúde do Avatar" name="avhealth">
 			<menu_item_call label="Parar animações do Avatar" name="Stop Animating My Avatar"/>
 			<menu_item_call label="Parar animações do Avatar e revogar permissões de scripts" name="Stop Animating My Avatar With Revoke"/>
@@ -326,6 +328,7 @@
 		<menu_item_check label="Mostrar digitação no chat redirecionado" name="Show Redirected Chat Typing"/>
 		<menu_item_check label="Dividir chat redirecionado longo" name="Split Long Redirected Chat"/>
 		<menu_item_check label="Permitir anexos temporários" name="Allow Temporary Attachments"/>
+		<menu_item_check label="Clicar através de objetos @touchthis" name="Click Through TouchThis Objects"/>
 		<menu_item_check label="Proibir entrega para pasta #RLV" name="Forbid Give to #RLV"/>
 		<menu_item_check label="Vestir substitui roupas não bloqueadas" name="Wear Replaces Unlocked"/>
 		<menu_item_check label="Console" name="Console"/>
@@ -451,6 +454,7 @@
 			<menu_item_check label="Mostrar matrizes" name="Show Matrices"/>
 			<menu_item_check label="Mostrar cor sob o cursor" name="Show Color Under Cursor"/>
 			<menu_item_check label="Mostrar memória" name="Show Memory"/>
+			<menu_item_check label="Mostrar estado do controle de jogo" name="Show Game Controller State"/>
 			<menu_item_check label="Mostrar atualizações de objetos" name="Show Updates"/>
 		</menu>
 		<menu label="Profiling/Telemetria" name="Enable / Disable telemetry capture">

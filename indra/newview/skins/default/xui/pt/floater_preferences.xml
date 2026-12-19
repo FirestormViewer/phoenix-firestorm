@@ -14,6 +14,7 @@
 		<panel label="Rede e arquivos" name="input"/> 
 		<panel label="Mover e ver" name="move"/> 
 		<panel label="Atalhos de teclado" name="controls"/> 
+		<panel label="Controles de jogo" name="game_control"/> 
 		<panel label="Notificações" name="msgs"/> 
 		<panel label="Privacidade" name="im"/> 
 		<panel label="Avançado" name="advanced1"/> 

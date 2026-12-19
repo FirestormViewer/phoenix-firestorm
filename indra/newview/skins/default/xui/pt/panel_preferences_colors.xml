@@ -213,7 +213,7 @@
 			</text>
 			<color_swatch name="console_background" tool_tip="Selecione a cor de fundo do console" />
 			<slider name="console_background_opacity" label="Opacidade:" tool_tip="Selecione a opacidade do console" />
-			<slider label="Opacidade do texto suspenso:" name="FSHudTextBackgroundOpacity" tool_tip="Defina a opacidade do plano de fundo do texto flutuante" />
+			<slider label="Opacidade do texto suspenso:" name="FSHudTextBackgroundOpacity" tool_tip="Defina a opacidade do plano de fundo do texto flutuante. O plano de fundo precisa estar ativado em Preferências &gt; Interface gráfica &gt; Mundo 3D." />
 			<slider label="Opacidade do fundo do menu:" name="menu_background_alpha" tool_tip="Opacidade do fundo dos menus de contexto e da barra de menu superior (0,0 = completamente transparente, 1,0 = completamente opaco)" />
 			<text name="preferences_search_label">
                 Cores de pesquisa de configurações:

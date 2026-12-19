@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<floater name="fs_camera_bookmarks" title="Marcadores de câmera">
+	<string name="invalid_link">(link inválido)</string>
+	<string name="following">Seguindo [NAME]</string>
+	<string name="following_unnamed">Seguindo um objeto</string>
+	<string name="show_tours">Tours &gt;&gt;</string>
+	<string name="hide_tours">&lt;&lt; Tours</string>
+	<string name="compact_view">Compacto</string>
+	<string name="full_view">Completo</string>
+	<string name="no_tours">(ainda não há tours)</string>
+	<string name="new_tour_name">Minha tour</string>
+	<string name="pasted_tour_name">Tour colada</string>
+	<string name="tour_play">Reproduzir</string>
+	<string name="tour_stop">Parar</string>
+	<string name="tour_status">[TOUR]: parada [NUMBER] de [COUNT], [NAME]</string>
+	<string name="tour_status_skipped">[TOUR]: parada [NUMBER] de [COUNT], [NAME] ([SKIPPED] fora de alcance, ignorada)</string>
+	<string name="tour_duration">Paradas: [COUNT]. Uma passagem: [TIME]</string>
+	<string name="invalid_stop">[NAME] (link inválido)</string>
+	<string name="unit_degrees">graus</string>
+	<string name="move_orbit_left">Orbitar à esquerda [AMOUNT]°</string>
+	<string name="move_orbit_right">Orbitar à direita [AMOUNT]°</string>
+	<string name="move_pan_left">Girar à esquerda [AMOUNT]°</string>
+	<string name="move_pan_right">Girar à direita [AMOUNT]°</string>
+	<string name="move_push_in">Aproximar [AMOUNT]%</string>
+	<string name="move_pull_out">Afastar [AMOUNT]%</string>
+	<string name="move_rise">Subir [AMOUNT] m</string>
+	<string name="move_sink">Descer [AMOUNT] m</string>
+	<panel name="bookmarks_panel">
+		<filter_editor name="filter" label="Filtrar por nome ou região"/>
+		<button name="compact_toggle" label="Compacto" tool_tip="O modo compacto mantém só a lista de marcadores."/>
+		<button name="tours_toggle" label="&lt;&lt; Tours" tool_tip="Mostrar ou ocultar o painel de tours."/>
+		<scroll_list name="bookmarks" tool_tip="Clique duas vezes para ir à visão; uma visão em outra região oferece teleporte primeiro, e uma visão que segue algo continua seguindo. Clique com o botão direito para mais opções. Selecione vários com Ctrl ou Shift para copiar, excluir ou adicioná-los juntos a uma tour.">
+			<scroll_list.columns name="name" label="Nome"/>
+			<scroll_list.columns name="region" label="Região"/>
+		</scroll_list>
+		<button name="add_following" label="Adicionar visão seguindo o alvo" tool_tip="Salva a visão atual relativa ao que a câmera está acompanhando: o objeto ou avatar em que você deu Alt+clique, senão o objeto selecionado, senão o seu avatar."/>
+		<check_box name="follow_turns" label="Girar junto" tool_tip="A câmera também gira em relação ao alvo em movimento. Desmarcado, a câmera mantém a própria direção e só acompanha o deslocamento."/>
+		<button name="add" label="Adicionar visão atual" tool_tip="Salva a visão atual da câmera com um nome, incluindo o campo de visão e a rolagem"/>
+		<button name="paste" label="Colar links" tool_tip="Adiciona os links de câmera da área de transferência."/>
+		<button name="go" label="Ir" tool_tip="Move a câmera para a visão selecionada, teleportando antes se ela estiver em outra região"/>
+		<button name="copy" label="Copiar link" tool_tip="Copia o link da câmera da visão selecionada, para colar no chat ou em um cartão de notas. Vários selecionados são copiados como linhas 'nome: link'."/>
+		<button name="rename" label="Renomear"/>
+		<button name="update_view" label="Definir visão atual" tool_tip="Substitui a visão do marcador selecionado pela visão atual da câmera."/>
+		<button name="delete" label="Excluir"/>
+		<button name="move_up" label="Cima" tool_tip="Mover o marcador selecionado para cima"/>
+		<button name="move_down" label="Baixo" tool_tip="Mover o marcador selecionado para baixo"/>
+	</panel>
+	<panel name="tours_panel">
+		<combo_box name="tour_combo" tool_tip="A tour para editar e reproduzir"/>
+		<button name="new_tour" label="Nova" tool_tip="Começar uma tour nova e vazia"/>
+		<button name="rename_tour" label="Renomear"/>
+		<button name="delete_tour" label="Excluir"/>
+		<scroll_list name="stops" tool_tip="Os marcadores da tour. Selecione um ou vários para alterar o tempo e o movimento da câmera abaixo. Clique duas vezes para ir a um marcador.">
+			<scroll_list.columns name="name" label="Parada"/>
+			<scroll_list.columns name="fly" label="Voo s" tool_tip="Segundos de voo até aqui a partir da parada anterior"/>
+			<scroll_list.columns name="hold" label="Espera s" tool_tip="Segundos aqui"/>
+			<scroll_list.columns name="move" label="Movimento da câmera" tool_tip="O que a câmera faz enquanto permanece aqui"/>
+		</scroll_list>
+		<button name="add_stops" label="Adicionar marcadores" tool_tip="Adiciona ao final desta tour os marcadores selecionados à esquerda, na ordem (uma tour nova é criada se ainda não houver nenhuma)."/>
+		<button name="add_current_stop" label="Adicionar visão atual" tool_tip="Adiciona a visão atual da câmera ao final desta tour, sem salvá-la como marcador"/>
+		<button name="remove_stops" label="Remover" tool_tip="Remove a parada selecionada desta tour."/>
+		<button name="stop_up" label="Cima" tool_tip="Mover a parada selecionada para cima"/>
+		<button name="stop_down" label="Baixo" tool_tip="Mover a parada selecionada para baixo"/>
+		<text name="stop_editor_label">Paradas selecionadas:</text>
+		<spinner name="stop_travel" label="Voo s" tool_tip="Segundos que a câmera leva para voar até esta parada a partir da anterior"/>
+		<spinner name="stop_hold" label="Espera s" tool_tip="Segundos que a câmera permanece nesta parada, movendo-se conforme definido abaixo"/>
+		<combo_box name="stop_ease" tool_tip="Como a câmera acelera e desacelera ao voar até aqui. Suave começa e chega devagar; linear mantém velocidade constante, para um plano contínuo entre paradas sem espera; entrada suave começa devagar; saída suave chega devagar.">
+			<combo_box.item label="Suave" name="smooth"/>
+			<combo_box.item label="Entrada suave" name="ease_in"/>
+			<combo_box.item label="Saída suave" name="ease_out"/>
+		</combo_box>
+		<combo_box name="stop_move" tool_tip="Estilo de movimento da câmera enquanto permanece no lugar. Orbitar circula o ponto observado; girar vira a câmera no lugar; aproximar e afastar movem em direção ou para longe desse ponto; subir e descer movem na vertical.">
+			<combo_box.item label="Parada" name="none"/>
+			<combo_box.item label="Orbitar à esquerda" name="orbit_left"/>
+			<combo_box.item label="Orbitar à direita" name="orbit_right"/>
+			<combo_box.item label="Girar à esquerda" name="pan_left"/>
+			<combo_box.item label="Girar à direita" name="pan_right"/>
+			<combo_box.item label="Aproximar" name="push_in"/>
+			<combo_box.item label="Afastar" name="pull_out"/>
+			<combo_box.item label="Subir" name="rise"/>
+			<combo_box.item label="Descer" name="sink"/>
+		</combo_box>
+		<spinner name="stop_amount" tool_tip="Quanto a câmera se move durante a espera: graus para orbitar e girar, percentual da distância para aproximar e afastar, metros para subir e descer"/>
+		<combo_box name="tour_repeat" tool_tip="Depois da última parada: permanecer lá, recomeçar na primeira, ou voltar pelas paradas e repetir">
+			<combo_box.item label="Reproduzir uma vez" name="once"/>
+			<combo_box.item label="Ida e volta" name="bounce"/>
+		</combo_box>
+		<combo_box name="tour_path" tool_tip="Reto voa em linha de parada em parada; curvo passa pelas paradas em uma curva suave, para um plano contínuo (com paradas lineares sem espera)">
+			<combo_box.item label="Caminho reto" name="straight"/>
+			<combo_box.item label="Caminho curvo" name="curved"/>
+		</combo_box>
+		<spinner name="tour_speed" label="Velocidade" tool_tip="Velocidade de reprodução."/>
+		<check_box name="tour_hide_ui" label="Ocultar interface" tool_tip="Oculta a interface enquanto a tour é reproduzida. ESC encerra a tour e traz a interface de volta."/>
+		<button name="play_tour" label="Reproduzir" tool_tip="Faz a câmera passar pelas paradas em ordem, a partir da selecionada (ou da primeira). Paradas que exigiriam teleporte, ou que estão além das restrições da câmera, são ignoradas. Esc ou andar encerra a tour."/>
+		<button name="go_stop" label="Ir à parada" tool_tip="Move a câmera para a parada selecionada"/>
+		<button name="copy_tour" label="Copiar tour" tool_tip="Copia esta tour como texto, com nome, opções e o tempo e movimento de cada parada, para compartilhar. Colar tour transforma o texto de volta na tour."/>
+		<button name="paste_tour" label="Colar tour" tool_tip="Adiciona a tour da área de transferência como uma tour nova."/>
+	</panel>
+</floater>
