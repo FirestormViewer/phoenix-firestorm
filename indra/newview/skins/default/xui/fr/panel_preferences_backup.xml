@@ -99,7 +99,6 @@
 						</row>
 						<row name="restore_folders_row_fonts">
 							<column name="restore_global_folders_label">Polices personnalisées</column>
-							<column name="value">polices</column>
 						</row>
 						<row name="restore_folders_row_windlight">
 							<column name="restore_global_folders_label">Windlight (Obligatoire)</column>

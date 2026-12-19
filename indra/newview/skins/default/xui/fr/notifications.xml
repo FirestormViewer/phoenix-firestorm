@@ -6013,7 +6013,7 @@ Impossible de suivre le lien de la caméra : les téléportations sont limitées
 Impossible de créer un lien vers la caméra : les noms des zones sont masqués par RLVa.
 	</notification>
 	<notification name="FSCameraLinkGaveUp">
-La vue de la caméra dans &lt;nolink&gt;[RÉGION]&lt;/nolink&gt; a été interrompue : vous n'êtes pas arrivé dans cette région dans la minute qui a suivi.
+La vue de la caméra dans &lt;nolink&gt;[REGION]&lt;/nolink&gt; a été interrompue : vous n'êtes pas arrivé dans cette région dans la minute qui a suivi.
 	</notification>
 	<notification name="FSCameraLinkTargetGone">
 La cible suivie a disparu ; la caméra est revenue au point de suivi initial.
@@ -6055,7 +6055,7 @@ Nom de l'étape du circuit :
 		</form>
 	</notification>
 	<notification name="FSCameraTourDelete">
-Souhaitez-vous supprimer le parcours virtuel « [NOM] » ? Ses signets seront conservés dans votre liste de signets.
+Souhaitez-vous supprimer le parcours virtuel « [NAME] » ? Ses signets seront conservés dans votre liste de signets.
 		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
 	</notification>
 	<notification name="FSCameraBookmarkPasteNone">

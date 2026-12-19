@@ -1685,9 +1685,6 @@ http://secondlife.com/support pour vous aider à résoudre ce problème.
 	<string name="InventoryNoMatchingRecentItems">
 		Vous n'avez pas trouvé ce que vous cherchiez ? Essayez [secondlife:///app/inventory/filters Afficher les filtres].
 	</string>
-	<string name="InventoryNoMatchingRecentItems">
-		Avez-vous trouvé ce que vous cherchiez ? Essayez [secondlife:///app/inventory/filters Show filters].
-	</string>
 	<string name="InventoryNoMatchingFavorites">
 		Vous n'avez ajouté aucun article à vos favoris.
 	</string>
@@ -6662,7 +6659,7 @@ correctement. Si vous continuez à recevoir ce message d&apos;erreur, veuillez v
 		Suivi [NAME].
 	</string>
 	<string name="FSCmdLineTrackPosNotFound">
-		Impossible de trouver un avatar correspondant à « [NOM] » sur le radar.
+		Impossible de trouver un avatar correspondant à « [NAME] » sur le radar.
 	</string>
 	<string name="FSCmdLineTrackPosMapError">
 		Impossible d'ouvrir la carte du monde.
@@ -6671,22 +6668,22 @@ correctement. Si vous continuez à recevoir ce message d&apos;erreur, veuillez v
 		Signets de caméra (utilisation : cmd add [nom], cmd follow [nom], cmd followturn [nom], cmd go [nom], cmd print [nom], cmd tour [nom], cmd stop, cmd list). La commande « print » affiche le lien vers la vue actuelle, ou vers un signet, dans le chat de proximité. La commande « follow » maintient la caméra orientée vers ce sur quoi elle est focalisée : un clic avec la touche Alt, l'objet sélectionné ou votre avatar ; la commande « followturn » permet également de pivoter avec cet élément. Le mot-clé correspond au paramètre FSCmdLineCamBookmark.
 	</string>
 	<string name="FSCmdLineCamBookmarkAdded">
-		Signet « [NOM] » ajouté : [LIEN]
+		Signet « [NAME] » ajouté : [LINK]
 	</string>
 	<string name="FSCmdLineCamBookmarkGo">
-		Accéder au signet « [NOM] » de la caméra.
+		Accéder au signet « [NAME] » de la caméra.
 	</string>
 	<string name="FSCmdLineCamBookmarkNotFound">
-		Aucun signet de caméra ne correspond à « [NOM] ».
+		Aucun signet de caméra ne correspond à « [NAME] ».
 	</string>
 	<string name="FSCmdLineCamBookmarkRlvLocation">
 		Impossible d'imprimer le lien de la caméra : les noms des régions sont masqués par RLVa.
 	</string>
 	<string name="FSCmdLineCamTourNotFound">
-		Aucune visite guidée par caméra ne correspond à « [NOM] ».
+		Aucune visite guidée par caméra ne correspond à « [NAME] ».
 	</string>
 	<string name="FSCmdLineCamTourPlaying">
-		Lancer la visite guidée « [NOM] ». Appuyez sur la touche Échap pour y mettre fin.
+		Lancer la visite guidée « [NAME] ». Appuyez sur la touche Échap pour y mettre fin.
 	</string>
 	<string name="FSCmdLineCamTourStopped">
 		La visite guidée par caméra s'est terminée.

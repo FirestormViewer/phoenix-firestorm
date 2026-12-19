@@ -112,7 +112,7 @@
 	</tab_container>
 	<combo_box name="axis_input_selector">
 		<combo_box.item label="Manette Gauche ↔" name="axis_leftx"/>
-		<combo_box.item label="Manette Gauche ↔" name="axis_lefty"/>
+		<combo_box.item label="Manette Gauche ↕" name="axis_lefty"/>
 		<combo_box.item label="Manette Droite ↔" name="axis_rightx"/>
 		<combo_box.item label="Manette Droite ↕" name="axis_righty"/>
 		<combo_box.item label="Déclencheurs ↘↙" name="axis_triggers"/>
@@ -120,7 +120,7 @@
 	</combo_box>
 	<combo_box name="axis_output_selector">
 		<combo_box.item label="Manette Gauche ↔" name="axis_0"/>
-		<combo_box.item label="Manette Gauche ↔" name="axis_1"/>
+		<combo_box.item label="Manette Gauche ↕" name="axis_1"/>
 		<combo_box.item label="Manette Droite ↔" name="axis_2"/>
 		<combo_box.item label="Manette Droite ↕" name="axis_3"/>
 		<combo_box.item label="Déclencheur Gauche ↘" name="axis_4"/>
