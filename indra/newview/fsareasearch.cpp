@@ -1737,7 +1737,7 @@ void FSPanelAreaSearchList::exportCallback(LLHandle<FSPanelAreaSearchList> handl
     FSScrollListCtrl* list = self->mResultList;
     const S32 column_count = list->getNumColumns();
 
-    // Header row: column labels as shown in the list, plus the object UUID
+    // Header row: column labels as shown in the list
     for (S32 i = 0; i < column_count; ++i)
     {
         LLScrollListColumn* column = list->getColumn(i);
@@ -1746,9 +1746,8 @@ void FSPanelAreaSearchList::exportCallback(LLHandle<FSPanelAreaSearchList> handl
         {
             label = column->mName;
         }
-        file << csvEscape(label) << ",";
+        file << csvEscape(label) << (i < column_count - 1 ? "," : "\r\n");
     }
-    file << "UUID\r\n";
 
     S32 rows = 0;
     for (LLScrollListItem* item : list->getAllData())
@@ -1760,9 +1759,8 @@ void FSPanelAreaSearchList::exportCallback(LLHandle<FSPanelAreaSearchList> handl
         for (S32 i = 0; i < column_count; ++i)
         {
             LLScrollListCell* cell = item->getColumn(i);
-            file << csvEscape(cell ? cell->getValue().asString() : "") << ",";
+            file << csvEscape(cell ? cell->getValue().asString() : "") << (i < column_count - 1 ? "," : "\r\n");
         }
-        file << item->getValue().asString() << "\r\n";
         ++rows;
     }
     file.close();
