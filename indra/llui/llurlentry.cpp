@@ -1379,7 +1379,7 @@ std::string LLUrlEntryPlace::getLabel(const std::string &url, const LLUrlLabelCa
     // label like in SL, e.g. "Region (X,Y,Z)".
     if (uri.scheme() == "hop")
     {
-        static LLCachedControl<std::string> current_grid(*LLUI::getInstance()->mSettingGroups["config"], "CurrentGrid", "");
+        static LLUICachedControl<std::string> current_grid("CurrentGrid", "");
         if (path_array.size() < 3 || LLStringUtil::compareInsensitive(uri.hostNameAndPort(), current_grid()) != 0)
         {
             // Different grid, so display the full hop:// address
