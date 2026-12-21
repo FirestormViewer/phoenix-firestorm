@@ -87,9 +87,20 @@ LLToastGroupNotifyPanel::LLToastGroupNotifyPanel(const LLNotificationPtr& notifi
     args["[GROUPNAME]"] = LLSLURL("group", groupData.mID, "inspect").getSLURLString();
     from = LLTrans::getString("GroupNotifySender", args);
 
+    // <FS> Make the sender name a link that opens the sender's profile
+    const std::string from_tooltip = from;
+    const LLUUID sender_id = payload["sender_id"].asUUID();
+    if (sender_id.notNull() && !from_name.empty())
+    {
+        args["[SENDER]"] = "[" + LLSLURL("agent", sender_id, "about").getSLURLString() + " " + from_name + "]";
+        from = LLTrans::getString("GroupNotifySender", args);
+    }
+    // </FS>
+
     LLTextBox* pTitleText = getChild<LLTextBox>("title");
     pTitleText->setValue(from);
-    pTitleText->setToolTip(from);
+    //pTitleText->setToolTip(from);
+    pTitleText->setToolTip(from_tooltip); // </FS> Keep the tooltip free of link markup
 
     //message subject
     const std::string& subject = payload["subject"].asString();
