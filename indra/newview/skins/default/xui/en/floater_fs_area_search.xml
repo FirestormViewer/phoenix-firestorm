@@ -109,15 +109,6 @@
 			 left="10"
 			 bottom="-6"
 			 follows="left|bottom"/>
-			<text
-			 name="counter"
-			 height="15"
-			 width="220"
-			 left_delta="85"
-			 bottom="-9"
-			 follows="left|bottom">
-				Listed | Pending | Total
-			</text>
 			<button
 			 name="export_csv"
 			 label="Export"
@@ -128,14 +119,23 @@
 			 left_pad="5"
 			 bottom="-6"
 			 follows="left|bottom"/>
+			<text
+			 name="counter"
+			 height="15"
+			 width="220"
+			 left_delta="85"
+			 bottom="-9"
+			 follows="left|bottom">
+				Listed | Pending | Total
+			</text>
 			<check_box
 			 follows="right|bottom"
-			 height="16"
+			 height="20"
 			 left_pad="95"
 			 width="80"
 			 name="beacons"
 			 label="Show beacons"
-			 bottom="-9"/>
+			 bottom="-6"/>
 		</panel>
 		<panel
 		 border="true"

@@ -18,7 +18,7 @@
 			</fs_scroll_list>
 			<button name="Refresh" label="Actualiser"/>
 			<text name="counter">Listés | En attente | Total</text>
-			<check_box name="beacons" label="Afficher les balises" left_pad="160"/>
+			<check_box name="beacons" label="Afficher les balises" left_pad="75"/>
 		</panel>
 		<panel label="Recherche" name="area_search_find_panel">
 			<text name="name_label">Nom :</text>

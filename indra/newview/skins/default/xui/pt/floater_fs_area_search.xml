@@ -24,7 +24,7 @@
 			<text name="counter" left_delta="110">
 				Listados | Pendentes | Total
 			</text>
-			<check_box name="beacons" label="Mostrar beacons" left_pad="90" width="170"/>
+			<check_box name="beacons" label="Mostrar beacons" left_pad="35" width="150"/>
 		</panel>
 		<panel label="Buscar" name="area_search_find_panel">
 			<text name="name_label">

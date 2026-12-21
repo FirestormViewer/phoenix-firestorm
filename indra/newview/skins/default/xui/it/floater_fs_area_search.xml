@@ -24,7 +24,7 @@
 			<text name="counter">
 				elencati | in corso | totali
 			</text>
-			<check_box name="beacons" label="Mostra marcatori" left_pad="170"/>
+			<check_box name="beacons" label="Mostra marcatori" left_pad="85"/>
 		</panel>
 		<panel label="Trova" name="area_search_find_panel" >
 			<text name="name_label">

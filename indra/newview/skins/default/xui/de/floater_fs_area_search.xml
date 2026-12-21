@@ -24,7 +24,8 @@
 			<text name="counter" left_delta="110">
 				Gelistet | Offen | Total
 			</text>
-			<check_box name="beacons" label="Strahlmarkierung anzeigen" left_pad="90" width="170"/>
+			<button name="export_csv" label="Exportieren" tool_tip="Speichert alle Ergebnisse in der Liste in eine CSV-Datei"  width="100"/>
+			<check_box name="beacons" label="Markierung anzeigen" left_pad="10" width="170"/>
 		</panel>
 		<panel label="Suchen" name="area_search_find_panel">
 			<text name="name_label">
