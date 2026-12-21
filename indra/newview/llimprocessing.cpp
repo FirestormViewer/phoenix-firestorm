@@ -1523,7 +1523,7 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
             {
 
                 //LLPanelGroup::showNotice(subj, mes, group_id, has_inventory, item_name, info);
-                LLPanelGroup::showNotice(subj, mes, group_id, has_inventory, item_name, info, agent_id); // </FS> Pass the sender id
+                LLPanelGroup::showNotice(subj, mes, group_id, has_inventory, item_name, info, agent_id, session_id); // </FS> Pass the sender and notice ids
             }
             else
             {

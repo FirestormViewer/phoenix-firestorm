@@ -59,6 +59,7 @@
 #include "llviewercontrol.h"    // <FS:CR> FIRE-11247 - gSavedSettings
 // <FS> Info icon in the From column that opens the sender's profile
 #include "llavataractions.h"
+#include "rlvactions.h"
 #include "llcachename.h"
 #include "llfloater.h"
 #include "llscrolllistcolumn.h"
@@ -637,7 +638,7 @@ void LLPanelGroupNotices::onSelectNotice(LLUICtrl* ctrl, void* data)
     msg->nextBlock("Data");
     msg->addUUID("GroupNoticeID",item->getUUID());
     gAgent.sendReliableMessage();
-    self->mRequestedNoticeID = item->getUUID(); // </FS> Remember which notice the reply belongs to
+    self->mRequestedNoticeIDs.insert(item->getUUID()); // </FS> Remember which notices replies can belong to
 
     LL_DEBUGS() << "Item " << item->getUUID() << " selected." << LL_ENDL;
 }
@@ -649,20 +650,52 @@ void LLPanelGroupNotices::showNotice(const std::string& subject,
                                      // <FS> Pass the sender id so the From column icon can open the sender's profile
                                      //LLOfferInfo* inventory_offer)
                                      LLOfferInfo* inventory_offer,
-                                     const LLUUID& sender_id)
+                                     const LLUUID& sender_id,
+                                     const LLUUID& notice_id)
                                      // </FS>
 {
     arrangeNoticeView(VIEW_PAST_NOTICE);
 
-    // <FS> Remember the sender, and open their profile if the From column icon asked for it
-    if (sender_id.notNull() && mRequestedNoticeID.notNull())
+    // <FS> Remember the sender, and open their profile if the From column icon asked for it.
+    // Work out which notice this reply is for: the server's id for it when it matches a notice
+    // we asked for, otherwise the only outstanding request. With several requests in flight and
+    // no matching id, don't guess, so a quick click on another notice can't mix up senders.
+    LLUUID reply_notice_id;
+    if (notice_id.notNull() && mRequestedNoticeIDs.count(notice_id))
     {
-        mNoticeSenders[mRequestedNoticeID] = sender_id;
-        if (mOpenProfileForNoticeID == mRequestedNoticeID)
+        reply_notice_id = notice_id;
+    }
+    else if (mRequestedNoticeIDs.size() == 1 && (notice_id.isNull() || !mKnownNoticeIds.count(notice_id)))
+    {
+        reply_notice_id = *mRequestedNoticeIDs.begin();
+    }
+
+    if (reply_notice_id.notNull())
+    {
+        mRequestedNoticeIDs.erase(reply_notice_id);
+        if (sender_id.notNull())
+        {
+            mNoticeSenders[reply_notice_id] = sender_id;
+            if (mOpenProfileForNoticeID == reply_notice_id)
+            {
+                mOpenProfileForNoticeID.setNull();
+                if (RlvActions::canShowName(RlvActions::SNC_DEFAULT, sender_id))
+                {
+                    LLAvatarActions::showProfile(sender_id);
+                }
+            }
+        }
+        else if (mOpenProfileForNoticeID == reply_notice_id)
         {
             mOpenProfileForNoticeID.setNull();
-            LLAvatarActions::showProfile(sender_id);
         }
+    }
+    else if (!mRequestedNoticeIDs.empty())
+    {
+        // Can't tell which request this answers: forget the outstanding ones rather than
+        // keep stale entries around. Clicking the icon again simply asks again.
+        mRequestedNoticeIDs.clear();
+        mOpenProfileForNoticeID.setNull();
     }
     // </FS>
 
@@ -723,7 +756,7 @@ void LLPanelGroupNotices::setGroupID(const LLUUID& id)
 
     // <FS> Info icon in the From column: senders are per group
     mNoticeSenders.clear();
-    mRequestedNoticeID.setNull();
+    mRequestedNoticeIDs.clear();
     mOpenProfileForNoticeID.setNull();
     // </FS>
 
@@ -746,7 +779,8 @@ void LLPanelGroupNotices::setGroupID(const LLUUID& id)
 // Works like the info icon next to names in the group members list.
 bool LLPanelGroupNotices::handleToolTip(S32 x, S32 y, MASK mask)
 {
-    if (mNoticesList && mNoticesList->isInVisibleChain())
+    // Hide the icon while RLVa is hiding names
+    if (mNoticesList && mNoticesList->isInVisibleChain() && RlvActions::canShowName(RlvActions::SNC_DEFAULT))
     {
         S32 list_x = 0, list_y = 0;
         localPointToOtherView(x, y, &list_x, &list_y, mNoticesList);
@@ -799,11 +833,20 @@ bool LLPanelGroupNotices::handleToolTip(S32 x, S32 y, MASK mask)
 
 void LLPanelGroupNotices::onClickSenderProfile(const LLUUID& notice_id, const std::string& from_name)
 {
+    // RLVa may have started hiding names since the icon was shown
+    if (!RlvActions::canShowName(RlvActions::SNC_DEFAULT))
+    {
+        return;
+    }
+
     // Sender already known from opening this notice
     auto it = mNoticeSenders.find(notice_id);
     if (it != mNoticeSenders.end())
     {
-        LLAvatarActions::showProfile(it->second);
+        if (RlvActions::canShowName(RlvActions::SNC_DEFAULT, it->second))
+        {
+            LLAvatarActions::showProfile(it->second);
+        }
         return;
     }
 
@@ -820,7 +863,10 @@ void LLPanelGroupNotices::onClickSenderProfile(const LLUUID& notice_id, const st
         if (sender_id.notNull())
         {
             mNoticeSenders[notice_id] = sender_id;
-            LLAvatarActions::showProfile(sender_id);
+            if (RlvActions::canShowName(RlvActions::SNC_DEFAULT, sender_id))
+            {
+                LLAvatarActions::showProfile(sender_id);
+            }
             return;
         }
     }

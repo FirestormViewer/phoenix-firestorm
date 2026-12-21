@@ -64,7 +64,8 @@ public:
                     // <FS> Pass the sender id so the From column icon can open the sender's profile
                     //LLOfferInfo* inventory_offer);
                     LLOfferInfo* inventory_offer,
-                    const LLUUID& sender_id = LLUUID::null);
+                    const LLUUID& sender_id = LLUUID::null,
+                    const LLUUID& notice_id = LLUUID::null);
                     // </FS>
 
     void refreshNotices();
@@ -83,7 +84,7 @@ private:
     void onClickSenderProfile(const LLUUID& notice_id, const std::string& from_name);
 
     std::map<LLUUID, LLUUID> mNoticeSenders; // notice id -> sender id, learned when a notice is opened
-    LLUUID mRequestedNoticeID;               // last notice requested from the server
+    std::set<LLUUID> mRequestedNoticeIDs;    // notices requested from the server and not yet answered
     LLUUID mOpenProfileForNoticeID;          // open this notice's sender profile once its sender is known
     // </FS>
 

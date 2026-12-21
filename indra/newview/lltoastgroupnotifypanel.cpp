@@ -51,6 +51,7 @@
 
 #include "llgroupactions.h"
 #include "llslurl.h"
+#include "rlvactions.h" // <FS> Don't link the sender while RLVa hides names
 
 const S32 LLToastGroupNotifyPanel::DEFAULT_MESSAGE_MAX_LINE_COUNT   = 7;
 
@@ -90,7 +91,7 @@ LLToastGroupNotifyPanel::LLToastGroupNotifyPanel(const LLNotificationPtr& notifi
     // <FS> Make the sender name a link that opens the sender's profile
     const std::string from_tooltip = from;
     const LLUUID sender_id = payload["sender_id"].asUUID();
-    if (sender_id.notNull() && !from_name.empty())
+    if (sender_id.notNull() && !from_name.empty() && RlvActions::canShowName(RlvActions::SNC_DEFAULT, sender_id))
     {
         args["[SENDER]"] = "[" + LLSLURL("agent", sender_id, "about").getSLURLString() + " " + from_name + "]";
         from = LLTrans::getString("GroupNotifySender", args);
