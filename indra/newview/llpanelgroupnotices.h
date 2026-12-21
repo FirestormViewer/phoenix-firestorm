@@ -61,7 +61,11 @@ public:
                     const std::string& message,
                     const bool& has_inventory,
                     const std::string& inventory_name,
-                    LLOfferInfo* inventory_offer);
+                    // <FS> Pass the sender id so the From column icon can open the sender's profile
+                    //LLOfferInfo* inventory_offer);
+                    LLOfferInfo* inventory_offer,
+                    const LLUUID& sender_id = LLUUID::null);
+                    // </FS>
 
     void refreshNotices();
     void updateSelected(); // FS:Beq FIRE-30667 group notices hang
@@ -70,7 +74,19 @@ public:
 
     virtual void setGroupID(const LLUUID& id);
 
+    // <FS> Info icon in the From column that opens the sender's profile
+    /*virtual*/ bool handleToolTip(S32 x, S32 y, MASK mask);
+    // </FS>
+
 private:
+    // <FS> Info icon in the From column that opens the sender's profile
+    void onClickSenderProfile(const LLUUID& notice_id, const std::string& from_name);
+
+    std::map<LLUUID, LLUUID> mNoticeSenders; // notice id -> sender id, learned when a notice is opened
+    LLUUID mRequestedNoticeID;               // last notice requested from the server
+    LLUUID mOpenProfileForNoticeID;          // open this notice's sender profile once its sender is known
+    // </FS>
+
     static void onClickRemoveAttachment(void* data);
     static void onClickOpenAttachment(void* data);
     static void onClickSendMessage(void* data);

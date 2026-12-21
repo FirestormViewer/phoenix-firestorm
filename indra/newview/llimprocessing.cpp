@@ -1522,7 +1522,8 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
             if (IM_GROUP_NOTICE_REQUESTED == dialog)
             {
 
-                LLPanelGroup::showNotice(subj, mes, group_id, has_inventory, item_name, info);
+                //LLPanelGroup::showNotice(subj, mes, group_id, has_inventory, item_name, info);
+                LLPanelGroup::showNotice(subj, mes, group_id, has_inventory, item_name, info, agent_id); // </FS> Pass the sender id
             }
             else
             {
