@@ -1224,7 +1224,8 @@ void LLAgent::setRegion(LLViewerRegion *regionp)
                 // Set the region to the desired interest list mode
                 if (getInterestListMode() == IL_MODE_360)
                 {
-                    changeInterestListMode(IL_MODE_360);
+                    // The agent is already in this mode, so changeInterestListMode() would do nothing
+                    regionp->setInterestListMode(IL_MODE_360);
                     regionp->setCapabilitiesReceivedCallback(LLAgent::capabilityReceivedCallback);
                 }
                 // </FS:Beq>
