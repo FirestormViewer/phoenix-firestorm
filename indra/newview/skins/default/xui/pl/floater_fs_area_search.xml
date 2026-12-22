@@ -3,10 +3,10 @@
 	<tab_container name="area_searchtab">
 		<panel name="area_search_list_panel" label="Lista">
 			<panel.string name="ListedPendingTotalBlank">
-				Na liście | Zostało | W sumie
+				Na liście | Zostało | Razem
 			</panel.string>
 			<panel.string name="ListedPendingTotalFilled">
-				[LISTED] na liście | [PENDING] zostało | [TOTAL] w sumie
+				[LISTED] na liście | [PENDING] zostało | [TOTAL] razem
 			</panel.string>
 			<fs_scroll_list name="result_list">
 				<fs_scroll_list.columns name="distance" label="Odl." tool_tip="Odległość obiektu od Twojego awatara."/>
@@ -21,8 +21,9 @@
 				<fs_scroll_list.columns name="last_owner" label="Ostatni właściciel" tool_tip="Do kogo obiekt ostatnio należał."/>
 			</fs_scroll_list>
 			<button name="Refresh" label="Odśwież"/>
+			<button name="export_csv" label="Eksportuj" tool_tip="Zapisz wszystkie wyniki z listy do pliku CSV"/>
 			<text name="counter">
-				Na liście | Zostało | W sumie
+				Na liście | Zostało | Razem
 			</text>
 			<check_box name="beacons" label="Pokazuj emitery"/>
 		</panel>
