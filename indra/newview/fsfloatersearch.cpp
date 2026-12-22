@@ -1088,7 +1088,7 @@ void FSPanelSearchPeople::onAvatarNameCallback(const LLUUID& id, const LLAvatarN
         data["columns"][0]["type"] = "icon";
         data["columns"][0]["value"] = "icon_avatar_offline.tga";
 
-        data["columns"][1]["name"] = "username";
+        data["columns"][1]["column"] = "username";
         data["columns"][1]["value"] = av_name.getUserName();
 
         content["name"] = av_name.getUserName();
@@ -2995,7 +2995,7 @@ void FSPanelSearchWeb::loadURL(const SearchQuery &p)
     if (!LLGridManager::getInstance()->isInSecondLife())
     {
         // work out the subdir to use based on the requested category
-        LLSD subs = LLSD().with("CATEGORY", (mCategoryPaths.has(p.category()) ? mCategoryPaths[p.category()].asString() : mCategoryPaths["all"].asString()));
+        subs["CATEGORY"] = mCategoryPaths.has(p.category()) ? mCategoryPaths[p.category()].asString() : mCategoryPaths["all"].asString();
     }
 
     // add the search query string

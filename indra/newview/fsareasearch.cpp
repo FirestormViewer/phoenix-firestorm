@@ -1949,7 +1949,7 @@ void FSPanelAreaSearchList::updateName(const LLUUID& id, const std::string& name
             mResultList->setNeedsSort();
         }
 
-        if (owner_column && (id == details.owner_id))
+        if (owner_column && (id == details.ownership_id))
         {
             LLScrollListText* owner_text = (LLScrollListText*)item->getColumn(owner_column->mIndex);
             owner_text->setText(RLVa_hideNameIfRestricted(name));
