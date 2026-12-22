@@ -4612,7 +4612,7 @@ void LLMeshRepository::notifyLoadedMeshes()
             args["VALUE"] = llformat("%d", meshMaxConcurrentRequests());
             args["MAX"] = llformat("%d", MESH_CONCURRENT_REQUEST_LIMIT);
             args["DEFAULT"] = llformat("%d", mesh_max_concurrent_requests_default);
-            args["DEBUGNAME"] = "MeshMaxConccurrentRequests";
+            args["DEBUGNAME"] = "MeshMaxConcurrentRequests";
             LLNotificationsUtil::add("MeshMaxConcurrentReqTooHigh", args);
             gSavedSettings.setU32("MeshMaxConcurrentRequests", mesh_max_concurrent_requests_default);
         }
@@ -4642,7 +4642,7 @@ void LLMeshRepository::notifyLoadedMeshes()
             args["VALUE"] = llformat("%d", mesh2MaxConcurrentRequests());
             args["MAX"] = llformat("%d", MESH2_CONCURRENT_REQUEST_LIMIT);
             args["DEFAULT"] = llformat("%d", mesh2_max_concurrent_requests_default);
-            args["DEBUGNAME"] = "Mesh2MaxConccurrentRequests";
+            args["DEBUGNAME"] = "Mesh2MaxConcurrentRequests";
             LLNotificationsUtil::add("MeshMaxConcurrentReqTooHigh", args);
             gSavedSettings.setU32("Mesh2MaxConcurrentRequests", mesh2_max_concurrent_requests_default);
         }
