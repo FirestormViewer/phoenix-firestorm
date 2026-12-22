@@ -356,8 +356,17 @@ void FSCameraBookmarkStore::load()
         return;
     }
     LLSD data;
-    LLSDSerialize::fromXMLDocument(data, file);
+    const bool parsed = LLSDSerialize::fromXMLDocument(data, file) != LLSDParser::PARSE_FAILURE && data.isMap();
     file.close();
+    if (!parsed)
+    {
+        // The next save would overwrite it, so keep the damaged file for the user to repair.
+        const std::string backup = filename + ".damaged";
+        LL_WARNS() << "Couldn't read camera bookmarks file " << filename << ", keeping it as " << backup << LL_ENDL;
+        LLFile::remove(backup, ENOENT);
+        LLFile::rename(filename, backup);
+        return;
+    }
 
     const LLSD bookmarks = data.get("bookmarks");
     // Drop unusable entries. (Version mismatch or manual editing error)
