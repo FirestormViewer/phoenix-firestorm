@@ -382,6 +382,8 @@ bool FSPosingMotion::motionAnimatesJoints(const std::vector<S32>& recapturedJoin
     {
         JointMotion* jm = mJointMotionList->getJointMotion(i);
         LLJoint*     joint = mCharacter->getJoint(jm->mJointName);
+        if (!joint) // animations can name joints this skeleton doesn't have
+            continue;
 
         if (std::find(recapturedJointNumbers.begin(), recapturedJointNumbers.end(), joint->getJointNum()) == recapturedJointNumbers.end())
             continue;
