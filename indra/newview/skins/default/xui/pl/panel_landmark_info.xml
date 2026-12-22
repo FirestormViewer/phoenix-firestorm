@@ -3,6 +3,7 @@
 	<string name="title_create_landmark" value="Zapamiętaj miejsce (LM)"/>
 	<string name="title_edit_landmark" value="Edytuj landmark"/>
 	<string name="title_landmark" value="Landmark (LM)"/>
+	<string name="not_available" value="(niedostępne)"/>
 	<string name="unknown" value="(nieznane)"/>
 	<string name="public" value="(publiczne)"/>
 	<string name="server_update_text">
