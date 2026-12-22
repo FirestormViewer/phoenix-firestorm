@@ -107,13 +107,20 @@ void FSFloaterObjectExport::onIdle()
         else if (mWaitTimer.getElapsedTimeF32() > MAX_INVENTORY_WAIT_TIME)
         {
             mWaitTimer.start();
-            for (uuid_vec_t::const_iterator iter = mInventoryRequests.begin(); iter != mInventoryRequests.end(); ++iter)
+            for (uuid_vec_t::iterator iter = mInventoryRequests.begin(); iter != mInventoryRequests.end(); )
             {
                 LLViewerObject* object = gObjectList.findObject((*iter));
+                if (!object)
+                {
+                    LL_WARNS("export") << "Object " << (*iter).asString() << " went away before its inventory arrived." << LL_ENDL;
+                    iter = mInventoryRequests.erase(iter);
+                    continue;
+                }
                 object->dirtyInventory();
                 object->requestInventory();
 
                 LL_DEBUGS("export") << "re-requested inventory of " << (*iter).asString() << LL_ENDL;
+                ++iter;
             }
         }
         break;
@@ -212,6 +219,9 @@ FSFloaterObjectExport::~FSFloaterObjectExport()
     {
         gIdleCallbacks.deleteFunction(FSFloaterObjectExport::onIdle, this);
     }
+
+    // textures still loading would call back into this floater
+    LLLoadedCallbackEntry::cleanUpCallbackList(&mCallbackTextureList);
 
     for (const auto& object_id : mInventoryRequests)
     {
@@ -852,7 +862,7 @@ void FSFloaterObjectExport::inventoryChanged(LLViewerObject* object, LLInventory
             FSAssetResourceData* data = new FSAssetResourceData;
             data->name = item->getName();
             data->description = item->getDescription();
-            data->user_data = this;
+            data->floater = getDerivedHandle<FSFloaterObjectExport>();
             data->uuid = item->getUUID();
 
             if (item->getAssetUUID().isNull() || item->getType() == LLAssetType::AT_NOTECARD || item->getType() == LLAssetType::AT_LSL_TEXT)
@@ -886,7 +896,13 @@ void FSFloaterObjectExport::inventoryChanged(LLViewerObject* object, LLInventory
 void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType::EType type, void* user_data, S32 status, LLExtStat ext_status)
 {
     FSAssetResourceData* data = (FSAssetResourceData*)user_data;
-    FSFloaterObjectExport* self = (FSFloaterObjectExport*)data->user_data;
+    FSFloaterObjectExport* self = data->floater.get();
+    if (!self)
+    {
+        LL_DEBUGS("export") << "Export floater closed, ignoring asset " << asset_uuid << LL_ENDL;
+        delete data;
+        return;
+    }
     LLUUID item_uuid = data->uuid;
     self->removeRequestedAsset(item_uuid);
 
@@ -922,6 +938,10 @@ void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType
     {
         std::string asset(buffer.begin(), buffer.end());
         auto position = asset.rfind("textures");
+        if (position == std::string::npos)
+        {
+            break;
+        }
         boost::regex pattern("[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}");
         boost::sregex_iterator m1(asset.begin() + position, asset.end(), pattern);
         boost::sregex_iterator m2;
@@ -971,7 +991,7 @@ void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType
 
                 FSAssetResourceData* anim_data = new FSAssetResourceData;
                 anim_data->name = anim_step->mAnimName;
-                anim_data->user_data = self;
+                anim_data->floater = data->floater;
                 anim_data->uuid = anim_step->mAnimAssetID;
 
                 LL_DEBUGS("export") << "Requesting animation asset " << anim_step->mAnimAssetID.asString() << LL_ENDL;
@@ -994,7 +1014,7 @@ void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType
 
                 FSAssetResourceData* sound_data = new FSAssetResourceData;
                 sound_data->name = sound_step->mSoundName;
-                sound_data->user_data = self;
+                sound_data->floater = data->floater;
                 sound_data->uuid = sound_step->mSoundAssetID;
 
                 LL_DEBUGS("export") << "Requesting sound asset " << sound_step->mSoundAssetID.asString() << LL_ENDL;
@@ -1290,7 +1310,7 @@ void FSFloaterObjectExport::addTexturePreview()
 FSFloaterObjectExport::FSExportCacheReadResponder::FSExportCacheReadResponder(const LLUUID& id, LLImageFormatted* image, FSFloaterObjectExport* parent)
 : mFormattedImage(image),
 mID(id),
-mParent(parent)
+mParent(parent->getDerivedHandle<FSFloaterObjectExport>())
 {
     setImage(image);
 }
@@ -1317,11 +1337,16 @@ void FSFloaterObjectExport::FSExportCacheReadResponder::setData(U8* data, S32 da
 
 void FSFloaterObjectExport::FSExportCacheReadResponder::completed(bool success)
 {
+    FSFloaterObjectExport* parent = mParent.get();
+    if (!parent)
+    {
+        return; // closed in the meantime
+    }
+
     if (success && mFormattedImage.notNull() && mImageSize > 0)
     {
         LL_DEBUGS("export") << "SUCCESS getting texture " << mID << LL_ENDL;
-        if (mParent)
-            mParent->saveFormattedImage(mFormattedImage, mID);
+        parent->saveFormattedImage(mFormattedImage, mID);
     }
     else
     {
@@ -1335,6 +1360,6 @@ void FSFloaterObjectExport::FSExportCacheReadResponder::completed(bool success)
         {
             LL_WARNS("export") << "FAILED: NULL texture " << mID << LL_ENDL;
         }
-        mParent->removeRequestedTexture(mID);
+        parent->removeRequestedTexture(mID);
     }
 }

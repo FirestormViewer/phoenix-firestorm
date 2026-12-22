@@ -40,11 +40,13 @@
 
 class LLObjectSelection;
 
+class FSFloaterObjectExport;
+
 struct FSAssetResourceData
 {
     std::string name;
     std::string description;
-    void* user_data;
+    LLHandle<FSFloaterObjectExport> floater; // the floater can be closed before the asset arrives
     LLUUID uuid;
 };
 
@@ -154,7 +156,7 @@ private:
     private:
         LLPointer<LLImageFormatted> mFormattedImage;
         LLUUID mID;
-        FSFloaterObjectExport* mParent;
+        LLHandle<FSFloaterObjectExport> mParent;
     };
 };
 
