@@ -684,7 +684,7 @@ void FSFloaterPerformance::populateObjectList()
     }
 
     LL_DEBUGS("PerfFloater") << "Attachments for frame : " << gFrameCount << " COMPLETED" << LL_ENDL;
-    mNearbyList->sortByColumn(current_sort_col, current_sort_asc);
+    mObjectList->sortByColumn(current_sort_col, current_sort_asc);
     mObjectList->setScrollPos(prev_pos);
     mObjectList->selectItemBySpecialId(prev_selected_id);
 }
@@ -886,9 +886,13 @@ void FSFloaterPerformance::populateNearbyList()
     textbox->setText(getString("tot_av_template", args));
 }
 
-void FSFloaterPerformance::detachItem(const LLUUID& item_id)
+void FSFloaterPerformance::detachItem(const LLUUID& object_id)
 {
-    LLAppearanceMgr::instance().removeItemFromAvatar(item_id);
+    // the lists hold the ids of the worn objects, not of their inventory items
+    if (LLViewerObject* object = gObjectList.findObject(object_id))
+    {
+        LLAppearanceMgr::instance().removeItemFromAvatar(object->getAttachmentItemID());
+    }
 }
 
 void FSFloaterPerformance::onChangeQuality(const LLSD& data)
