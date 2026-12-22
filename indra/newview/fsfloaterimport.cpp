@@ -59,6 +59,7 @@
 #include "lltrace.h"
 #include "fsexportperms.h"
 #include <boost/lexical_cast.hpp>
+#include <boost/lexical_cast/try_lexical_convert.hpp>
 #include "llcoros.h"
 #include "llcoproceduremanager.h"
 
@@ -71,7 +72,7 @@ struct FSResourceData
     LLWearableType::EType wearable_type;
     bool post_asset_upload;
     LLUUID post_asset_upload_id;
-    FSFloaterImport *mFloater;
+    LLHandle<FSFloaterImport> mFloater; // the floater can be closed while an upload is running
 };
 
 static void resourceDeleter(LLResourceData* resourcedata)
@@ -186,6 +187,12 @@ void FSFloaterImport::onIdle()
         }
 
         FSInventoryQueue item_queue = mInventoryQueue.back();
+        if (item_queue.object->isDead())
+        {
+            LL_WARNS("import") << "Object " << item_queue.object->getID() << " went away, not dropping " << item_queue.item->getName() << LL_ENDL;
+            mInventoryQueue.pop_back();
+            return;
+        }
         LL_DEBUGS("import") << "Dropping " << item_queue.item->getName() << " " << item_queue.item->getUUID() << " into " << item_queue.prim_name << " " << item_queue.object->getID() << LL_ENDL;
         if (item_queue.item->getType() == LLAssetType::AT_LSL_TEXT)
         {
@@ -340,6 +347,11 @@ void FSFloaterImport::processPrim(LLSD& prim)
         addAsset(prim["sculpt"]["texture"].asUUID(), LLAssetType::AT_TEXTURE);
     }
 
+    if (prim.has("light_texture"))
+    {
+        addAsset(prim["light_texture"]["texture"].asUUID(), LLAssetType::AT_TEXTURE);
+    }
+
     if (!prim.has("content"))
     {
         return;
@@ -373,6 +385,10 @@ void FSFloaterImport::processPrim(LLSD& prim)
         {
             std::string asset(buffer.begin(), buffer.end());
             auto position = asset.rfind("textures");
+            if (position == std::string::npos)
+            {
+                break;
+            }
             boost::regex pattern("[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}");
             boost::sregex_iterator m1(asset.begin() + position, asset.end(), pattern);
             boost::sregex_iterator m2;
@@ -833,6 +849,10 @@ bool FSFloaterImport::processPrimCreated(LLViewerObject* object)
         LL_DEBUGS("import") << "Found light_texture for " << prim_uuid.asString() << LL_ENDL;
         LLLightImageParams new_light_image_param_block;
         new_light_image_param_block.fromLLSD(prim["light_texture"]);
+        if (const LLUUID new_texture = mAssetMap[new_light_image_param_block.getLightTexture()]; new_texture.notNull())
+        {
+            new_light_image_param_block.setLightTexture(new_texture);
+        }
         object->setParameterEntry(LLNetworkData::PARAMS_LIGHT_IMAGE, new_light_image_param_block, true);
     }
 
@@ -1149,6 +1169,12 @@ void FSFloaterImport::postLink()
 
 void FSFloaterImport::setPrimPosition(U8 type, LLViewerObject* object, LLVector3 position, LLQuaternion rotation, LLVector3 scale)
 {
+    if (!object)
+    {
+        LL_WARNS("import") << "Object went away, can't position it." << LL_ENDL;
+        return;
+    }
+
     gMessageSystem->newMessage(_PREHASH_MultipleObjectUpdate);
     gMessageSystem->nextBlockFast(_PREHASH_AgentData);
     gMessageSystem->addUUIDFast(_PREHASH_AgentID, gAgentID);
@@ -1243,9 +1269,16 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
         perms_prefix = "Wearables";
         std::string asset(asset_data.begin(), asset_data.end());
 
-        auto position = asset.rfind("type");
+        auto position = asset.rfind("type ");
         auto end = asset.find("\n", position);
-        wearable_type = (LLWearableType::EType)boost::lexical_cast<S32>(asset.substr(position + 5, (end - (position + 5))));
+        S32 type_number = 0;
+        if (position == std::string::npos || !boost::conversion::try_lexical_convert(asset.substr(position + 5, (end - (position + 5))), type_number))
+        {
+            LL_WARNS("import") << "Wearable asset " << asset_id << " is damaged, skipping." << LL_ENDL;
+            pushNextAsset(LLUUID::null, asset_id, asset_type);
+            return;
+        }
+        wearable_type = (LLWearableType::EType)type_number;
 
         if (getChild<LLCheckBoxCtrl>("temp_asset")->get())
         {
@@ -1254,6 +1287,10 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
         }
 
         position = asset.rfind("textures");
+        if (position == std::string::npos)
+        {
+            break;
+        }
         boost::regex pattern("[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}");
         boost::sregex_iterator m1(asset.begin() + position, asset.end(), pattern);
         boost::sregex_iterator m2;
@@ -1290,7 +1327,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
             // create inventory item first
             FSResourceData* ci_data = new FSResourceData;
             ci_data->uuid = asset_id;
-            ci_data->mFloater = this;
+            ci_data->mFloater = getDerivedHandle<FSFloaterImport>();
             ci_data->asset_type = asset_type;
             ci_data->post_asset_upload = false;
             LLPointer<LLInventoryCallback> cb = new FSCreateItemCallback(ci_data);
@@ -1314,7 +1351,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
             // create inventory item first
             FSResourceData* ci_data = new FSResourceData;
             ci_data->uuid = asset_id;
-            ci_data->mFloater = this;
+            ci_data->mFloater = getDerivedHandle<FSFloaterImport>();
             ci_data->asset_type = asset_type;
             ci_data->post_asset_upload = false;
             LLPointer<LLInventoryCallback> cb = new FSCreateItemCallback(ci_data);
@@ -1364,7 +1401,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
             // create inventory item first
             FSResourceData* ci_data = new FSResourceData;
             ci_data->uuid = asset_id;
-            ci_data->mFloater = this;
+            ci_data->mFloater = getDerivedHandle<FSFloaterImport>();
             ci_data->asset_type = asset_type;
             ci_data->post_asset_upload = false;
             LLPointer<LLInventoryCallback> cb = new FSCreateItemCallback(ci_data);
@@ -1480,7 +1517,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
     }
     FSResourceData* fs_data = new FSResourceData;
     fs_data->uuid = asset_id;
-    fs_data->mFloater = this;
+    fs_data->mFloater = getDerivedHandle<FSFloaterImport>();
     fs_data->temporary = temporary;
     fs_data->inventory_item = inventory_item;
     fs_data->wearable_type = wearable_type;
@@ -1532,7 +1569,7 @@ void FSFloaterImport::onAssetUploadComplete(const LLUUID& uuid, void* userdata, 
         LL_WARNS("import")  << "Missing FSResourceData, can not continue." << LL_ENDL;
         return;
     }
-    FSFloaterImport* self = fs_data->mFloater;
+    FSFloaterImport* self = fs_data->mFloater.get();
     LLUUID asset_id = uuid;
 
     if (result >= 0)
@@ -1635,7 +1672,10 @@ void FSFloaterImport::onAssetUploadComplete(const LLUUID& uuid, void* userdata, 
                 gInventory.updateItem(new_item);
                 gInventory.notifyObservers();
                 LL_DEBUGS("import") << "Asset " << asset_id << " saved into "  << "inventory item " << item->getName() << LL_ENDL;
-                self->mAssetItemMap[asset_id] = fs_data->inventory_item;
+                if (self)
+                {
+                    self->mAssetItemMap[asset_id] = fs_data->inventory_item;
+                }
             }
             else
             {
@@ -1820,7 +1860,7 @@ FSCreateItemCallback::FSCreateItemCallback(FSResourceData* data) :
 
 void FSCreateItemCallback::fire(const LLUUID& inv_item)
 {
-    FSFloaterImport* self = mData->mFloater;
+    FSFloaterImport* self = mData->mFloater.get();
 
     if (inv_item.isNull())
     {
@@ -1833,6 +1873,12 @@ void FSCreateItemCallback::fire(const LLUUID& inv_item)
         {
             LL_WARNS("import")  << "Unable to upload next asset due to missing self." << LL_ENDL;
         }
+        return;
+    }
+
+    if (!self)
+    {
+        LL_WARNS("import") << "Import floater closed, not continuing." << LL_ENDL;
         return;
     }
 
@@ -1849,19 +1895,19 @@ void FSCreateItemCallback::fire(const LLUUID& inv_item)
 
 class UploadFlag
 {
-    FSFloaterImport *mFloater;
+    LLHandle<FSFloaterImport> mFloater;
 public:
-    UploadFlag( FSFloaterImport *aFloater )
+    UploadFlag( const LLHandle<FSFloaterImport>& aFloater )
         : mFloater( aFloater )
     {
-        if( mFloater )
-            mFloater->startUpload();
+        if( FSFloaterImport* floater = mFloater.get() )
+            floater->startUpload();
     }
 
     ~UploadFlag()
     {
-        if( mFloater )
-            mFloater->uploadDone();
+        if( FSFloaterImport* floater = mFloater.get() )
+            floater->uploadDone();
     }
 };
 
@@ -1869,8 +1915,20 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
                      LLAssetType::EType aAssetType, std::shared_ptr<LLResourceData> aResourceData)
 {
     FSResourceData* fs_data = (FSResourceData*)aResourceData->mUserData;
-    FSFloaterImport* self = fs_data->mFloater;
-    UploadFlag uploadDone( self );
+    UploadFlag uploadDone( fs_data->mFloater );
+
+    // the floater can be closed during any of the requests below
+    auto pushNextAsset = [&]( const LLUUID& new_uuid )
+    {
+        if( FSFloaterImport* self = fs_data->mFloater.get() )
+        {
+            self->pushNextAsset( new_uuid, fs_data->uuid, aResourceData->mAssetInfo.mType );
+        }
+        else
+        {
+            LL_WARNS( "import" ) << "Unable to upload next asset, the import floater was closed." << LL_ENDL;
+        }
+    };
 
     LLCore::HttpRequest::ptr_t pRequest( new LLCore::HttpRequest() );
     LLSD postResult = a_httpAdapter->postAndSuspend( pRequest, aURL, aBody );
@@ -1882,14 +1940,8 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
     {
         LL_WARNS( "import" ) << "Error " << status.toULong() << " reason: " << status.toString() << LL_ENDL;
         LL_WARNS( "import" ) << "Skipping " << fs_data->uuid.asString() << " due to upload error." << LL_ENDL;
-        if( self )
-        {
-            self->pushNextAsset( LLUUID::null, fs_data->uuid, aResourceData->mAssetInfo.mType );
-        }
-        else
-        {
-            LL_WARNS( "import" ) << "Unable to upload next asset due to missing self." << LL_ENDL;
-        }
+        pushNextAsset( LLUUID::null );
+        return;
     }
 
     std::string uploader = postResult[ "uploader" ].asString();
@@ -1897,14 +1949,14 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
     if( uploader.empty() )
     {
         LL_WARNS( "import" ) << "No upload url provided. Nothing uploaded." << LL_ENDL;
-        self->pushNextAsset( LLUUID::null, fs_data->uuid, aResourceData->mAssetInfo.mType );
+        pushNextAsset( LLUUID::null );
         return;
     }
 
     if (!LLFileSystem::getExists(aAssetId, aAssetType))
     {
         LL_WARNS() << "Asset doesn't exist in VFS anymore. Nothing uploaded." << LL_ENDL;
-        self->pushNextAsset( LLUUID::null, fs_data->uuid, aResourceData->mAssetInfo.mType );
+        pushNextAsset( LLUUID::null );
         return;
     }
 
@@ -1921,7 +1973,7 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
 
         if( (!status) || (ulstate != "complete") )
         {
-            self->pushNextAsset( LLUUID::null, fs_data->uuid, aResourceData->mAssetInfo.mType );
+            pushNextAsset( LLUUID::null );
             LL_WARNS( "import" ) << "Asset upload failed." << ll_pretty_print_sd( postContentResult) << LL_ENDL;
             return;
         }
@@ -2076,16 +2128,12 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
             gInventory.notifyObservers();
 
             LL_DEBUGS( "import" ) << "Asset " << postContentResult[ "new_asset" ].asString() << " saved into " << "inventory item " << item->getName() << LL_ENDL;
-            self->mAssetItemMap[ postContentResult[ "new_asset" ].asUUID() ] = item_id;
+            if( FSFloaterImport* self = fs_data->mFloater.get() )
+            {
+                self->mAssetItemMap[ postContentResult[ "new_asset" ].asUUID() ] = item_id;
+            }
         }
     }
 
-    if( self )
-    {
-        self->pushNextAsset( new_id, fs_data->uuid, aResourceData->mAssetInfo.mType );
-    }
-    else
-    {
-        LL_WARNS( "import" ) << "Unable to upload next asset due to missing self." << LL_ENDL;
-    }
+    pushNextAsset( new_id );
 }

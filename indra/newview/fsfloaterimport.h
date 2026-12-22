@@ -123,15 +123,15 @@ private:
     uuid_vec_t mAnimQueue;
     U32 mAnimsTotal;
     uuid_vec_t mAssetQueue;
-    U32 mAssetsTotal;
+    U32 mAssetsTotal{ 0 };
     std::map<LLUUID,LLUUID> mAssetMap;
     bool mSavedSettingShowNewInventory;
     boost::signals2::connection mObjectCreatedCallback;
 
     struct FSInventoryQueue
     {
-        LLViewerInventoryItem* item;
-        LLViewerObject* object;
+        LLPointer<LLViewerInventoryItem> item;
+        LLPointer<LLViewerObject> object;
         std::string prim_name;
     };
     std::vector<FSInventoryQueue> mInventoryQueue;
