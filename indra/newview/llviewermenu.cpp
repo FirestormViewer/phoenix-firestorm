@@ -3456,7 +3456,7 @@ void derenderObject(bool permanent)
         else if( (objp) && (gAgentID != objp->getID()) && ((rlv_handler_t::isEnabled()) || (objp->isAttachment()) || (objp->permYouOwner())) )
         {
             select_mgr->deselectObjectOnly(objp);
-            return;
+            break; // still save what was added before
         }
     }
 
