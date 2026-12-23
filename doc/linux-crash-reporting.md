@@ -41,6 +41,9 @@ the files into `dump-<uuid>/report-<dump-id>/`, including:
 - `report.json`, the local record of pending/sent/declined state;
 - `bugsplat.log`, a timestamped submission log, which stays local.
 
+When available, the CPU microcode revision appears as `system.CPU_MICROCODE` in
+`CrashContext.json` and as the `FS-CPU_Microcode` attribute on BugSplat.
+
 The snapshots prevent a later session from overwriting the files for the crash.
 Report directories have owner-only permissions and files have mode 0600.
 Concurrent dialogs/uploads for the same report are locked, and completed or

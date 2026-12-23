@@ -29,6 +29,7 @@
 #include "llstring.h"
 #include "stringize.h"
 #include "llerror.h"
+#include "fscpumicrocode.h" // <FS:Beq/> Capture CPU microcode for BugSplat.
 
 #include <iomanip>
 //#include <memory>
@@ -311,6 +312,7 @@ public:
 
     std::string getCPUFamilyName() const { return getInfo(eFamilyName, "Unset family").asString(); }
     std::string getCPUBrandName() const { return getInfo(eBrandName, "Unset brand").asString(); }
+    const std::string& getMicrocodeVersion() const { return mMicrocodeVersion; } // <FS:Beq/> Expose the cached revision.
 
     // This is virtual to support a different linux format.
     // *NOTE:Mani - I didn't want to screw up server use of this data...
@@ -352,6 +354,8 @@ public:
     }
 
 protected:
+    std::string mMicrocodeVersion; // <FS:Beq/> Cache the revision for crash reports.
+
     void setInfo(cpu_info info_type, const LLSD& value)
     {
         setInfo(cpu_info_names[info_type], value);
@@ -504,9 +508,37 @@ public:
     {
         getCPUIDInfo();
         setInfo(eFrequency, calculate_cpu_frequency(50));
+        mMicrocodeVersion = FSCpuMicrocode::formatRevision(readMicrocodeRevision()); // <FS:Beq/> Cache the Windows revision for BugSplat.
     }
 
 private:
+    // <FS:Beq> Read the Windows microcode revision for logical processor zero.
+    static std::uint32_t readMicrocodeRevision()
+    {
+        constexpr wchar_t key[] = LR"(HARDWARE\DESCRIPTION\System\CentralProcessor\0)";
+        for (const auto* name : {L"Current Record Version", L"Update Revision"})
+        {
+            std::array<std::uint32_t, 2> words{};
+            DWORD size = static_cast<DWORD>(sizeof(words));
+            DWORD type = 0;
+            const auto status = RegGetValueW(HKEY_LOCAL_MACHINE, key, name,
+                                             RRF_RT_REG_DWORD | RRF_RT_REG_BINARY | RRF_RT_REG_QWORD,
+                                             &type, words.data(), &size);
+            if (status == ERROR_SUCCESS &&
+                (type == REG_BINARY ||
+                 (type == REG_DWORD && size == sizeof(DWORD)) ||
+                 (type == REG_QWORD && size == sizeof(ULONGLONG))))
+            {
+                if (auto revision = FSCpuMicrocode::decodeWindowsRevision(words, size))
+                {
+                    return revision;
+                }
+            }
+        }
+        return 0;
+    }
+    // </FS:Beq>
+
     void getCPUIDInfo()
     {
         // http://msdn.microsoft.com/en-us/library/hskdteyh(VS.80).aspx
@@ -687,6 +719,20 @@ public:
     LLProcessorInfoDarwinImpl()
     {
         getCPUIDInfo();
+        // <FS:Beq> Read the 32-bit microcode revision on Intel Macs.
+#if LL_X86
+        if (getSysctlInt("sysctl.proc_translated") != 1)
+        {
+            std::uint32_t revision = 0;
+            size_t size = sizeof(revision);
+            if (sysctlbyname("machdep.cpu.microcode_version", &revision, &size, nullptr, 0) == 0 &&
+                size == sizeof(revision))
+            {
+                mMicrocodeVersion = FSCpuMicrocode::formatRevision(revision);
+            }
+        }
+#endif
+        // </FS:Beq>
         uint64_t frequency = getSysctlInt64("hw.cpufrequency");
         if (frequency == 0) // fallback to clockrate and tbfrequency
         {
@@ -938,6 +984,17 @@ private:
             fclose(cpuinfo_fp);
         }
 # if LL_X86
+        // <FS:Beq> Prefer the microcode revision for logical processor zero.
+        llifstream microcode_file{"/sys/devices/system/cpu/cpu0/microcode/version"};
+        std::string microcode;
+        std::getline(microcode_file, microcode);
+        auto revision = FSCpuMicrocode::parseLinuxRevision(microcode);
+        if (!revision)
+        {
+            revision = FSCpuMicrocode::parseLinuxRevision(cpuinfo["microcode"]);
+        }
+        mMicrocodeVersion = FSCpuMicrocode::formatRevision(revision);
+        // </FS:Beq>
 
         F64 mhzFromSys = getCPUMaxMHZ();
         F64 mhzFromProc {};
@@ -1102,5 +1159,6 @@ bool LLProcessorInfo::hasAVX512F() const { return mImpl->hasAVX512F(); }
 bool LLProcessorInfo::hasAltivec() const { return mImpl->hasAltivec(); }
 std::string LLProcessorInfo::getCPUFamilyName() const { return mImpl->getCPUFamilyName(); }
 std::string LLProcessorInfo::getCPUBrandName() const { return mImpl->getCPUBrandName(); }
+const std::string& LLProcessorInfo::getMicrocodeVersion() const { return mImpl->getMicrocodeVersion(); } // <FS:Beq/> Expose the cached revision.
 std::string LLProcessorInfo::getCPUFeatureDescription() const { return mImpl->getCPUFeatureDescription(); }
 

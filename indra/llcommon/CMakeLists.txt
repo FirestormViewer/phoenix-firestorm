@@ -159,6 +159,7 @@ set(llcommon_HEADER_FILES
     llexception.h
     llfasttimer.h
     llfile.h
+    fscpumicrocode.h # <FS:Beq/> microcode support for bugsplats
     fsfiletime.h # <FS:Beq/> Portable filesystem clock conversion.
     llfindlocale.h
     llfixedbuffer.h

@@ -1064,6 +1064,13 @@ void LLAppViewerWin32::bugsplatAddStaticAttributes(const LLSD& info)
         bugSplatMap.setAttribute("GPU VRAM (Budget)", info["VRAM_BUDGET_ENGLISH"].asInteger());
 
         bugSplatMap.setAttribute("CPU", info["CPU"].asString());
+        // <FS:Beq> Add CPU microcode reporting to BugSplat.
+        const std::string& microcode = gSysCPU.getMicrocodeVersion();
+        if (!microcode.empty())
+        {
+            bugSplatMap.setAttribute("CPU Microcode", microcode);
+        }
+        // </FS:Beq>
         bugSplatMap.setAttribute("Graphics Driver", info["GRAPHICS_DRIVER_VERSION"].asString());
         bugSplatMap.setAttribute("CPU MHz", (S32)gSysCPU.getMHz()); // 
 #ifdef USE_AVX2_OPTIMIZATION

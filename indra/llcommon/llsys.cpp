@@ -579,6 +579,7 @@ LLCPUInfo::LLCPUInfo()
 {
     std::ostringstream out;
     LLProcessorInfo proc;
+    mMicrocodeVersion = proc.getMicrocodeVersion(); // <FS:Beq/> Cache the revision for BugSplat.
     // proc.WriteInfoTextFile("procInfo.txt");
     mHasSSE = proc.hasSSE();
     mHasSSE2 = proc.hasSSE2();

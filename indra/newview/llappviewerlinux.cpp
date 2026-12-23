@@ -410,6 +410,13 @@ void LLAppViewerLinux::bugsplatAddStaticAttributes(const LLSD& info)
         boost::json::object system;
         for (const auto* key : {"CPU", "OS_VERSION", "GRAPHICS_CARD", "GRAPHICS_DRIVER_VERSION", "MEMORY_MB"})
             system[key] = info[key].asString();
+        // <FS:Beq> Save the CPU microcode revision in the crash context.
+        const std::string& microcode = gSysCPU.getMicrocodeVersion();
+        if (!microcode.empty())
+        {
+            system["CPU_MICROCODE"] = microcode;
+        }
+        // </FS:Beq>
         boost::json::object report{
             {"product", LLVersionInfo::instance().getChannel()},
             {"version", LLVersionInfo::instance().getVersion()},

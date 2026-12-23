@@ -52,6 +52,7 @@ public:
     bool hasAltivec() const;
     std::string getCPUFamilyName() const;
     std::string getCPUBrandName() const;
+    const std::string& getMicrocodeVersion() const; // <FS:Beq/> Hexadecimal revision, or empty when unavailable.
     std::string getCPUFeatureDescription() const;
 private:
     LLProcessorInfoImpl* mImpl;

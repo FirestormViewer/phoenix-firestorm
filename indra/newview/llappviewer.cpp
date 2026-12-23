@@ -4793,6 +4793,13 @@ void LLAppViewer::writeSystemInfo()
     gDebugInfo["CPUInfo"]["CPUString"] = gSysCPU.getCPUString();
     gDebugInfo["CPUInfo"]["CPUFamily"] = gSysCPU.getFamily();
     gDebugInfo["CPUInfo"]["CPUMhz"] = (S32)gSysCPU.getMHz();
+    // <FS:Beq> Include CPU microcode in crash diagnostics.
+    const std::string& microcode = gSysCPU.getMicrocodeVersion();
+    if (!microcode.empty())
+    {
+        gDebugInfo["CPUInfo"]["CPUMicrocode"] = microcode;
+    }
+    // </FS:Beq>
     gDebugInfo["CPUInfo"]["CPUAltivec"] = gSysCPU.hasAltivec();
     gDebugInfo["CPUInfo"]["CPUSSE42"] = gSysCPU.hasSSE42();
     gDebugInfo["CPUInfo"]["CPUSSE4a"] = gSysCPU.hasSSE4a();

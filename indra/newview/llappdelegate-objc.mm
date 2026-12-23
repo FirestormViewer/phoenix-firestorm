@@ -46,6 +46,9 @@
 #include "linden_common.h"
 #include "lltrans.h"
 // </FS:TJ>
+#if defined(LL_BUGSPLAT)
+#include "llsys.h" // <FS:Beq/> Read cached CPU metadata for BugSplat.
+#endif
 
 @implementation LLAppDelegate
 
@@ -94,6 +97,14 @@
     [[BugSplat shared] setAskUserDetails:YES];
     [BugSplat shared].expirationTimeInterval = 0;
     [[BugSplat shared] start];
+    // <FS:Beq> Add CPU microcode reporting to BugSplat.
+    const std::string& microcode = gSysCPU.getMicrocodeVersion();
+    if (!microcode.empty())
+    {
+        [[BugSplat shared] setValue:[NSString stringWithUTF8String:microcode.c_str()]
+                      forAttribute:@"FS-CPU_Microcode"];
+    }
+    // </FS:Beq>
 
     // Optionally, add some attributes to your crash reports.
     // Attributes are artibrary key/value pairs that are searchable in the BugSplat dashboard.

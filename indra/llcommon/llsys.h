@@ -80,6 +80,7 @@ public:
     void stream(std::ostream& s) const;
 
     std::string getCPUString() const;
+    const std::string& getMicrocodeVersion() const { return mMicrocodeVersion; } // <FS:Beq/> Hexadecimal revision, or empty when unavailable.
     const LLSD& getSSEVersions() const;
     const LLSD& getSIMDVersions() const;
 
@@ -114,6 +115,7 @@ private:
     F64 mCPUMHz;
     std::string mFamily;
     std::string mCPUString;
+    std::string mMicrocodeVersion; // <FS:Beq/> Cache the revision for crash reports.
     LLSD mSSEVersions;
     LLSD mSIMDVersions;
 };

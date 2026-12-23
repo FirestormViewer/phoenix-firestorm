@@ -31,7 +31,7 @@ class ReportTests(unittest.TestCase):
                         'name': 'Test Resident', 'description': 'Test crash',
                         'settings_file': str(self.root / 'settings.xml'),
                         'log_file': str(self.root / 'viewer.log'),
-                        'system': {'OS': 'Test Linux'}}
+                        'system': {'OS': 'Test Linux', 'CPU_MICROCODE': '0x133'}}
         self.write_context()
         self.requests = []
         outer = self
@@ -103,6 +103,8 @@ class ReportTests(unittest.TestCase):
 
     def test_multipart_fields_and_success_prevent_duplicate_upload(self):
         manifest = self.capture()
+        self.context['system']['CPU_MICROCODE'] = '0x12f'
+        self.write_context()
         result = self.upload(manifest)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         parts = self.parts()
@@ -111,12 +113,50 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(parts['version'], b'1.2.3.4')
         self.assertEqual(parts['user'], b'Test Resident')
         self.assertEqual(parts['list_annotations'], b'Test crash')
+        self.assertEqual(json.loads(parts['CrashContext.json'])['system']['CPU_MICROCODE'], '0x133')
+        self.assertEqual(parts['FS-CPU_Microcode'], b'0x133')
+        self.assertNotIn('OS', parts)
         self.assertNotIn('settings.xml', parts)
         self.assertNotIn('Firestorm.log', parts)
         self.assertEqual(json.loads(manifest.read_text())['status'], 'sent')
         self.assertIn('Upload accepted', (manifest.parent / 'bugsplat.log').read_text())
         self.assertNotEqual(self.upload(manifest).returncode, 0)
         self.assertEqual(len(self.requests), 1)
+
+    def test_upload_omits_missing_or_invalid_microcode_annotation(self):
+        for index, system in enumerate((
+            {},
+            {'CPU_MICROCODE': 307},
+            {'CPU_MICROCODE': '0x0'},
+            {'CPU_MICROCODE': '0x100000000'},
+            {'CPU_MICROCODE': '0x133\n'},
+        )):
+            with self.subTest(system=system):
+                self.dump = self.run / f'example-{index}.dmp'
+                self.dump.write_bytes(b'LOCAL TEST DUMP')
+                self.context['system'] = system
+                self.write_context()
+                result = self.upload(self.capture())
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertNotIn('FS-CPU_Microcode', self.parts())
+
+    def test_upload_omits_annotation_if_context_is_excluded(self):
+        manifest = self.capture()
+        data = json.loads(manifest.read_text())
+        context = next(item for item in data['attachments'] if item['file'] == 'CrashContext.json')
+        context['included'] = False
+        manifest.write_text(json.dumps(data))
+        result = self.upload(manifest)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertNotIn('CrashContext.json', self.parts())
+        self.assertNotIn('FS-CPU_Microcode', self.parts())
+
+    def test_upload_omits_annotation_if_saved_context_is_corrupt(self):
+        manifest = self.capture()
+        (manifest.parent / 'CrashContext.json').write_text('{ broken json')
+        result = self.upload(manifest)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertNotIn('FS-CPU_Microcode', self.parts())
 
     def test_http_failure_retains_report_for_retry(self):
         manifest = self.capture()
