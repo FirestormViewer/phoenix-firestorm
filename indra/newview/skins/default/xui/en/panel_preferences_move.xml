@@ -282,7 +282,7 @@
          layout="topleft"
          left="20"
          name="ignorecameraconstraints"
-         width="350"
+         width="365"
          control_name="FSIgnoreSimulatorCameraConstraints"
          tool_tip="Ignores the 'push' the simulator applies to your camera to keep it out of objects."/>
         <text
@@ -290,8 +290,8 @@
          follows="left|top"
          layout="topleft"
          left_pad="10"
-         top_delta="0"
-         height="20"
+         top_delta="-2"
+         height="18"
          width="130"
          text_color="White_25">
             (requires restart)
