@@ -309,17 +309,29 @@
 		name="ChatServiceEnabled"
 		top_pad="3"
 		left="15"
-		label="Download one-on-one IM history from the server (next login)"
+		label="Download one-on-one IM history from the server"
 		layout="topleft"
 		height="16"
 		tool_tip="Saves one-on-one IM history from the server on this computer, including messages from other devices. Applies to all accounts using this viewer and requires &quot;Log and transcripts&quot;."
-		width="480" />
+		width="300" />
 	   <!-- </FS:Beq> -->
+		<text
+		 name="ChatServiceEnabled_requires_restart"
+		 follows="left|top"
+		 layout="topleft"
+		 left_pad="10"
+		 top_delta="-2"
+		 height="18"
+		 width="130"
+		 text_color="White_25">
+			(requires restart)
+		</text>
 
 	   <check_box
 		 control_name="UseLegacyIMLogNames"
 		 label="Use legacy file name format for transcripts"
 		 layout="topleft"
+		 left="15"
 		 name="UseLegacyIMLogNames"
 		 tool_tip="If enabled, the legacy file name format for transcripts (User Name) will be used instead of new format (user_name)."
 		 top_pad="15"
