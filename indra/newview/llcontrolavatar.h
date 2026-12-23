@@ -114,6 +114,8 @@ typedef std::map<LLUUID, S32> signaled_animation_map_t;
 typedef std::map<LLUUID, signaled_animation_map_t> object_signaled_animation_map_t;
 
 // Stores information about previously requested animations, by object id.
+// <FS:SM> An entry can exist before its object does, and must survive the viewer's own culling kills: the simulator does not send
+// the animations again for those. Erased when the simulator kills the object or its region goes (from Slipstream #318).
 class LLObjectSignaledAnimationMap: public LLSingleton<LLObjectSignaledAnimationMap>
 {
     LLSINGLETON_EMPTY_CTOR(LLObjectSignaledAnimationMap);
@@ -122,6 +124,7 @@ public:
     object_signaled_animation_map_t mMap;
 
     object_signaled_animation_map_t& getMap() { return mMap; }
+    void erase(const LLUUID& object_id) { mMap.erase(object_id); } // <FS:SM/>
 };
 
 #endif //LL_CONTROLAVATAR_H
