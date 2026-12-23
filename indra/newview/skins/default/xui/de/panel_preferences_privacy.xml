@@ -50,6 +50,10 @@
 			<button label="Protokoll löschen..." name="clear_log"/>
 			<button label="Verläufe löschen..." name="delete_transcripts"/>
 			<check_box name="LogNearbyChat" label="Chat in der Nähe speichern" tool_tip="Verlauf von Gesprächen in der Nähe auf meinem Computer speichern"/>
+			<check_box name="ChatServiceEnabled" label="Instant-Message-Historie von Server laden" tool_tip="Speichert die Historie von Instant Messages vom Server auf diesem Computer, inkl. Nachrichten von anderen Geräten. Gilt für alle Konten, die diesen Viewer verwenden und erfordert „Protokoll und Verläufe“." width="265"/>
+			<text name="ChatServiceEnabled_requires_restart">
+				(Erfordert Neustart)
+			</text>
 			<check_box name="UseLegacyIMLogNames" label="Klassisches Dateinamensformat für Verläufe verwenden" tool_tip="Falls aktiviert, wird das alte Namensformat für Verläufe (Benutzer Name) anstatt des aktuellen (benutzer_name) verwendet."/>
 			<check_box name="LogFileNamewithDate" label="Datum zum Verlaufsdateinamen hinzufügen" tool_tip="Fügt das aktuelle Datum zum Dateinamen des Verlaufs im Format „chat-JJJJ-MM-TT“ bzw. „Verlaufname-JJJJ-MM-TT“ hinzu."/>
 			<check_box name="FSUseBuiltInHistory" label="Integrierte Verlaufsansicht verwenden" tool_tip="Verwendet den integrierten Betrachter für Verläufe. Falls deaktiviert, wird der standardmäßige Texteditor des Betriebssystems verwendet."/>
