@@ -47,6 +47,10 @@
 			<button label="Czyść dziennik" name="clear_log"/>
 			<button label="Usuń logi rozmów" name="delete_transcripts"/>
 			<check_box name="LogNearbyChat" label="Zapisuj log czatu w pobliżu" tool_tip="Zapisuj wiadomości czatu w pobliżu na twardym dysku swojego komputera"/>
+			<check_box name="ChatServiceEnabled" label="Pobieraj z serwera historię prywatnych rozmów" tool_tip="Zapisuje na tym komputerze pobraną z serwera historię prywatnych rozmów IM, łącznie z wiadomościami z innych urządzeń. Dotyczy wszystkich kont używanych w tej przeglądarce i wymaga wybrania opcji 'Dziennik i logi rozmów'."/>
+			<text name="ChatServiceEnabled_requires_restart">
+				(wymaga restartu)
+			</text>
 			<check_box label="Używaj starego formatu nazw plików dla logów rozmów" name="UseLegacyIMLogNames" tool_tip="Włączenie tej opcji spowoduje używanie starego formatu nazw plików dla logów rozmów (Nazwa Użytkownika) zamiast nowego (nazwa_użytkownika)."/>
 			<check_box label="Dodawaj datę do nazw plików logów rozmów" name="LogFileNamewithDate" tool_tip="Dodawaj znaczniki czasu do logów czatów oraz IM w formacie czat-RRRR-MM-DD oraz 'Nazwa pliku IM'-RRRR-MM."/>
 			<check_box label="Używaj wbudowanej przeglądarki logów" name="FSUseBuiltInHistory" tool_tip="Używaj wbudowanej przeglądarki logów do przeglądania logów czatów. Gdy wyłączysz tę opcję, to logi będą się otwierać w domyślnym edytorze tekstowym Twojego systemu operacyjnego."/>
