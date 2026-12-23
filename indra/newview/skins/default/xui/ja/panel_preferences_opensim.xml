@@ -5,7 +5,7 @@
 			<text name="add_grid_text">
 				グリッドを追加
 			</text>
-			<line_editor label="ログインＵＲＩ入力" name="add_grid"/>
+			<line_editor label="グリッドのＵＲＩ入力" name="add_grid"/>
 			<button label="クリア" label_selected="クリア" name="clear_grid"/>
 			<button label="適用" name="apply_new_grid"/>
 			<text name="add_grid_text">
@@ -13,7 +13,7 @@
 			</text>
 			<scroll_list name="grid_list">
 				<scroll_list.columns label="グリッド名称" name="grid_label"/>
-				<scroll_list.columns label="ログインＵＲＩ" name="login_uri"/>
+				<scroll_list.columns label="グリッドのＵＲＩ" name="grid_uri"/>
 			</scroll_list>
 			<button label="更新" name="refresh_grid"/>
 			<button label="削除" name="remove_grid"/>
@@ -22,7 +22,7 @@
 					グリッド名称：
 				</text>
 				<text name="grid_uri_text">
-					グリッドのＵＲＩ：
+					ログインＵＲＩ：
 				</text>
 				<text name="login_page_text">
 					ログインページ：

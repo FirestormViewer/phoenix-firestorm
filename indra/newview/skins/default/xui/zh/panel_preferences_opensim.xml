@@ -3,19 +3,19 @@
 	<tab_container label="OpenSim" name="tabs">
 		<panel label="類比網路管理" name="grid_management_panel">
 			<text name="add_grid_text">管理模擬網路</text>
-			<line_editor name="add_grid" label="連線位址" />
+			<line_editor name="add_grid" label="輸入類比網路 URI" />
 			<button label="清除" label_selected="清除" name="clear_grid" />
 			<button label="新增" name="apply_new_grid" />
 			<text name="add_grid_text">管理模擬網路</text>
 			<scroll_list name="grid_list">
 				<scroll_list.columns label="類比網路名稱" name="grid_label" />
-				<scroll_list.columns label="連線位址" name="login_uri" />
+				<scroll_list.columns label="類比網路 URI" name="grid_uri" />
 			</scroll_list>
 			<button label="更新" name="refresh_grid" />
 			<button label="移除" name="remove_grid" />
 			<panel name="advanced_grid_panel">
 				<text name="grid_name_text">類比網路名稱：</text>
-				<text name="grid_uri_text">位址：</text>
+				<text name="grid_uri_text">登入 URI：</text>
 				<text name="login_page_text">連線位址：</text>
 				<button label="儲存" name="save_grid" />
 				<text name="helper_uri_text">輔助：</text>
