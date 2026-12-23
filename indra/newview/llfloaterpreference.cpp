@@ -3940,6 +3940,7 @@ public:
     LLPanelPreferencePrivacy()
     {
         mAccountIndependentSettings.push_back("AutoDisengageMic");
+        mAccountIndependentSettings.push_back("ChatServiceEnabled"); // <FS:Beq/> Let Cancel restore this setting before login.
 
         mAutoresponseItem = gSavedPerAccountSettings.getString("FSAutoresponseItemUUID");
     }

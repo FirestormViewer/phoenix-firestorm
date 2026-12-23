@@ -303,6 +303,18 @@
 		height="18"
 		tool_tip="Record nearby chat message transcript to your hard drive"
 		width="350" />
+	   <!-- <FS:Beq> Expose the Chat Service history setting. -->
+	   <check_box
+		control_name="ChatServiceEnabled"
+		name="ChatServiceEnabled"
+		top_pad="3"
+		left="15"
+		label="Download one-on-one IM history from the server (next login)"
+		layout="topleft"
+		height="16"
+		tool_tip="Saves one-on-one IM history from the server on this computer, including messages from other devices. Applies to all accounts using this viewer and requires &quot;Log and transcripts&quot;."
+		width="480" />
+	   <!-- </FS:Beq> -->
 
 	   <check_box
 		 control_name="UseLegacyIMLogNames"
