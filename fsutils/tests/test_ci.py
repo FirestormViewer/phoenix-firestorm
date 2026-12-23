@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,7 +50,9 @@ class Workspace(unittest.TestCase):
                                 deliverables=[{'name': 'Phoenix-test.dmg', 'size': 5, 'sha256': 'unused'}]))
             if cell['os'].startswith('macos'):
                 records[-1]['deliverables'][0]['signature_verified'] = True
-            jobs.append({'name': 'Build / ' + ci.cell_key(cell), 'conclusion': 'success',
+            jobs.append({'id': index, 'name': 'Build / ' + ci.cell_key(cell), 'conclusion': 'success',
+                         'run_attempt': int(plan['attempt']), 'started_at': '2026-01-01T10:00:00Z',
+                         'completed_at': '2026-01-01T10:30:00Z',
                          'html_url': 'https://github.com/example/job', 'steps': []})
             artifacts.append({'id': index, 'name': ci.artifact_name('Nightly', cell),
                               'expired': False, 'size_in_bytes': 100})
@@ -77,6 +79,79 @@ class CIWorkflow(Workspace):
         gate = ci.check_results(*self.fixture(), 'success')
         self.assertTrue(gate['passed'])
         self.assertEqual(len(gate['results']), 12)
+
+    def test_collect_accepts_successes_from_three_attempts(self):
+        plan, records, jobs, artifacts = self.fixture()
+        plan['attempt'] = '3'
+        job_history = []
+        # Carried-over successes get new job IDs but keep their original execution timestamps.
+        successful_attempts = [1, 3, 2, 3] + [1] * 8
+        for attempt, job, record in zip(successful_attempts, jobs, records):
+            record['attempt'] = str(attempt)
+            for job_attempt in (3, 1, 2):
+                completed = job_attempt >= attempt
+                job_history.append(dict(
+                    job, id=job['id'] + len(jobs) * (job_attempt - 1), run_attempt=job_attempt,
+                    conclusion='success' if completed else 'cancelled',
+                    started_at=f'2026-01-0{attempt}T10:00:00Z' if completed else None,
+                    completed_at=f'2026-01-0{attempt}T10:30:00Z' if completed else None))
+        ci.write_json('ci-plan.json', plan)
+        for record in records:
+            cell = ci.cell_key(record['cell']).replace('/', '-')
+            result_dir = Path('ci-reports') / f"ci-result-{cell}-{record['attempt']}"
+            ci.write_json(result_dir / 'result.json', record)
+        os.environ.update(CI_MATRIX_RESULT='success', GITHUB_RUN_ATTEMPT='3')
+        with redirect_stdout(io.StringIO()), patch.object(ci, 'send_report'), \
+                patch.object(ci, 'github', side_effect=[
+                    {'jobs': job_history}, {'artifacts': artifacts}]) as github:
+            ci.collect(None)
+        self.assertEqual(github.call_args_list, [
+            call('actions/runs/42/jobs?filter=all&per_page=100&page=1'),
+            call('actions/runs/42/artifacts?per_page=100&page=1'),
+        ])
+        gate = ci.read_json('ci-gate.json')
+        self.assertTrue(gate['passed'])
+        self.assertEqual(gate['attempt'], '3')
+        self.assertEqual([row['artifact']['id'] for row in gate['results']],
+                         [artifact['id'] for artifact in artifacts])
+        ids = ','.join(str(artifact['id']) for artifact in artifacts)
+        self.assertEqual(Path(os.environ['GITHUB_OUTPUT']).read_text(), f'artifact_ids={ids}\n')
+
+    def test_mac_only_gate_retry_with_no_build_retry(self):
+        plan, records, jobs, artifacts = self.fixture(ci.matrix(mac_only=True))
+        plan['attempt'] = '3'
+        carried_job = dict(jobs[0], id=2, run_attempt=3)
+        gate = ci.check_results(plan, records, [carried_job, *jobs], artifacts, 'success')
+        self.assertTrue(gate['passed'])
+        self.assertEqual(gate['attempt'], '3')
+        self.assertEqual(gate['results'][0]['artifact']['id'], artifacts[0]['id'])
+
+    def test_latest_job_cannot_fall_back_to_an_older_result(self):
+        plan, records, jobs, artifacts = self.fixture(ci.matrix(mac_only=True))
+        plan['attempt'] = '10'
+        records[0]['attempt'] = '9'
+        jobs[0]['run_attempt'] = 9
+        for conclusion, state in (('success', 'failed'), ('failure', 'failed'), ('cancelled', 'cancelled')):
+            with self.subTest(conclusion=conclusion):
+                latest = dict(jobs[0], id=2, run_attempt=10, conclusion=conclusion,
+                              started_at='2026-01-02T10:00:00Z', completed_at='2026-01-02T10:30:00Z')
+                gate = ci.check_results(plan, records, [latest, *jobs], artifacts, 'success')
+                self.assertFalse(gate['passed'])
+                row = gate['results'][0]
+                self.assertEqual(row['state'], state)
+                self.assertFalse(row['artifact'])
+                if conclusion == 'success':
+                    self.assertIn('Missing CI result for attempt 10', row['detail'])
+
+    def test_missing_timestamps_cannot_prove_job_was_carried_over(self):
+        for field in ('started_at', 'completed_at'):
+            with self.subTest(field=field):
+                plan, records, jobs, artifacts = self.fixture(ci.matrix(mac_only=True))
+                plan['attempt'] = '3'
+                jobs[0][field] = None
+                latest = dict(jobs[0], id=2, run_attempt=3)
+                gate = ci.check_results(plan, records, [latest, *jobs], artifacts, 'success')
+                self.assertFalse(gate['passed'])
 
     def test_failure_cancellation_timeout_and_missing_job_block(self):
         for conclusion in ('failure', 'cancelled', 'timed_out', None):
@@ -132,6 +207,31 @@ class CIWorkflow(Workspace):
         with self.assertRaises(ValueError):
             ci.check_results(plan, records + records[:1], jobs, artifacts, 'success')
         self.assertFalse(ci.check_results(*self.fixture(), 'failure')['passed'])
+
+    def test_invalid_or_future_report_attempt_rejected(self):
+        for attempt in ('0', '-1', '3', 1.5, True, None):
+            with self.subTest(attempt=attempt):
+                plan, records, jobs, artifacts = self.fixture()
+                records[0]['attempt'] = attempt
+                with self.assertRaises(ValueError):
+                    ci.check_results(plan, records, jobs, artifacts, 'success')
+
+    def test_invalid_future_or_duplicate_job_attempt_rejected(self):
+        plan, records, jobs, artifacts = self.fixture(ci.matrix(mac_only=True))
+        for attempt in (None, 0, 3):
+            with self.subTest(attempt=attempt), self.assertRaises(ValueError):
+                ci.check_results(plan, records, [dict(jobs[0], run_attempt=attempt)], artifacts, 'success')
+        with self.assertRaises(ValueError):
+            ci.check_results(plan, records, jobs + jobs, artifacts, 'success')
+
+    def test_missing_current_job_blocks_gate(self):
+        plan, records, jobs, artifacts = self.fixture(ci.matrix(mac_only=True))
+        plan['attempt'] = '3'
+        for include_current_result in (False, True):
+            with self.subTest(include_current_result=include_current_result):
+                available = records + [dict(records[0], attempt='3')] if include_current_result else records
+                gate = ci.check_results(plan, available, jobs, artifacts, 'success')
+                self.assertFalse(gate['passed'])
 
     def test_junit_totals_and_failures(self):
         Path('junit.xml').write_text('<testsuite><testcase name="pass"/>'
@@ -339,6 +439,79 @@ add_custom_target(BUILD_TESTS)
                 self.assertEqual(ci.read_json('ci-results/tests.json')['state'],
                                  'passed' if case == 'pass' else 'failed')
                 shutil.rmtree('build-check')
+
+
+class CIDeployRecheck(Workspace):
+    def setUp(self):
+        super().setUp()
+        plan, self.records, self.jobs, self.artifacts = self.fixture()
+        plan.update(release_type='Beta', signing_required=True)
+        for record, artifact in zip(self.records, self.artifacts):
+            artifact['name'] = ci.artifact_name('Beta', record['cell'])
+            record['deliverables'][0]['signature_verified'] = True
+        self.records[0]['attempt'] = '1'
+        self.jobs.append(dict(self.jobs[0], id=100, run_attempt=1))
+        self.gate = ci.check_results(plan, self.records[1:], self.jobs, self.artifacts, 'success')
+        self.jobs.append({'id': 101, 'name': 'CI gate', 'run_attempt': 2, 'conclusion': 'failure'})
+        self.gate_path = Path('source-gate/ci-gate.json')
+        ci.write_json(self.gate_path, self.gate)
+        self.run = {'id': 42, 'head_sha': 'abc123', 'run_attempt': 2, 'event': 'push',
+                    'head_branch': '7.4.x_preview', 'status': 'completed', 'conclusion': 'failure',
+                    'path': '.github/workflows/build_viewer.yml'}
+        os.environ.update(SOURCE_RUN_ID='42', RECHECK_CI='true', GITHUB_RUN_ID='99', GITHUB_SHA='deploy-sha')
+
+    def verify(self):
+        for record in self.records:
+            cell = ci.cell_key(record['cell']).replace('/', '-')
+            root = Path('ci-reports') / f"ci-result-{cell}-{record['attempt']}"
+            ci.write_json(root / 'result.json', record)
+        listings = {
+            ('actions/runs/42/jobs?filter=all', 'jobs'): self.jobs,
+            ('actions/runs/42/attempts/2/jobs', 'jobs'): self.jobs[-1:],
+            ('actions/runs/42/artifacts', 'artifacts'): self.artifacts,
+        }
+        with redirect_stdout(io.StringIO()), patch.object(ci, 'send_report') as send, \
+                patch.object(ci, 'github', side_effect={'actions/runs/42': self.run}.__getitem__), \
+                patch.object(ci, 'pages', side_effect=lambda path, key: listings[(path, key)]):
+            try:
+                ci.verify_source(None)
+            finally:
+                send.assert_not_called()
+
+    def test_failed_source_gate_can_be_rechecked_only_with_opt_in(self):
+        with patch.dict(os.environ, RECHECK_CI='false'), self.assertRaises(ValueError):
+            self.verify()
+        self.assertFalse(ci.read_json(self.gate_path)['passed'])
+        self.verify()
+        gate = ci.read_json(self.gate_path)
+        self.assertTrue(gate['passed'])
+        self.assertEqual(gate['attempt'], '2')
+        self.assertEqual(gate['sha'], 'abc123')
+        self.assertEqual([row['artifact']['id'] for row in gate['results']],
+                         [artifact['id'] for artifact in self.artifacts])
+        output = dict(line.split('=', 1) for line in Path(os.environ['GITHUB_OUTPUT']).read_text().splitlines())
+        self.assertEqual(output, {'artifact_ids': ','.join(str(artifact['id']) for artifact in self.artifacts),
+                                  'release_type': 'Beta', 'version': '7.3.0', 'build': '123'})
+
+    def test_recheck_rejects_stale_gate_and_unsuccessful_matrix(self):
+        for change in ({'attempt': '1'}, {'matrix_result': 'failure'}, {'signing_required': False}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                ci.write_json(self.gate_path, dict(self.gate, **change))
+                self.verify()
+        self.assertFalse(Path(os.environ['GITHUB_OUTPUT']).exists())
+
+    def test_recheck_rejects_failed_jobs_incomplete_reports_unsigned_or_expired_artifacts(self):
+        changes = [
+            (self.jobs[0], {'conclusion': 'failure'}),
+            (self.records[0], {'steps': {}}),
+            (self.records[0]['deliverables'][0], {'signature_verified': False}),
+            (self.artifacts[0], {'expired': True}),
+        ]
+        for target, change in changes:
+            with self.subTest(change=change), patch.dict(target, change), self.assertRaises(ValueError):
+                self.verify()
+            self.assertEqual(ci.read_json(self.gate_path), self.gate)
+        self.assertFalse(Path(os.environ['GITHUB_OUTPUT']).exists())
 
 
 class CISigning(Workspace):

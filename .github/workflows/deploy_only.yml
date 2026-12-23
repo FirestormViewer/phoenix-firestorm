@@ -4,8 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       build_run_number:
-        description: 'Run number of a Build viewer run with a passing CI gate'
+        description: 'Run number of the Build viewer run to deploy after CI passes'
         required: true
+      recheck_ci:
+        description: 'Recheck the saved build and test results and deploy only if the recheck passes'
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -40,12 +44,29 @@ jobs:
           run-id: ${{ steps.source.outputs.run_id }}
           name: ci-gate-${{ steps.source.outputs.attempt }}
           path: source-gate
+      - name: Download source CI reports for recheck
+        if: inputs.recheck_ci
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          pattern: ci-result-*
+          path: ci-reports
+          merge-multiple: false
       - name: Require successful source builds and tests
         id: verified
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          RECHECK_CI: ${{ inputs.recheck_ci }}
         run: python fsutils/ci.py verify-source
+      - name: Preserve successful source CI recheck
+        if: inputs.recheck_ci
+        uses: actions/upload-artifact@v7
+        with:
+          name: rechecked-ci-gate-${{ steps.source.outputs.run_id }}-${{ github.run_attempt }}
+          path: source-gate/ci-gate.json
+          if-no-files-found: error
       - name: Download the verified artifact set
         uses: actions/download-artifact@v8
         with:

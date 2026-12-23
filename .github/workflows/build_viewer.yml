@@ -643,7 +643,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          pattern: ci-result-*-${{ github.run_attempt }}
+          pattern: ci-result-*
           path: ci-reports
       - name: Check builds, tests and deliverables; report results
         id: gate

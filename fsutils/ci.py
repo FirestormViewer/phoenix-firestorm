@@ -348,30 +348,68 @@ def pages(path, key):
             break
 
 
+def attempt_number(value):
+    value = str(value)
+    attempt = int(value) if re.fullmatch(r'[0-9]+', value) else 0
+    if attempt < 1:
+        raise ValueError('Invalid CI run attempt')
+    return attempt
+
+
 def check_results(plan, records, jobs, artifacts, matrix_result):
     """Require independently successful jobs, tests and immutable published artifacts."""
-    current = {key: str(plan[key]) for key in ('repository', 'sha', 'run_id', 'attempt')}
-    valid = {}
+    current = {key: str(plan[key]) for key in ('repository', 'sha', 'run_id')}
+    current_attempt = attempt_number(plan['attempt'])
+    reports_by_cell = {}
     expected_cells = {cell_key(cell) for cell in plan['cells']}
     for result in records:
         if any(str(result.get(key)) != value for key, value in current.items()):
-            raise ValueError('Result belongs to a different commit, run or attempt')
+            raise ValueError('Result belongs to a different repository, commit or run')
+        attempt = attempt_number(result.get('attempt'))
+        if attempt > current_attempt:
+            raise ValueError('Result belongs to a future attempt')
         key = cell_key(result['cell'])
         if key not in expected_cells:
             raise ValueError(f'Unexpected result: {key}')
-        if key in valid:
-            raise ValueError(f'Duplicate result: {key}')
-        valid[key] = result
+        reports = reports_by_cell.setdefault(key, {})
+        if attempt in reports:
+            raise ValueError(f'Duplicate result for attempt {attempt}: {key}')
+        reports[attempt] = result
+
+    job_cells = {f'Build / {key}': key for key in expected_cells}
+    matrix_jobs = {}
+    for job in jobs:
+        key = job_cells.get(job['name'])
+        if key is None:
+            continue
+        attempt = attempt_number(job.get('run_attempt'))
+        if attempt > current_attempt:
+            raise ValueError('Build job belongs to a future attempt')
+        attempts = matrix_jobs.setdefault(key, {})
+        if attempt in attempts:
+            raise ValueError(f'Duplicate build job for attempt {attempt}: {key}')
+        attempts[attempt] = job
+
     artifact_ids = {str(artifact['id']): artifact for artifact in artifacts}
     rows = []
     for cell in plan['cells']:
         key = cell_key(cell)
-        matches = [job for job in jobs if job['name'] == f'Build / {key}']
-        job = matches[0] if len(matches) == 1 else {}
+        attempts = matrix_jobs.get(key, {})
+        job = attempts.get(current_attempt, {})
+        attempt = current_attempt
         state = job.get('conclusion') or 'missing'
+        started_at = job.get('started_at')
+        completed_at = job.get('completed_at')
+        if state == 'success' and started_at and completed_at:
+            # GitHub copies carried-forward jobs with new IDs but the original execution times.
+            attempt = min(number for number, earlier_job in attempts.items()
+                          if earlier_job.get('conclusion') == 'success'
+                          and earlier_job.get('started_at') == started_at
+                          and earlier_job.get('completed_at') == completed_at)
         failed_steps = [step['name'] for step in job.get('steps', [])
                         if step.get('conclusion') in ('failure', 'timed_out')]
-        result = valid.get(key, {})
+        reports = reports_by_cell.get(key, {})
+        result = reports.get(attempt, {})
         detail = ', '.join(failed_steps) or state
         tests = result.get('tests') or {}
         deliverables = result.get('deliverables') or []
@@ -391,12 +429,19 @@ def check_results(plan, records, jobs, artifacts, matrix_result):
             and bool(deliverables) and signatures_ok
             and artifact.get('name') == expected and not artifact.get('expired', True)
             and artifact.get('size_in_bytes', 0) > 0)
-        if complete:
+        latest_report = max(reports, default=0)
+        if latest_report > attempt:
+            state, detail = 'failed', f'Missing build job for result from attempt {latest_report}'
+        elif complete:
             state, detail = 'passed', 'Build, tests and deliverable checks passed'
         elif state == 'success':
             state = 'failed'
-            detail = (f'Required {platform} signatures were not verified' if not signatures_ok
-                      else 'Incomplete results, tests or required artifact')
+            if not result:
+                detail = f'Missing CI result for attempt {attempt}'
+            elif not signatures_ok:
+                detail = f'Required {platform} signatures were not verified'
+            else:
+                detail = 'Incomplete results, tests or required artifact'
         elif state in ('failure', 'timed_out'):
             state = 'failed'
         rows.append({'cell': cell, 'state': state, 'detail': detail, 'tests': tests,
@@ -442,23 +487,34 @@ def send_report(gate):
     request_json(hook, payload={'content': content[:2000], 'allowed_mentions': {'parse': []}})
 
 
+def run_jobs(run_id):
+    return list(pages(f'actions/runs/{run_id}/jobs?filter=all', 'jobs'))
+
+
+def check_run_results(plan, jobs, matrix_result):
+    records = [read_json(path) for path in Path('ci-reports').glob('**/result.json')]
+    artifacts = list(pages(f"actions/runs/{plan['run_id']}/artifacts", 'artifacts'))
+    return check_results(plan, records, jobs, artifacts, matrix_result)
+
+
+def write_summary(gate):
+    summary = report_text(gate)
+    print(summary)
+    with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as stream:
+        stream.write(summary + '\n')
+
+
 def collect(args):
     plan = read_json('ci-plan.json')
     try:
-        records = [read_json(path) for path in Path('ci-reports').glob('**/result.json')]
-        jobs = list(pages(f"actions/runs/{plan['run_id']}/attempts/{plan['attempt']}/jobs", 'jobs'))
-        artifacts = list(pages(f"actions/runs/{plan['run_id']}/artifacts", 'artifacts'))
-        gate = check_results(plan, records, jobs, artifacts, os.environ['CI_MATRIX_RESULT'])
+        gate = check_run_results(plan, run_jobs(plan['run_id']), os.environ['CI_MATRIX_RESULT'])
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
         gate = dict(plan, passed=False, matrix_result=os.environ['CI_MATRIX_RESULT'], results=[
             {'cell': cell, 'state': 'unknown', 'detail': 'Result collection failed', 'tests': {}, 'url': ''}
             for cell in plan['cells']])
         print(f'::error::CI result collection failed: {error}')
     write_json('ci-gate.json', gate)
-    text = report_text(gate)
-    print(text)
-    with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
-        summary.write(text + '\n')
+    write_summary(gate)
     send_report(gate)
     if not gate['passed']:
         raise ValueError('CI gate rejected this build; deployment is blocked')
@@ -474,28 +530,66 @@ def resolve_source(args):
     raise ValueError('Source build run number was not found')
 
 
+def recheck_source(gate, run, jobs):
+    cells = matrix()
+    saved_cells = gate['cells']
+    if (len(saved_cells) != len(cells)
+            or {cell_key(cell) for cell in saved_cells} != {cell_key(cell) for cell in cells}):
+        raise ValueError('Source gate has an incomplete build matrix')
+    if gate['matrix_result'] != 'success':
+        raise ValueError('Source build matrix did not succeed')
+    event, branch = run.get('event'), run.get('head_branch')
+    channel = gate['release_type']
+    if (event not in ('push', 'schedule', 'workflow_dispatch') or not branch
+            or channel != release_type(event, branch, channel == 'Profiling')):
+        raise ValueError('Source gate channel does not match the build event and branch')
+    required = gate['signing_required']
+    if not isinstance(required, bool) or (signing_required(channel) and not required):
+        raise ValueError('Source gate has an invalid signing policy')
+    plan = {key: gate[key] for key in ('repository', 'sha', 'run_id', 'attempt', 'version', 'build')}
+    plan.update(cells=cells, release_type=channel, signing_required=required)
+    checked = check_run_results(plan, jobs, gate['matrix_result'])
+    write_summary(checked)
+    if not checked['passed']:
+        raise ValueError('Source CI recheck failed; deployment is blocked')
+    return checked
+
+
 def verify_source(args):
-    gate = read_json('source-gate/ci-gate.json')
+    gate_path = 'source-gate/ci-gate.json'
+    gate = read_json(gate_path)
     run_id = os.environ['SOURCE_RUN_ID']
     run = github(f'actions/runs/{run_id}')
-    if (not gate.get('passed') or gate['repository'] != os.environ['GITHUB_REPOSITORY']
-            or str(gate['run_id']) != str(run['id']) or gate['sha'] != run['head_sha']
+    recheck = os.environ.get('RECHECK_CI') == 'true'
+    if ((not recheck and not gate.get('passed')) or gate['repository'] != os.environ['GITHUB_REPOSITORY']
+            or str(run['id']) != run_id or str(gate['run_id']) != run_id or gate['sha'] != run['head_sha']
             or str(gate['attempt']) != str(run['run_attempt'])
-            or not run['path'].split('@')[0].endswith('/build_viewer.yml')):
+            or run['path'].split('@', 1)[0] != '.github/workflows/build_viewer.yml'):
         raise ValueError('Source gate does not match the latest source run attempt')
-    jobs = list(pages(f"actions/runs/{run_id}/attempts/{gate['attempt']}/jobs", 'jobs'))
-    gates = [job for job in jobs if job['name'] == 'CI gate']
-    if len(gates) != 1 or gates[0].get('conclusion') != 'success':
-        raise ValueError('Source run has no successful CI gate')
-    artifacts = {str(item['id']): item for item in pages(f'actions/runs/{run_id}/artifacts', 'artifacts')}
-    if (len(gate['results']) != len(matrix())
-            or {cell_key(row['cell']) for row in gate['results']} != {cell_key(cell) for cell in matrix()}
-            or any(row['state'] != 'passed' for row in gate['results'])):
-        raise ValueError('Source gate has an incomplete build matrix')
-    for row in gate['results']:
-        artifact = artifacts.get(str(row['artifact']['id']), {})
-        if artifact.get('expired', True) or artifact.get('name') != row['artifact']['name']:
-            raise ValueError('A verified source artifact is missing or expired')
+    if recheck:
+        if run.get('status') != 'completed':
+            raise ValueError('Source run must be completed before rechecking CI')
+        jobs = run_jobs(run_id)
+        gates = [job for job in jobs if job['name'] == 'CI gate'
+                 and str(job.get('run_attempt')) == str(run['run_attempt'])]
+        if len(gates) != 1 or gates[0].get('conclusion') not in ('success', 'failure'):
+            raise ValueError('Source attempt has no completed CI gate')
+        gate = recheck_source(gate, run, jobs)
+        write_json(gate_path, gate)
+    else:
+        jobs = list(pages(f"actions/runs/{run_id}/attempts/{gate['attempt']}/jobs", 'jobs'))
+        gates = [job for job in jobs if job['name'] == 'CI gate']
+        if len(gates) != 1 or gates[0].get('conclusion') != 'success':
+            raise ValueError('Source run has no successful CI gate')
+        artifacts = {str(item['id']): item for item in pages(f'actions/runs/{run_id}/artifacts', 'artifacts')}
+        if (len(gate['results']) != len(matrix())
+                or {cell_key(row['cell']) for row in gate['results']} != {cell_key(cell) for cell in matrix()}
+                or any(row['state'] != 'passed' for row in gate['results'])):
+            raise ValueError('Source gate has an incomplete build matrix')
+        for row in gate['results']:
+            artifact = artifacts.get(str(row['artifact']['id']), {})
+            if artifact.get('expired', True) or artifact.get('name') != row['artifact']['name']:
+                raise ValueError('A verified source artifact is missing or expired')
     outputs(artifact_ids=','.join(str(row['artifact']['id']) for row in gate['results']),
             release_type=gate['release_type'], version=gate['version'], build=gate['build'])
 
