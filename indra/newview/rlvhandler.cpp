@@ -848,7 +848,7 @@ void RlvHandler::setActiveGroupRole(const LLUUID& idGroup, const std::string& st
 
     // Now that we have the correct group, check if we need to request the role information
     /*const*/ auto* pGroupData = LLGroupMgr::instance().getGroupData(idGroup);
-    if ( ((!pGroupData) && (gAgent.isInGroup(idGroup))) || (!pGroupData->isRoleDataComplete()) )
+    if ( (!pGroupData) ? gAgent.isInGroup(idGroup) : !pGroupData->isRoleDataComplete() )
     {
         if (m_PendingGroupChange.first.notNull())
             LLGroupMgr::instance().removeObserver(m_PendingGroupChange.first, this);
