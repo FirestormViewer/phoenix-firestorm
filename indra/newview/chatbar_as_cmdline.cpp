@@ -1000,6 +1000,12 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
                     {
                         AOSet* tmp;
                         tmp = AOEngine::instance().getSetByName(AOEngine::instance().getCurrentSetName());
+                        if (!tmp)
+                        {
+                            // No AO set loaded or selected yet
+                            return false;
+                        }
+
                         if (i >> status)
                         {
                             if (status == "off")
