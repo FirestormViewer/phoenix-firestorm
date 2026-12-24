@@ -588,6 +588,7 @@ EAntispamCheckResult NACLAntiSpamRegistry::checkGlobalEntry(const LLUUID& source
             U32 eAmount = it->second->getEntryAmount();
             if (eAmount > (mGlobalAmount * multiplier))
             {
+                it->second->setBlocked();
                 return EAntispamCheckResult::NewBlock;
             }
             else
