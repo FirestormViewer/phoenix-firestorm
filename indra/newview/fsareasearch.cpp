@@ -2332,12 +2332,12 @@ bool FSPanelAreaSearchList::onContextMenuItemClick(const LLSD& userdata)
                     LLSelectNode* node = LLSelectMgr::getInstance()->getSelection()->findNode(objectp);
                     if (!node)
                     {
-                        break;
+                        continue;
                     }
 
                     if (!mFSAreaSearch || mFSAreaSearch->mObjectDetails.end() == mFSAreaSearch->mObjectDetails.find(object_id))
                     {
-                        break;
+                        continue;
                     }
 
                     FSObjectProperties& details = mFSAreaSearch->mObjectDetails[object_id];
