@@ -75,7 +75,7 @@ FSNearbyChatControl::FSNearbyChatControl(const FSNearbyChatControl::Params& p) :
             boost::bind(&FSNearbyChatControl::updateEmojiHelperSetting, this, _2));
 
     // Register for font change notifications
-    LLViewerChat::setFontChangedCallback(boost::bind(&FSNearbyChatControl::setFont, this, _1));
+    mFontChangedConnection = LLViewerChat::setFontChangedCallback(boost::bind(&FSNearbyChatControl::setFont, this, _1));
 }
 
 FSNearbyChatControl::~FSNearbyChatControl()
@@ -88,6 +88,7 @@ FSNearbyChatControl::~FSNearbyChatControl()
     {
         mEmojiHelperSettingConnection.disconnect();
     }
+    mFontChangedConnection.disconnect();
     LLFloaterChatMentionPicker::removeParticipantSource(this);
 }
 

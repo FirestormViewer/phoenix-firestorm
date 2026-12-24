@@ -97,6 +97,7 @@ private:
     LLUIImage*                  mBgImageFocused;
     boost::signals2::connection mRlvBehaviorCallbackConnection;
     boost::signals2::connection mEmojiHelperSettingConnection;
+    boost::signals2::connection mFontChangedConnection;
 };
 
 #endif // FS_NEARBYCHATCONTROL_H
