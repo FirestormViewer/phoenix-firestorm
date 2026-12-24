@@ -1058,7 +1058,7 @@ void FSFloaterContacts::applyRightsToFriends()
                 // ONLINE_STATUS necessary for MAP_LOCATION
                 rights |= LLRelationship::GRANT_MAP_LOCATION;
                 rights |= LLRelationship::GRANT_ONLINE_STATUS;
-                item->getColumn(LIST_VISIBLE_ONLINE)->setValue(false);
+                item->getColumn(LIST_VISIBLE_ONLINE)->setValue(true);
             }
             else
             {
