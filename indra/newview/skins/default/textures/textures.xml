@@ -1129,6 +1129,9 @@ with the same filename but different name
   <texture name="NavBar Separator" file_name="navbar/separator.png"/>
 
   <texture name="Default_Outfit_Photo" file_name="icons/Default_Outfit_Photo.png" preload="true"/>
+  <!-- <FS:JJ> Outfit folders support -->
+  <texture name="Outfit_Gallery_Folder" file_name="icons/Outfit_Gallery_Folder.png" preload="true"/>
+  <!-- </FS:JJ> -->
   <texture name="Notification_Condense" file_name="icons/Icon_Notification_Condense.png" preload="true"/>
   <texture name="Notification_Expand" file_name="icons/Icon_Notification_Expand.png" preload="true"/>
   <texture name="System_Notification" file_name="icons/SL_Logo.png" preload="true"/>

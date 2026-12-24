@@ -198,7 +198,19 @@ public:
 
     void setIgnoreResizeNotification(bool ignore) { mSkipChangesOnNotifyParent = ignore;}
 
+    // <FS:JJ> Outfit folders support
+    // Optional left indentation for hierarchical accordions (e.g., outfit folders).
+    void setHeaderIndent(S32 indent);
+    S32  getHeaderIndent() const { return mHeaderIndent; }
+    void setHeaderTitleOffset(S32 offset);
+    S32  getHeaderTitleOffset() const { return mHeaderTitleOffset; }
+
+    // </FS:JJ>
 protected:
+    // <FS:JJ> Outfit folders support
+    S32  getClampedHeaderIndent() const;
+    S32  getEffectivePaddingLeft() const;
+    // </FS:JJ>
     void adjustContainerPanel   (const LLRect& child_rect);
     void adjustContainerPanel   ();
     S32  getChildViewHeight     ();
@@ -235,6 +247,10 @@ private:
     S32 mPaddingRight;
     S32 mPaddingTop;
     S32 mPaddingBottom;
+    // <FS:JJ> Outfit folders support
+    S32 mHeaderIndent = 0;
+    S32 mHeaderTitleOffset = 0;
+    // </FS:JJ>
 
     bool mStoredOpenCloseState;
     bool mWasStateStored;

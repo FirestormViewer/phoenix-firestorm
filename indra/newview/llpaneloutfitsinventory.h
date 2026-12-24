@@ -56,6 +56,9 @@ public:
 
     void onSearchEdit(const std::string& string);
     void onSave();
+    // <FS:JJ> Outfit folders support
+    void onSaveToFolder(const LLUUID& parent_folder_id);
+    // </FS:JJ>
     void saveOutfit(bool as_new = false);
 
     bool onSaveCommit(const LLSD& notification, const LLSD& response);

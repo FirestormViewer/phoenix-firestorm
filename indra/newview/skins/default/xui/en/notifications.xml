@@ -1682,6 +1682,32 @@ Delete pick &lt;nolink&gt;[PICK]&lt;/nolink&gt;?
      yestext="OK"/>
   </notification>
 
+  <!-- <FS:JJ> Outfit folders support -->
+  <notification
+   icon="alertmodal.tga"
+   name="FSDeleteOutfitFolder"
+   type="alertmodal">
+    Delete folder &quot;[NAME]&quot; and move its contents ([OUTFITS] outfits, [FOLDERS] subfolders) to Trash?
+    <tag>confirm</tag>
+    <usetemplate
+     name="okcancelbuttons"
+     notext="Cancel"
+     yestext="OK"/>
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
+   name="FSDeleteOutfitFolderEmpty"
+   type="alertmodal">
+    Delete empty folder &quot;[NAME]&quot;?
+    <tag>confirm</tag>
+    <usetemplate
+     name="okcancelbuttons"
+     notext="Cancel"
+     yestext="OK"/>
+  </notification>
+
+  <!-- </FS:JJ> -->
   <notification
    icon="alertmodal.tga"
    name="PromptGoToEventsPage"
@@ -3575,6 +3601,54 @@ See https://wiki.secondlife.com/wiki/Adding_Spelling_Dictionaries
     </form>
   </notification>
 
+  <!-- <FS:JJ> Outfit folders support -->
+  <notification
+   icon="alertmodal.tga"
+   label="New Outfit Folder"
+   name="FSNewOutfitFolder"
+   type="alertmodal">
+    New folder name:
+    <tag>confirm</tag>
+    <form name="form">
+      <input name="new_name" type="text" width="300" default="true">
+        [NAME]
+      </input>
+      <button
+       default="true"
+       index="0"
+       name="OK"
+       text="OK"/>
+      <button
+       index="1"
+       name="Cancel"
+       text="Cancel"/>
+    </form>
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
+   label="Rename Outfit Folder"
+   name="FSRenameOutfitFolder"
+   type="alertmodal">
+    New folder name:
+    <tag>confirm</tag>
+    <form name="form">
+      <input name="new_name" type="text" width="300" default="true">
+        [NAME]
+      </input>
+      <button
+       default="true"
+       index="0"
+       name="OK"
+       text="OK"/>
+      <button
+       index="1"
+       name="Cancel"
+       text="Cancel"/>
+    </form>
+  </notification>
+
+  <!-- </FS:JJ> -->
   <notification
    icon="alertmodal.tga"
    label="Rename Filter Tab"

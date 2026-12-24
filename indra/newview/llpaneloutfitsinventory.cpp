@@ -227,7 +227,15 @@ bool LLPanelOutfitsInventory::onSaveCommit(const LLSD& notification, const LLSD&
         LLStringUtil::trim(outfit_name);
         if( !outfit_name.empty() )
         {
-            LLAppearanceMgr::getInstance()->makeNewOutfitLinks(outfit_name);
+            // <FS:JJ> Outfit folders support
+            // LLAppearanceMgr::getInstance()->makeNewOutfitLinks(outfit_name);
+            LLUUID parent_folder_id;
+            if (notification.has("payload") && notification["payload"].has("parent_folder_id"))
+            {
+                parent_folder_id = notification["payload"]["parent_folder_id"].asUUID();
+            }
+            LLAppearanceMgr::getInstance()->makeNewOutfitLinks(outfit_name, true, parent_folder_id);
+            // </FS:JJ>
 
             LLSidepanelAppearance* panel_appearance = getAppearanceSP();
             if (panel_appearance)
@@ -235,7 +243,10 @@ bool LLPanelOutfitsInventory::onSaveCommit(const LLSD& notification, const LLSD&
                 panel_appearance->showOutfitsInventoryPanel();
             }
 
-            if (mAppearanceTabs)
+            // <FS:JJ> Outfit folders support
+            // if (mAppearanceTabs)
+            if (mAppearanceTabs && parent_folder_id.isNull())
+            // </FS:JJ>
             {
                 mAppearanceTabs->selectTabByName(OUTFITS_TAB_NAME);
             }
@@ -246,6 +257,14 @@ bool LLPanelOutfitsInventory::onSaveCommit(const LLSD& notification, const LLSD&
 }
 
 void LLPanelOutfitsInventory::onSave()
+// <FS:JJ> Outfit folders support
+{
+    LLUUID target_folder = mActivePanel ? mActivePanel->getCurrentFolderUUID() : LLUUID::null;
+    onSaveToFolder(target_folder);
+}
+
+void LLPanelOutfitsInventory::onSaveToFolder(const LLUUID& parent_folder_id)
+// </FS:JJ>
 {
     std::string outfit_name;
 
@@ -258,7 +277,13 @@ void LLPanelOutfitsInventory::onSave()
     args["DESC"] = outfit_name;
 
     LLSD payload;
-    //payload["ids"].append(*it);
+    // <FS:JJ> Outfit folders support
+    // //payload["ids"].append(*it);
+    if (parent_folder_id.notNull())
+    {
+        payload["parent_folder_id"] = parent_folder_id;
+    }
+    // </FS:JJ>
 
     LLNotificationsUtil::add("SaveOutfitAs", args, payload, boost::bind(&LLPanelOutfitsInventory::onSaveCommit, this, _1, _2));
 }

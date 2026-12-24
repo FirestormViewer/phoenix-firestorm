@@ -43,6 +43,9 @@ class LLOutfitListGearMenuBase;
 class LLOutfitGalleryGearMenu;
 class LLOutfitGalleryContextMenu;
 class LLOutfitGallerySortMenu;
+// <FS:JJ> Outfit folders support
+class LLButton;
+// </FS:JJ>
 
 class LLOutfitGallery : public LLOutfitListBase
 {
@@ -102,13 +105,30 @@ public:
 
     /*virtual*/ bool hasItemSelected();
     /*virtual*/ bool canWearSelected();
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ const LLUUID& getSelectedFolderUUID() const { return mSelectedFolderUUID; }
+    /*virtual*/ LLUUID getCurrentFolderUUID() const;
+    // </FS:JJ>
 
     /*virtual*/ bool getHasExpandableFolders() { return false; }
 
     /*virtual*/ void onChangeSortOrder(const LLSD& userdata) {};
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ void sortOutfits();
+    /*virtual*/ bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
+                                       EDragAndDropType cargo_type,
+                                       void* cargo_data,
+                                       EAcceptance* accept,
+                                       std::string& tooltip_msg);
+    /*virtual*/ bool handleRightMouseDown(S32 x, S32 y, MASK mask);
+    // </FS:JJ>
     void updateMessageVisibility();
     bool hasDefaultImage(const LLUUID& outfit_cat_id);
 
+    // <FS:JJ> Outfit folders support
+    void navigateToFolder(const LLUUID& folder_id);
+    void navigateUp();
+    // </FS:JJ>
     void refreshOutfit(const LLUUID& category_id);
     virtual LLToggleableMenu* getSortMenu();
 
@@ -139,6 +159,16 @@ private:
     void updateRowsIfNeeded();
     void updateGalleryWidth();
     void handleInvFavColorChange();
+    // <FS:JJ> Outfit folders support
+    void handleShowFoldersChanged();
+    void updateNavBarLayout();
+    void rebuildBreadcrumbs();
+    void updateFolderTileCounts();
+    void updateOutfitCountDisplay(S32 count);
+    void selectFolderTile(const LLUUID& folder_id);
+    void clearFolderSelection();
+    void ensureValidCurrentFolder();
+    // </FS:JJ>
 
     LLOutfitGalleryItem* buildGalleryItem(std::string name, LLUUID outfit_id, bool is_favorite);
     LLOutfitGalleryItem* getSelectedItem() const;
@@ -160,11 +190,22 @@ private:
     LLScrollContainer* mScrollPanel;
     LLPanel* mGalleryPanel;
     LLPanel* mLastRowPanel;
+    // <FS:JJ> Outfit folders support
+    LLPanel* mFolderNavPanel = nullptr;
+    LLButton* mUpBtn = nullptr;
+    LLPanel* mBreadcrumbsPanel = nullptr;
+    LLButton* mNewFolderBtn = nullptr;
+    LLUUID mCurrentFolderUUID;
+    LLUUID mSelectedFolderUUID;
+    // </FS:JJ>
     LLUUID mOutfitLinkPending;
     LLUUID mOutfitRenamePending;
     LLUUID mSnapshotFolderID;
     LLTextBox* mMessageTextBox;
     bool mGalleryCreated;
+    // <FS:JJ> Outfit folders support
+    bool mNavBarShowingFolders = true;
+    // </FS:JJ>
     int mRowCount;
     int mItemsAddedCount;
     LLPointer<LLViewerTexture> mTextureSelected;
@@ -182,11 +223,17 @@ private:
     int mGalleryWidthFactor;
 
     LLListContextMenu* mOutfitGalleryMenu;
+    // <FS:JJ> Outfit folders support
+    LLOutfitFolderContextMenu* mFolderMenu = nullptr;
+    // </FS:JJ>
     LLOutfitGallerySortMenu* mSortMenu;
 
     typedef std::map<LLUUID, LLOutfitGalleryItem*>      outfit_map_t;
     typedef outfit_map_t::value_type                    outfit_map_value_t;
     outfit_map_t                                        mOutfitMap;
+    // <FS:JJ> Outfit folders support
+    outfit_map_t                                        mFoldersMap;
+    // </FS:JJ>
     typedef std::map<LLOutfitGalleryItem*, S32>         item_num_map_t;
     typedef item_num_map_t::value_type                  item_numb_map_value_t;
     item_num_map_t                                      mItemIndexMap;
@@ -194,6 +241,9 @@ private:
     std::set<LLUUID>                                  mPendingOutfitRefreshes;
 
     boost::signals2::connection mSavedSettingInvFavColor;
+    // <FS:JJ> Outfit folders support
+    boost::signals2::connection mSavedSettingShowFolders;
+    // </FS:JJ>
 };
 class LLOutfitGalleryContextMenu : public LLOutfitContextMenu
 {
@@ -235,15 +285,32 @@ public:
     /*virtual*/ bool postBuild();
     /*virtual*/ void draw();
     /*virtual*/ bool handleMouseDown(S32 x, S32 y, MASK mask);
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ bool handleHover(S32 x, S32 y, MASK mask);
+    /*virtual*/ bool handleMouseUp(S32 x, S32 y, MASK mask);
+    // </FS:JJ>
     /*virtual*/ bool handleRightMouseDown(S32 x, S32 y, MASK mask);
     /*virtual*/ bool handleDoubleClick(S32 x, S32 y, MASK mask);
     /*virtual*/ bool handleKeyHere(KEY key, MASK mask);
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
+                                       EDragAndDropType cargo_type,
+                                       void* cargo_data,
+                                       EAcceptance* accept,
+                                       std::string& tooltip_msg);
+    // </FS:JJ>
     /*virtual*/ void onFocusLost();
     /*virtual*/ void onFocusReceived();
 
     bool openOutfitsContent();
 
     void setGallery(LLOutfitGallery* gallery) { mGallery = gallery; }
+    // <FS:JJ> Outfit folders support
+    void setIsFolder(bool is_folder);
+    bool isFolder() const { return mIsFolder; }
+    void setSubtitle(const std::string& text);
+    void setItemToolTip(const std::string& tip);
+    // </FS:JJ>
     void setDefaultImage();
     bool setImageAssetId(LLUUID asset_id);
     LLUUID getImageAssetId();
@@ -275,11 +342,25 @@ private:
     bool     mDefaultImage;
     bool     mHidden;
     bool     mFavorite;
+    // <FS:JJ> Outfit folders support
+    bool     mIsFolder = false;
+    bool     mDragStartPending = false;
+    bool     mDidDrag = false;
+    S32      mDragStartX = 0;
+    S32      mDragStartY = 0;
+    U32      mDragHoverFrame = 0;
+    // </FS:JJ>
     std::string mOutfitName;
+    // <FS:JJ> Outfit folders support
+    std::string mSubtitle;
+    // </FS:JJ>
 
     static bool sColorSetInitialized;
     static LLUIColor sDefaultTextColor;
     static LLUIColor sDefaultFavoriteColor;
+    // <FS:JJ> Outfit folders support
+    static LLUIImage* sFolderIcon;
+    // </FS:JJ>
 };
 
 class LLOutfitGallerySortMenu

@@ -54,6 +54,9 @@ public:
     virtual LLToggleableMenu* getGearMenu() = 0;
     virtual LLToggleableMenu* getSortMenu() = 0;
     virtual bool getTrashMenuVisible() = 0;
+    // <FS:JJ> Outfit folders support
+    virtual LLUUID getCurrentFolderUUID() const { return LLUUID::null; }
+    // </FS:JJ>
 
 protected:
 
