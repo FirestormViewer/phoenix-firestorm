@@ -104,6 +104,11 @@ void FSPanelGroupControlPanel::insertMentionAtCursor(const LLUUID& avatar_id)
 
 uuid_vec_t FSPanelGroupControlPanel::getParticipants() const
 {
+    if (!mParticipantList)
+    {
+        return {};
+    }
+
     return mParticipantList->getAvatarIds();
 }
 
