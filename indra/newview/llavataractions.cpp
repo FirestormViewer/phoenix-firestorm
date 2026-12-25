@@ -2514,6 +2514,10 @@ void LLAvatarActions::estateBanMultiple(const uuid_vec_t& idAgents)
 bool LLAvatarActions::callbackEstateBan(const LLSD& notification, const LLSD& response)
 {
     LLViewerRegion* region = gAgent.getRegion();
+    if (!region)
+    {
+        return false;
+    }
     S32 idxOption = LLNotificationsUtil::getSelectedOption(notification, response);
 
     if (0 == idxOption || 1 == idxOption)
