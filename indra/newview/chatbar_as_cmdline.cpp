@@ -1008,11 +1008,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
 
                         if (i >> status)
                         {
-                            if (status == "off")
+                            if (status == "on")
                             {
                                 AOEngine::instance().setOverrideSits(tmp, true);
                             }
-                            else if (status == "on")
+                            else if (status == "off")
                             {
                                 AOEngine::instance().setOverrideSits(tmp, false);
                             }
