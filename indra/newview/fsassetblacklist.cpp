@@ -86,7 +86,10 @@ FSAssetBlacklistData FSAssetBlacklistData::fromLLSD(const LLSD& data)
     FSAssetBlacklistData blacklistdata;
 
     std::string asset_date = data["asset_date"].asString() + "Z";
-    asset_date.replace(asset_date.find(" "), 1, "T");
+    if (size_t blank = asset_date.find(' '); blank != std::string::npos)
+    {
+        asset_date.replace(blank, 1, "T");
+    }
 
     blacklistdata.name = data["asset_name"].asString();
     blacklistdata.region = data["asset_region"].asString();
