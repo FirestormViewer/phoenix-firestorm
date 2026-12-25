@@ -3330,7 +3330,7 @@ void LLViewerRegion::unpackRegionHandshake()
     mCentralBakeVersion = region_protocols & 1; // was (S32)gSavedSettings.getBOOL("UseServerTextureBaking");
     // <FS:Beq> Earlier trigger for BOM support on region
     constexpr U64 REGION_SUPPORTS_BOM{ 1ULL << 63 };
-    if(region_protocols & REGION_SUPPORTS_BOM) // OS sets bit 63 when BOM supported
+    if ((region_protocols & REGION_SUPPORTS_BOM) || LLGridManager::getInstance()->isInSecondLife()) // OS sets bit 63 when BOM supported
     {
         mMaxBakes = LLAvatarAppearanceDefines::EBakedTextureIndex::BAKED_NUM_INDICES;
         mMaxTEs   = LLAvatarAppearanceDefines::ETextureIndex::TEX_NUM_INDICES;
