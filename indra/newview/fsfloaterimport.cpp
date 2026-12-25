@@ -804,6 +804,12 @@ bool FSFloaterImport::processPrimCreated(LLViewerObject* object)
              m_itr != materials.endArray() ;
              ++m_itr)
         {
+            // Faces without a material are written as empty entries so the face indices stay aligned
+            if (!m_itr->isMap())
+            {
+                ++te;
+                continue;
+            }
             LL_DEBUGS("import") << "Setting materials" << LL_ENDL;
             LLMaterial* mat = new LLMaterial();
             mat->fromLLSD(*m_itr);

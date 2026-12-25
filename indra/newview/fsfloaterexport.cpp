@@ -510,6 +510,7 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
         }
 
         U8 texture_count = object->getNumTEs();
+        bool has_materials = false;
         for(U8 i = 0; i < texture_count; ++i)
         {
             LLTextureEntry *checkTE = object->getTE(i);
@@ -570,7 +571,17 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
                     }
                 }
                 prim["materials"].append(params);
+                has_materials = true;
             }
+            else
+            {
+                // Keep one entry per face so the importer applies each material to the face it came from
+                prim["materials"].append(LLSD());
+            }
+        }
+        if (!has_materials)
+        {
+            prim.erase("materials");
         }
 
         if (!object->getPhysicsShapeUnknown())
