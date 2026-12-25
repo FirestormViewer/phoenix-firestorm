@@ -376,7 +376,7 @@ void FSFloaterWearableFavorites::initCategory(inventory_func_type callback)
 //static
 LLUUID FSFloaterWearableFavorites::getFavoritesFolder()
 {
-    if (!sFolderID.isNull())
+    if (sFolderID.isNull())
     {
         if (auto fs_favs_id = getWearableFavoritesFolderID(); fs_favs_id.has_value())
         {
