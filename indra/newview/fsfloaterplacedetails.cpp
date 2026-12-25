@@ -623,6 +623,9 @@ void FSFloaterPlaceDetails::onShowOnMapButtonClicked()
 
     if (mDisplayInfo == LANDMARK || mDisplayInfo == CREATE_LANDMARK)
     {
+        if (mItem.isNull())
+            return;
+
         LLLandmark* landmark = gLandmarkList.getAsset(mItem->getAssetUUID());
         if (!landmark)
             return;
