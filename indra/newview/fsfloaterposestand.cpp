@@ -86,9 +86,12 @@ void FSFloaterPoseStand::onClose(bool app_quitting)
     gAgent.setCustomAnim(false);
     FSPose::getInstance()->stopPose();
     gAgent.stopCurrentAnimations(true);
-    if (mAOPaused && !gSavedPerAccountSettings.getBOOL("UseAO"))
+    if (mAOPaused)
     {
-        gSavedPerAccountSettings.setBOOL("UseAO", true);
+        if (!gSavedPerAccountSettings.getBOOL("UseAO"))
+        {
+            gSavedPerAccountSettings.setBOOL("UseAO", true);
+        }
         mAOPaused = false;
     }
 }
