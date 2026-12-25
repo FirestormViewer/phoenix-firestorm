@@ -4100,7 +4100,7 @@ void FSPanelFace::onCloseTexturePicker()
 
 void FSPanelFace::onCancelTexture()
 {
-    LL_WARNS() << "onCancelTexture" << LL_ENDL;
+    LL_DEBUGS("Materials") << "onCancelTexture" << LL_ENDL;
     LLSelectMgr::getInstance()->selectionRevertTextures();
 }
 
@@ -5851,7 +5851,7 @@ void FSPanelFace::onTextureSelectionChanged(LLTextureCtrl* texture_ctrl)
         return;
     }
 
-    LL_WARNS("Materials") << "item inventory id " << itemp->getUUID() << " - item asset " << itemp->getAssetUUID() << LL_ENDL;
+    LL_DEBUGS("Materials") << "item inventory id " << itemp->getUUID() << " - item asset " << itemp->getAssetUUID() << LL_ENDL;
 
     LLUUID obj_owner_id;
     std::string obj_owner_name;

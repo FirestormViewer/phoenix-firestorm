@@ -154,7 +154,6 @@ void exoFlickrAuth::gotRequestToken(bool success, const LLSD& params)
     std::string secret = params["oauth_token_secret"].asString();
     gSavedPerAccountSettings.setString("ExodusFlickrToken", token);
     gSavedPerAccountSettings.setString("ExodusFlickrTokenSecret", secret);
-    LL_INFOS("Flickr") << "Token = '" << token << "', secret = '" << secret << "'" << LL_ENDL;
 
     // Proceed with stage two.
     // We spawn the browser using spawnWebBrowser instead of LLWeb to bypass the

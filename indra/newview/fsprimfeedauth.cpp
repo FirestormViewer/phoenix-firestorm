@@ -153,7 +153,6 @@ FSPrimfeedAuth::FSPrimfeedAuth(authorized_callback_t callback)
 {
     mChatMessageConnection = LLNotificationsUI::LLNotificationManager::instance().getChatHandler()->addNewChatCallback(
         [this](const LLSD &message) {
-            LL_DEBUGS("FSPrimfeedAuth") << "Received chat message: " << message["message"].asString() << LL_ENDL;
             this->onChatMessage(message);
         });
 }
@@ -305,7 +304,7 @@ void FSPrimfeedAuth::onChatMessage(const LLSD& message)
     if (msg.find(std::string(oauth_msg_prefix)) == 0)
     {
         std::string_view oauth_token(msg.data() + oauth_msg_prefix.size(), msg.size() - oauth_msg_prefix.size());
-        LL_DEBUGS("Primfeed") << "Received OAuth token: " << msg << "extracted:<" << oauth_token << ">" << LL_ENDL;
+        LL_DEBUGS("Primfeed") << "Received OAuth token, length " << oauth_token.size() << LL_ENDL;
         onOauthTokenReceived(oauth_token);
     }
 }
@@ -337,9 +336,9 @@ void FSPrimfeedAuth::validateRequest()
     const auto end(pHeader->end());
     for (auto it(pHeader->begin()); end != it; ++it)
     {
-        LL_DEBUGS("Primfeed") << "Header: " << it->first << " = " << it->second << LL_ENDL;
+        LL_DEBUGS("Primfeed") << "Header: " << it->first << " = " << (it->first == "Authorization" ? std::string("<redacted>") : it->second) << LL_ENDL;
     }
-    
+
     auto self = shared_from_this();
     try
     {
