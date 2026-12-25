@@ -7119,7 +7119,7 @@ void process_mean_collision_alert_message(LLMessageSystem *msgsystem, void **use
                     break;
                 default:
                     action = LLTrans::getString("Collision_UnknownType", args);
-                    return;
+                    break;
             }
             FSCommon::report_to_nearby_chat(action);
         }
