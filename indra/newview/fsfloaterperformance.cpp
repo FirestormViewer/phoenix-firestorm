@@ -101,6 +101,7 @@ FSFloaterPerformance::FSFloaterPerformance(const LLSD& key)
 FSFloaterPerformance::~FSFloaterPerformance()
 {
     mComplexityChangedSignal.disconnect();
+    mMaxARTChangedSignal.disconnect();
     delete mContextMenu;
     delete mUpdateTimer;
 }
