@@ -144,8 +144,17 @@ void FSPrimfeedConnect::uploadPhotoCoro(const LLSD& params, LLImageFormatted* im
     LLSD result_LLSD;
     if(!response_raw.empty())
     {
-        result_LLSD = LlsdFromJson(boost::json::parse(response_raw));
-    }    
+        boost::system::error_code ec;
+        boost::json::value root = boost::json::parse(response_raw, ec);
+        if (ec.failed())
+        {
+            LL_WARNS("primfeed") << "Could not parse Primfeed post response as JSON: " << ec.message() << LL_ENDL;
+        }
+        else
+        {
+            result_LLSD = LlsdFromJson(root);
+        }
+    }
     LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(result[LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS]);
     bool success = (status.getType() == HTTP_OK);
     LL_DEBUGS("primfeed") << "HTTP status =" << (success?"OK":"FAIL") << " "<< status.getMessage() << LL_ENDL;

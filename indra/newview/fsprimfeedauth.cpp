@@ -100,7 +100,16 @@ void FSPrimfeedAuthResponse(LLSD const &aData, Callback callback)
     LLSD resultLLSD;
     if(!result.empty())
     {
-        resultLLSD = LlsdFromJson(boost::json::parse(result));
+        boost::system::error_code ec;
+        boost::json::value root = boost::json::parse(result, ec);
+        if (ec.failed())
+        {
+            LL_WARNS("Primfeed") << "Could not parse Primfeed response as JSON: " << ec.message() << LL_ENDL;
+        }
+        else
+        {
+            resultLLSD = LlsdFromJson(root);
+        }
     }
     callback((status.getType() == HTTP_OK ||
             status.getType() == HTTP_NO_CONTENT), resultLLSD);
@@ -120,8 +129,12 @@ void FSPrimfeedAuth::initiateAuthRequest()
     }
     // If no token stored, begin the login request; otherwise check user status.
     sPrimfeedAuth = FSPrimfeedAuth::create(
-        [](bool success, const LLSD &response) 
+        [](bool success, const LLSD &response)
         {
+            if (!success)
+            {
+                FSPrimfeedConnect::instance().setConnectionState(FSPrimfeedConnect::PRIMFEED_DISCONNECTED);
+            }
             LLSD event_data = response;
             event_data["responseType"] = "primfeed_auth_response";
             event_data["success"] = success;
@@ -264,6 +277,11 @@ void FSPrimfeedAuth::beginLoginRequest()
 
 void FSPrimfeedAuth::gotRequestId(bool success, const LLSD &response)
 {
+    if (sPrimfeedAuth.get() != this)
+    {
+        // The resident disconnected while the login request was pending: do not open the browser.
+        return;
+    }
     if (!success)
     {
         LLNotificationsUtil::add("PrimfeedLoginRequestFailed");
@@ -404,16 +422,19 @@ void FSPrimfeedAuth::checkUserStatus()
     options->setRetries(0);
     options->setTimeout(PRIMFEED_CONNECT_TIMEOUT);
 
+    // Keep this object alive until the reply arrives; resetAuthStatus() may drop sPrimfeedAuth meanwhile.
+    auto self = shared_from_this();
+
     // Make the HTTP GET request, passing in the headers and options.
     FSCoreHttpUtil::callbackHttpGetRaw(
         url,
-        [this](LLSD const &aData) {
+        [self](LLSD const &aData) {
             LL_DEBUGS("FSPrimfeedAuth") << "Check-user-status response: " << aData << LL_ENDL;
-            FSPrimfeedAuthResponse(aData, [this](bool success, const LLSD &response) {
-                this->gotUserStatus(success, response);
+            FSPrimfeedAuthResponse(aData, [self](bool success, const LLSD &response) {
+                self->gotUserStatus(success, response);
             });
         },
-        [this](LLSD const &aData) {
+        [self](LLSD const &aData) {
             LL_INFOS("FSPrimfeedAuth") << "Check-user-status response (failure): " << aData << LL_ENDL;
             // Primfeed rejected the stored token (expired or revoked): forget it.
             const LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(
@@ -426,8 +447,8 @@ void FSPrimfeedAuth::checkUserStatus()
                 gSavedPerAccountSettings.setString("FSPrimfeedUsername", "");
             }
             // Optionally, call the same processing for failure or handle separately.
-            FSPrimfeedAuthResponse(aData, [this](bool success, const LLSD &response){
-                this->gotUserStatus(success, response);
+            FSPrimfeedAuthResponse(aData, [self](bool success, const LLSD &response){
+                self->gotUserStatus(success, response);
             });
         },
         pHeader,
@@ -439,6 +460,12 @@ void FSPrimfeedAuth::checkUserStatus()
 void FSPrimfeedAuth::gotUserStatus(bool success, const LLSD &response) const
 {
     LL_INFOS("Primfeed") << "User status: " << response << "(" << success << ")" << LL_ENDL;
+    if (sPrimfeedAuth.get() != this)
+    {
+        // The resident disconnected while this check was pending: do not store the token again.
+        LL_INFOS("Primfeed") << "Ignoring user status for a cancelled authorization." << LL_ENDL;
+        return;
+    }
     if (success && response.has("plan") && response.has("username") && response.has("link"))
     {
         gSavedPerAccountSettings.setString("FSPrimfeedOAuthToken", mOauthToken);

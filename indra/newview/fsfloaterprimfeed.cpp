@@ -81,6 +81,8 @@ FSPrimfeedPhotoPanel::FSPrimfeedPhotoPanel()
 
 FSPrimfeedPhotoPanel::~FSPrimfeedPhotoPanel()
 {
+    FSPrimfeedAuth::sPrimfeedAuthPump->stopListening("FSPrimfeedPhotoPanel");
+
     if (mPreviewHandle.get())
     {
         mPreviewHandle.get()->die();
