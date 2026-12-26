@@ -71,7 +71,12 @@ public:
                     const std::string& message,
                     const bool& has_inventory,
                     const std::string& inventory_name,
-                    LLOfferInfo* inventory_offer);
+                    // <FS> Pass the sender id so the Notices tab can open the sender's profile
+                    //LLOfferInfo* inventory_offer);
+                    LLOfferInfo* inventory_offer,
+                    const LLUUID& sender_id = LLUUID::null,
+                    const LLUUID& notice_id = LLUUID::null);
+                    // </FS>
 
     void notifyObservers();
 
@@ -87,7 +92,12 @@ public:
                            const LLUUID& group_id,
                            const bool& has_inventory,
                            const std::string& inventory_name,
-                           LLOfferInfo* inventory_offer);
+                           // <FS> Pass the sender id so the Notices tab can open the sender's profile
+                           //LLOfferInfo* inventory_offer);
+                           LLOfferInfo* inventory_offer,
+                           const LLUUID& sender_id = LLUUID::null,
+                           const LLUUID& notice_id = LLUUID::null);
+                           // </FS>
 
     void hideBackBtn();
 

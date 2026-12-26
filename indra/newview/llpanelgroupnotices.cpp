@@ -57,6 +57,15 @@
 #include "llgiveinventory.h"
 
 #include "llviewercontrol.h"    // <FS:CR> FIRE-11247 - gSavedSettings
+// <FS> Info icon in the From column that opens the sender's profile
+#include "llavataractions.h"
+#include "rlvactions.h"
+#include "llcachename.h"
+#include "llfloater.h"
+#include "llscrolllistcolumn.h"
+#include "lltooltip.h"
+#include "llui.h"
+// </FS>
 
 static LLPanelInjector<LLPanelGroupNotices> t_panel_group_notices("panel_group_notices");
 
@@ -629,6 +638,7 @@ void LLPanelGroupNotices::onSelectNotice(LLUICtrl* ctrl, void* data)
     msg->nextBlock("Data");
     msg->addUUID("GroupNoticeID",item->getUUID());
     gAgent.sendReliableMessage();
+    self->mRequestedNoticeIDs.insert(item->getUUID()); // </FS> Remember which notices replies can belong to
 
     LL_DEBUGS() << "Item " << item->getUUID() << " selected." << LL_ENDL;
 }
@@ -637,9 +647,57 @@ void LLPanelGroupNotices::showNotice(const std::string& subject,
                                      const std::string& message,
                                      const bool& has_inventory,
                                      const std::string& inventory_name,
-                                     LLOfferInfo* inventory_offer)
+                                     // <FS> Pass the sender id so the From column icon can open the sender's profile
+                                     //LLOfferInfo* inventory_offer)
+                                     LLOfferInfo* inventory_offer,
+                                     const LLUUID& sender_id,
+                                     const LLUUID& notice_id)
+                                     // </FS>
 {
     arrangeNoticeView(VIEW_PAST_NOTICE);
+
+    // <FS> Remember the sender, and open their profile if the From column icon asked for it.
+    // Work out which notice this reply is for: the server's id for it when it matches a notice
+    // we asked for, otherwise the only outstanding request. With several requests in flight and
+    // no matching id, don't guess, so a quick click on another notice can't mix up senders.
+    LLUUID reply_notice_id;
+    if (notice_id.notNull() && mRequestedNoticeIDs.count(notice_id))
+    {
+        reply_notice_id = notice_id;
+    }
+    else if (mRequestedNoticeIDs.size() == 1 && (notice_id.isNull() || !mKnownNoticeIds.count(notice_id)))
+    {
+        reply_notice_id = *mRequestedNoticeIDs.begin();
+    }
+
+    if (reply_notice_id.notNull())
+    {
+        mRequestedNoticeIDs.erase(reply_notice_id);
+        if (sender_id.notNull())
+        {
+            mNoticeSenders[reply_notice_id] = sender_id;
+            if (mOpenProfileForNoticeID == reply_notice_id)
+            {
+                mOpenProfileForNoticeID.setNull();
+                if (RlvActions::canShowName(RlvActions::SNC_DEFAULT, sender_id))
+                {
+                    LLAvatarActions::showProfile(sender_id);
+                }
+            }
+        }
+        else if (mOpenProfileForNoticeID == reply_notice_id)
+        {
+            mOpenProfileForNoticeID.setNull();
+        }
+    }
+    else if (!mRequestedNoticeIDs.empty())
+    {
+        // Can't tell which request this answers: forget the outstanding ones rather than
+        // keep stale entries around. Clicking the icon again simply asks again.
+        mRequestedNoticeIDs.clear();
+        mOpenProfileForNoticeID.setNull();
+    }
+    // </FS>
 
     if(mViewSubject) mViewSubject->setText(subject);
     if(mViewMessage) mViewMessage->setText(message);
@@ -696,6 +754,12 @@ void LLPanelGroupNotices::setGroupID(const LLUUID& id)
     LLPanelGroupTab::setGroupID(id);
     sInstances[mGroupID] = this;
 
+    // <FS> Info icon in the From column: senders are per group
+    mNoticeSenders.clear();
+    mRequestedNoticeIDs.clear();
+    mOpenProfileForNoticeID.setNull();
+    // </FS>
+
     mBtnNewMessage->setEnabled(gAgent.hasPowerInGroup(mGroupID, GP_NOTICES_SEND));
 
     LLGroupDropTarget* target = getChild<LLGroupDropTarget> ("drop_target");
@@ -710,3 +774,106 @@ void LLPanelGroupNotices::setGroupID(const LLUUID& id)
 
     activate();
 }
+
+// <FS> Info icon in the From column that opens the sender's profile
+// Works like the info icon next to names in the group members list.
+bool LLPanelGroupNotices::handleToolTip(S32 x, S32 y, MASK mask)
+{
+    // Hide the icon while RLVa is hiding names
+    if (mNoticesList && mNoticesList->isInVisibleChain() && RlvActions::canShowName(RlvActions::SNC_DEFAULT))
+    {
+        S32 list_x = 0, list_y = 0;
+        localPointToOtherView(x, y, &list_x, &list_y, mNoticesList);
+        LLScrollListColumn* from_column = mNoticesList->getColumn("from");
+        if (from_column && mNoticesList->pointInView(list_x, list_y)
+            && mNoticesList->getColumnIndexFromOffset(list_x) == from_column->mIndex)
+        {
+            LLScrollListItem* hit_item = mNoticesList->hitItem(list_x, list_y);
+            LLFloater* floater = gFloaterView->getParentFloater(this);
+            if (hit_item && hit_item->getUUID().notNull() && (!floater || floater->isFrontmost()))
+            {
+                const LLUUID notice_id = hit_item->getUUID();
+                LLScrollListCell* from_cell = hit_item->getColumn(from_column->mIndex);
+                const std::string from_name = from_cell ? from_cell->getValue().asString() : LLStringUtil::null;
+
+                LLRect cell_rect = mNoticesList->getCellRect(mNoticesList->getItemIndex(hit_item), from_column->mIndex);
+                LLRect sticky_rect;
+                mNoticesList->localRectToScreen(cell_rect, &sticky_rect);
+
+                // Spawn at the right side of the From cell
+                LLPointer<LLUIImage> icon = LLUI::getUIImage("Info_Small");
+                if (icon)
+                {
+                    S32 screen_x = sticky_rect.mRight - icon->getWidth();
+                    S32 screen_y = sticky_rect.mTop - (sticky_rect.getHeight() - icon->getHeight()) / 2;
+
+                    LLToolTip::Params params;
+                    params.background_visible(false);
+                    params.click_callback(boost::bind(&LLPanelGroupNotices::onClickSenderProfile, this, notice_id, from_name));
+                    params.delay_time(0.0f); // spawn instantly on hover
+                    params.image(icon);
+                    params.message("");
+                    params.padding(0);
+                    params.pos(LLCoordGL(screen_x, screen_y));
+                    params.sticky_rect(sticky_rect);
+
+                    // Same as LLNameListCtrl (FIRE-14013): give it a styled message so LLToolTipMgr::show doesn't bail out
+                    LLToolTip::StyledText st;
+                    st.text("");
+                    params.styled_message.add(st);
+
+                    LLToolTipMgr::getInstance()->show(params);
+                    return true;
+                }
+            }
+        }
+    }
+    return LLPanelGroupTab::handleToolTip(x, y, mask);
+}
+
+void LLPanelGroupNotices::onClickSenderProfile(const LLUUID& notice_id, const std::string& from_name)
+{
+    // RLVa may have started hiding names since the icon was shown
+    if (!RlvActions::canShowName(RlvActions::SNC_DEFAULT))
+    {
+        return;
+    }
+
+    // Sender already known from opening this notice
+    auto it = mNoticeSenders.find(notice_id);
+    if (it != mNoticeSenders.end())
+    {
+        if (RlvActions::canShowName(RlvActions::SNC_DEFAULT, it->second))
+        {
+            LLAvatarActions::showProfile(it->second);
+        }
+        return;
+    }
+
+    // Try the name cache, the same way incoming group notices look up their sender
+    if (!from_name.empty())
+    {
+        std::string name = from_name;
+        auto index = name.find(" Resident");
+        if (index != std::string::npos)
+        {
+            name = name.substr(0, index);
+        }
+        LLUUID sender_id = LLAvatarNameCache::getInstance()->findIdByName(LLCacheName::buildLegacyName(name));
+        if (sender_id.notNull())
+        {
+            mNoticeSenders[notice_id] = sender_id;
+            if (RlvActions::canShowName(RlvActions::SNC_DEFAULT, sender_id))
+            {
+                LLAvatarActions::showProfile(sender_id);
+            }
+            return;
+        }
+    }
+
+    // Otherwise open the notice; its reply carries the sender id and showNotice() opens the profile
+    mOpenProfileForNoticeID = notice_id;
+    mNoticesList->selectByID(notice_id);
+    onSelectNotice(mNoticesList, this);
+}
+// </FS>
