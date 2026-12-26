@@ -69,7 +69,7 @@ public:
     LLColor4 getFriendColor(const LLUUID& friend_id, std::string_view ignored_set_name = "") const;
     LLColor4 colorize(const LLUUID& uuid, LLColor4 color, ContactSetType type) const;
 
-    void setDefaultColor(const LLColor4& default_color) { mDefaultColor = default_color; };
+    void setDefaultColor(const LLColor4& default_color) { mDefaultColor = default_color; saveToDisk(); };
     LLColor4 getDefaultColor() const { return mDefaultColor; };
 
     std::string getPseudonym(const LLUUID& friend_id) const;
