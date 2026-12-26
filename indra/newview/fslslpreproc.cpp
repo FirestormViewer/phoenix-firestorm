@@ -1016,7 +1016,7 @@ static std::string reformat_switch_statements(std::string script, bool &lackDefa
 
                     //rip off the scope edges
                     auto slicestart = rstate.find("{") + 1;
-                    rstate = rstate.substr(slicestart, (rstate.rfind("}") - slicestart) - 1);
+                    rstate = rstate.substr(slicestart, rstate.rfind("}") - slicestart);
                     LL_DEBUGS("FSLSLPreprocessor") << "rstate=[" << rstate << "]" << LL_ENDL;
 
                     boost::regex findcases(rDOT_MATCHES_NEWLINE
