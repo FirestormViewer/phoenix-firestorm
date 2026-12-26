@@ -616,6 +616,10 @@ void RlvHandler::processRetainedCommands(ERlvBehaviour eBhvrFilter /*=RLV_BHVR_U
             m_Retained.erase(itCurCmd);
         }
     }
+
+    // Force wear and detach commands are only queued, so carry them out now
+    if (RlvForceWear::instanceExists())
+        RlvForceWear::instance().done();
 }
 
 ERlvCmdRet RlvHandler::processClearCommand(const RlvCommand& rlvCmd)
