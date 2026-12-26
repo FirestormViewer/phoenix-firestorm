@@ -4496,7 +4496,9 @@ void LLPanelFace::onCopyTexture()
                         LLUUID id = mat_data["NormMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["NormMap"] = DEFAULT_OBJECT_TEXTURE;
+                            // <FS:Ansariel> FS default texture override option
+                            //mat_data["NormMap"] = DEFAULT_OBJECT_TEXTURE;
+                            mat_data["NormMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["NormMapNoCopy"] = true;
                         }
 
@@ -4506,7 +4508,9 @@ void LLPanelFace::onCopyTexture()
                         LLUUID id = mat_data["SpecMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["SpecMap"] = DEFAULT_OBJECT_TEXTURE;
+                            // <FS:Ansariel> FS default texture override option
+                            //mat_data["SpecMap"] = DEFAULT_OBJECT_TEXTURE;
+                            mat_data["SpecMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["SpecMapNoCopy"] = true;
                         }
 
