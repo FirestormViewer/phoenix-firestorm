@@ -15,6 +15,9 @@
 	<floater.string name="title_textures">
 		正在將 [OBJECT] 備份 - 載入紋理...
 	</floater.string>
+	<floater.string name="nothing_exportable">
+		選取範圍內沒有任何內容可以備份（您必須是創造者且為所有者）。
+	</floater.string>
 	<layout_stack name="resizing_stack">
 		<layout_panel name="control_panel">
 			<text name="SelectionInfoText">

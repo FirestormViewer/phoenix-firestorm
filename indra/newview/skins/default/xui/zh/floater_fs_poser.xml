@@ -280,6 +280,7 @@
 							</text>
 							<slider name="trackpad_sensitivity_slider" tool_tip="調整軌跡球的靈敏度"/>
 							<check_box name="stop_posing_on_close_checkbox" label="關閉時停止" tool_tip="關閉時不停止姿勢可有助於保留目前工作。"/>
+							<check_box name="autosave_on_close_checkbox" label="關閉時自動儲存" tool_tip="當關閉而停止姿勢調整時，會先為您有未儲存變更的每一位化身儲存姿勢。每個化身或動畫網格都有一則「Autosave - name」姿勢，每次都會被覆蓋；超過十則時最舊的會被移除。"/>
 							<check_box name="also_save_bvh_checkbox" label="儲存時也儲存BHV" tool_tip="當姿勢被儲存時，將同時創建一個BHV檔案，該檔案可以透過建造 > 上傳 > 動畫上傳，並用於自己或其他化身的姿勢。為了實現此功能，關節的基礎位置必須設為零，因為BHV無法從其他姿勢推導出來。"/>
 							<check_box name="confirm_overwrite_on_save_checkbox" label="確認覆蓋" tool_tip="儲存姿勢時，如果檔案已存在，您需要再次點擊保存按鈕以確認覆蓋。" />
 							<check_box name="natural_direction_checkbox" label="使用自然對齊" tool_tip="骨骼預設具有不自然的關節旋轉，這可能會讓姿勢調整變得更複雜。選取此選項後，關節將以更自然的方式旋轉。" />

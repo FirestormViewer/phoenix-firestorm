@@ -35,6 +35,10 @@
 			<button label="清除記錄" width="140" name="clear_log" />
 			<button label="清除聊天內容" width="170" name="delete_transcripts" />
 			<check_box name="LogNearbyChat" label="儲存本地聊天記錄" tool_tip="將本地聊天記錄儲存到您的硬碟上" />
+			<check_box name="ChatServiceEnabled" label="從伺服器下載一對一私聊記錄" tool_tip="將伺服器上的一對一私聊記錄儲存到本電腦，包含來自其他裝置的訊息。適用於所有使用此檢視器的帳號，並需要啟用「記錄和聊天內容」。" />
+			<text name="ChatServiceEnabled_requires_restart">
+				（需要重新啟動）
+			</text>
 			<check_box label="使用原始的紀錄檔案名格式" name="UseLegacyIMLogNames" tool_tip="如果啟用，將使用原始的紀錄檔案名格式（使用者名稱）而不是新的格式（user_name）。" />
 			<check_box label="在記錄檔案名中新增日期" name="LogFileNamewithDate" tool_tip="在聊天和訊息記錄中新增日期，格式為聊天-YYYY-MM-DD和'私聊檔案名'-YYYY-MM。" />
 			<check_box label="使用內建的紀錄檢視器" name="FSUseBuiltInHistory" tool_tip="使用內建的紀錄檢視器檢視記錄。如果禁用，記錄將在作業系統中定義的文字編輯器中打開。" />

@@ -3,6 +3,9 @@
 	<floater.string name="Title">
 		動畫：[NAME]
 	</floater.string>
+	<floater.string name="PlaybackTime">
+		[TIME] / [DURATION] 秒
+	</floater.string>
 	<panel name="basic_info_panel">
 		<text name="desc txt">
 			描述：
@@ -10,6 +13,14 @@
 		<button label="在虛擬世界播放" label_selected="停止" name="Inworld" tool_tip="播放此動畫讓他人看見" />
 		<button label="在本地播放" label_selected="停止" name="Locally" tool_tip="播放此動畫，只給自己看" />
 		<button name="btn_expand" tool_tip="展開以取得有關這個動畫的更多資訊。" />
+		<button name="btn_play_pause" tool_tip="播放或暫停本地動畫" />
+		<button name="btn_loop" tool_tip="重複循環播放，或關閉以播放到結尾" />
+		<slider_bar name="playback_slider" tool_tip="拖曳以在動畫中移動" />
+		<text name="speed_label">
+			速度：
+		</text>
+		<button name="btn_slower" tool_tip="播放更慢" />
+		<button name="btn_faster" tool_tip="播放更快" />
 	</panel>
 	<panel name="advanced_info_panel">
 		<text name="AdvancedStatsLeft">
