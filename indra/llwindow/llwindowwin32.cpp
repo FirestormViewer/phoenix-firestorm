@@ -2071,8 +2071,6 @@ void LLWindowWin32::moveWindow( const LLCoordScreen& position, const LLCoordScre
 void LLWindowWin32::setTitle(const std::string& title)
 {
     // <FS:TT>
-    // TODO: Do we need to use the wide string version of this call
-    // to support non-ascii usernames (and region names?)
     //mWindowThread->post([=]()
     //    {
     //        SetWindowText(mWindowHandle, ll_convert<std::wstring>(title).c_str());
@@ -2086,7 +2084,8 @@ void LLWindowWin32::setTitle(const std::string& title)
     }
     else
     {
-        mbstowcs(mWindowTitle, title.c_str(), 255);
+        // The title is UTF-8, which mbstowcs() doesn't decode
+        wcsncpy(mWindowTitle, ll_convert<std::wstring>(title).c_str(), 255);
         mWindowTitle[255] = 0;
     }
 
