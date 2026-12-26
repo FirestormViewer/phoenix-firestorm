@@ -6371,7 +6371,7 @@ void LLPanelPreferenceOpensim::addedGrid(bool success)
         {
             if (new_grid.find(row->getColumn(1)->getValue().asString()) != std::string::npos)
             {
-                row->setSelected(true);
+                mGridListControl->setSelectedByValue(row->getValue(), true);
                 mGridListControl->scrollToShowSelected();
                 onSelectGrid();
                 break;
@@ -6447,6 +6447,8 @@ void LLPanelPreferenceOpensim::refreshGridList(bool success)
         return;
     }
 
+    const std::string selected_grid = mGridListControl->getSelectedValue().asString();
+
     mGridListControl->operateOnAll(LLCtrlListInterface::OP_DELETE);
     mGridListControl->sortByColumnIndex(0, true);
 
@@ -6480,6 +6482,13 @@ void LLPanelPreferenceOpensim::refreshGridList(bool success)
 
             mGridListControl->addElement(element);
         }
+    }
+
+    // select the same grid again and show its current details
+    if (!selected_grid.empty() && mGridListControl->setSelectedByValue(selected_grid, true))
+    {
+        mGridListControl->scrollToShowSelected();
+        onSelectGrid();
     }
 }
 
