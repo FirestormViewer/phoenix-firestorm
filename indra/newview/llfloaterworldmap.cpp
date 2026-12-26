@@ -715,7 +715,7 @@ void LLFloaterWorldMap::draw()
     mGoHomeButton->setEnabled((!rlv_handler_t::isEnabled()) || !(gRlvHandler.hasBehaviour(RLV_BHVR_TPLM) && gRlvHandler.hasBehaviour(RLV_BHVR_TPLOC)));
     // </FS:Ansariel> Performance improvement
     // <FS:Ansariel> Alchemy region tracker
-    track_region_btn->setEnabled((bool) tracking_status || LLWorldMap::getInstance()->isTracking());
+    track_region_btn->setEnabled((bool)tracking_status);
 
     setMouseOpaque(true);
     getDragHandle()->setMouseOpaque(true);
