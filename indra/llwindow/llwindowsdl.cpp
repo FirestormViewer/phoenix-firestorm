@@ -909,7 +909,9 @@ void LLWindowSDL::afterDialog()
 
 void LLWindowSDL::flashIcon(F32 seconds)
 {
-    if (getMinimized()) // <FS:CR> Moved this here from llviewermessage.cpp
+    // <FS:CR> Moved this here from llviewermessage.cpp
+    // [FIRE-31930] Flash whenever the window has no focus, not only when it is minimized
+    if (mWindow && !(SDL_GetWindowFlags(mWindow) & SDL_WINDOW_INPUT_FOCUS))
     {
     LL_INFOS() << "LLWindowSDL::flashIcon(" << seconds << ")" << LL_ENDL;
 
