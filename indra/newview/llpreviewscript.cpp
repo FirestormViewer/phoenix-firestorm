@@ -2934,8 +2934,11 @@ void LLPreviewLSL::onLoadComplete(const LLUUID& asset_uuid, LLAssetType::EType t
             preview->mScriptEd->updateTabs(is_lua);      // <FS:Zi> Disable LSL preprocessor when compile target is luau
 
 // [SL:KB] - Patch: Build-ScriptRecover | Checked: 2011-11-23 (Catznip-3.2.0) | Added: Catznip-3.2.0
-            // Start the timer which will perform regular backup saves
-            preview->mBackupTimer = setupCallbackTimer(60.0f, boost::bind(&LLPreviewLSL::onBackupTimer, preview));
+            // Start the timer which will perform regular backup saves (a reload keeps the one already running)
+            if (!preview->mBackupTimer)
+            {
+                preview->mBackupTimer = setupCallbackTimer(60.0f, boost::bind(&LLPreviewLSL::onBackupTimer, preview));
+            }
 // [/SL:KB]
         }
         else
@@ -3230,8 +3233,11 @@ void LLLiveLSLEditor::onLoadComplete(const LLUUID& asset_id,
             instance->mScriptEd->setAssetID(asset_id);
 
 // [SL:KB] - Patch: Build-ScriptRecover | Checked: 2011-11-23 (Catznip-3.2.0) | Added: Catznip-3.2.0
-            // Start the timer which will perform regular backup saves
-            instance->mBackupTimer = setupCallbackTimer(60.0f, boost::bind(&LLLiveLSLEditor::onBackupTimer, instance));
+            // Start the timer which will perform regular backup saves (a reload keeps the one already running)
+            if (!instance->mBackupTimer)
+            {
+                instance->mBackupTimer = setupCallbackTimer(60.0f, boost::bind(&LLLiveLSLEditor::onBackupTimer, instance));
+            }
 // [/SL:KB]
         }
         else
