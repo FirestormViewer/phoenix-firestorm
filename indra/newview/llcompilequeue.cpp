@@ -1129,6 +1129,10 @@ void LLFloaterCompileQueue::finishLSLUpload(LLUUID itemId, LLUUID taskId, LLUUID
         }
         else
         {
+            LLStringUtil::format_map_t args;
+            args["OBJECT_NAME"] = scriptName;
+            queue->addStringMessage(queue->getString("CompileFailure", args));
+
             LLSD compile_errors = response["errors"];
             for (LLSD::array_const_iterator line = compile_errors.beginArray();
                 line < compile_errors.endArray(); line++)
