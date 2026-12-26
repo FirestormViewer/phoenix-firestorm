@@ -2608,10 +2608,15 @@ void ungroup_folder_items(const LLUUID& folder_id)
     LLSD args;
     args["FOLDER_NAME"] = inv_cat->getName();
     LLNotificationsUtil::add("UngroupFolder", args, LLSD(),
-        [inv_cat](const LLSD& notification, const LLSD& response)
+        [folder_id](const LLSD& notification, const LLSD& response)
     {
         S32 opt = LLNotificationsUtil::getSelectedOption(notification, response);
         if (opt == 1)
+            return;
+
+        // The folder may be gone by the time the user answers
+        LLInventoryCategory* inv_cat = gInventory.getCategory(folder_id);
+        if (!inv_cat)
             return;
     // </FS:Ansariel>
 
