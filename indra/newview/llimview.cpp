@@ -1449,6 +1449,32 @@ void LLIMModel::LLIMSession::addMessagesFromServerHistory(const LLSD& history,  
                 std::string sender_name = cur_server_hist[LL_IM_FROM].asString();
 
                 std::string history_msg_text = cur_server_hist[LL_IM_TEXT].asString();
+
+                // <FS:Trish> [FIRE-36588] Filter replayed messages the same way as live ones
+                static LLCachedControl<bool> use_omnifilter(gSavedSettings, "OmnifilterEnabled", false);
+                if (use_omnifilter)
+                {
+                    OmnifilterEngine::Haystack haystack;
+                    haystack.mContent = history_msg_text;
+                    haystack.mSenderName = sender_name;
+                    haystack.mOwnerID = sender_id;
+                    haystack.mType = OmnifilterEngine::eType::GroupChat;
+
+                    const OmnifilterEngine::Needle* needle = OmnifilterEngine::getInstance()->match(haystack);
+                    if (needle)
+                    {
+                        if (needle->mChatReplace.empty())       // no replacement defined, just suppress the message
+                        {
+                            continue;
+                        }
+
+                        LLSD args;
+                        args["REPLACEMENT"] = needle->mChatReplace;
+                        history_msg_text = LLTrans::getString("OmnifilterReplacement", args);
+                    }
+                }
+                // </FS:Trish>
+
                 LLSD message;
                 message["from"] = sender_name;
                 message["from_id"] = sender_id;
