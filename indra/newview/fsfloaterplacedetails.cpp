@@ -564,8 +564,16 @@ void FSFloaterPlaceDetails::setItem(LLInventoryItem* item)
 
     mPanelLandmarkInfo->displayItemInfo(mItem);
 
+    // The floater can be closed and destroyed before the landmark has loaded
+    LLHandle<FSFloaterPlaceDetails> handle = getDerivedHandle<FSFloaterPlaceDetails>();
     LLLandmark* lm = gLandmarkList.getAsset(mItem->getAssetUUID(),
-                                            boost::bind(&FSFloaterPlaceDetails::onLandmarkLoaded, this, _1));
+        [handle](LLLandmark* landmark)
+        {
+            if (FSFloaterPlaceDetails* self = handle.get())
+            {
+                self->onLandmarkLoaded(landmark);
+            }
+        });
     if (lm)
     {
         onLandmarkLoaded(lm);
