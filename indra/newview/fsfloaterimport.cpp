@@ -534,6 +534,7 @@ void FSFloaterImport::onClickBtnImport()
             if(!(can_afford_transaction(expected_upload_cost)))
             {
                 LLStringUtil::format_map_t args;
+                args["NAME"] = mFilename;
                 args["AMOUNT"] = llformat("%d", expected_upload_cost);
                 LLBuyCurrencyHTML::openCurrencyFloater(LLTrans::getString("UploadingCosts", args), expected_upload_cost);
 
