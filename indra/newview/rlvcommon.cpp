@@ -528,7 +528,7 @@ void RlvUtil::filterNames(std::string& strUTF8Text, bool fFilterLegacy, bool fCl
         {
             const std::string& strDisplayName = escape_for_regex(avName.getDisplayName());
             bool fFilterDisplay = (strDisplayName.length() > 2);
-            const std::string& strLegacyName = avName.getLegacyName();
+            const std::string& strLegacyName = escape_for_regex(avName.getLegacyName());
             fFilterLegacy &= (strLegacyName.length() > 2);
             const std::string& strAnonym = (!fClearMatches) ? RlvStrings::getAnonym(avName) : LLStringUtil::null;
 
