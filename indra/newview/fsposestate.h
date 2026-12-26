@@ -171,8 +171,8 @@ private:
     /// <param name="avatarPlayingMotionId">The avatar to query for.</param>
     /// <param name="motionId">The motion ID to query for.</param>
     /// <returns>
-    /// True if the supplied avatar is sitting on an object owned by gAgent, and that object
-    /// contains an animation asset with the same assetId.
+    /// True if the object the supplied avatar uses is owned by gAgent, and contains an animation asset with the same assetId.
+    /// For an avatar, that is what it is sitting on; for an animesh, it is the animesh's own object.
     /// </returns>
     /// <remarks>
     /// This is intended to test for a situation a photographer might arrange.
@@ -181,7 +181,7 @@ private:
     /// It is intended this be called twice at least, as it does not implement a callback onInventoryLoaded.
     /// Presently this works fine: first time being when posing starts, second when pose is saved.
     /// </remarks>
-    bool motionIdIsFromPrimAgentOwnsAgentIsSittingOn(LLVOAvatar* avatarPlayingMotionId, LLAssetID motionId);
+    bool motionIdIsFromObjectAgentOwnsThatAvatarUses(LLVOAvatar* avatarPlayingMotionId, LLAssetID motionId);
 
     /// <summary>
     /// Tests if all the members of supplied vector2 are members of supplied vector1.

@@ -35,18 +35,22 @@
 #include "llcheckboxctrl.h"
 #include "llcommonutils.h"
 #include "llcontrolavatar.h"
+#include "llfloaterreg.h"
 #include "lldiriterator.h"
 #include "llinventoryfunctions.h"
 #include "llloadingindicator.h"
 #include "llmutelist.h"
 #include "llnotificationsutil.h"
 #include "llscrolllistctrl.h"
+#include "llselectmgr.h"
 #include "llsdserialize.h"
 #include "llsliderctrl.h"
 #include "llstring.h"
 #include "lltabcontainer.h"
 #include "lltoolcomp.h"
 #include "llviewercontrol.h"
+#include "llviewerobject.h"
+#include "llviewerregion.h"
 #include "llviewerwindow.h"
 #include "llvoavatarself.h"
 #include "llwindow.h"
@@ -76,6 +80,8 @@ constexpr std::string_view POSER_AUTOSAVEWHENCLOSED_SAVE_KEY   = "FSPoserAutoSav
 constexpr char             AUTOSAVE_FILE_PREFIX[]              = "Autosave - ";
 constexpr size_t           AUTOSAVE_MINIMUM_EDITS              = 3;  // fewer net edits than this are not worth keeping
 constexpr size_t           AUTOSAVE_MAXIMUM_FILES              = 10; // the oldest beyond this are removed
+constexpr char             ANIMESH_PLACEHOLDER_NAME[]          = "Animesh"; // until the sim gives the name of an object
+constexpr F64              OBJECT_NAME_RETRY_SECONDS           = 15.0;      // how long to wait on a reply before asking again
 constexpr std::string_view POSER_SAVEEXTERNALFORMAT_SAVE_KEY   = "FSPoserSaveExternalFileAlso";
 constexpr std::string_view POSER_SAVECONFIRMREQUIRED_SAVE_KEY  = "FSPoserOnSaveConfirmOverwrite";
 constexpr std::string_view POSER_UNLOCKPELVISINBVH_SAVE_KEY    = "FSPoserPelvisUnlockedForBvhSave";
@@ -1822,6 +1828,14 @@ bool isAutoSaveOfAnimesh(const std::string& fileName, const std::string& prefix)
 
     return true;
 }
+
+/// Whether a file name, without extension, ends with the identifier of an animesh's object, whatever it was named.
+bool isAutoSaveOfObject(const std::string& fileName, const std::string& objectId)
+{
+    const std::string suffix = " [" + objectId + "]";
+    return !objectId.empty() && fileName.size() > suffix.size() &&
+           fileName.compare(fileName.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
 }  // namespace
 
 void FSFloaterPoser::autoSaveAllPosedAvatars()
@@ -1832,8 +1846,8 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
         if (!gAgentAvatarp || gAgentAvatarp.isNull() || !mAvatarSelectionScrollList)
             return;
 
-        std::set<std::string>    namesUsed;
-        std::vector<std::string> animeshPrefixes;
+        std::set<std::string>        namesUsed;
+        std::vector<AnimeshAutoSave> animeshSaved;
         for (auto listItem : mAvatarSelectionScrollList->getAllData())
         {
             LLScrollListCell* uuidCell = listItem->getColumn(COL_UUID);
@@ -1849,8 +1863,8 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
                 continue;
 
             // Name the file for what identifies the avatar, not what it is called: display names are not unique.
-            std::string stem;
-            std::string animeshPrefix;
+            std::string      stem;
+            AnimeshAutoSave animesh;
             if (avatar->isSelf())
             {
                 // the account name never changes and no two are alike
@@ -1871,8 +1885,10 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
                         objectId = rootEditObject->getID();
                 }
 
-                animeshPrefix = AUTOSAVE_FILE_PREFIX + sanitiseForAutoSaveFileName(nameCell->getValue().asString()) + " [";
-                stem          = sanitiseForAutoSaveFileName(nameCell->getValue().asString()) + " [" + objectId.asString().substr(0, 8) + "]";
+                const std::string animeshName = sanitiseForAutoSaveFileName(nameCell->getValue().asString());
+                animesh.prefix                = AUTOSAVE_FILE_PREFIX + animeshName + " [";
+                animesh.objectId              = objectId.asString().substr(0, 8);
+                stem                          = animeshName + " [" + animesh.objectId + "]";
             }
             else
             {
@@ -1901,8 +1917,8 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
             if (savePoseToXml(avatar, fileName, true))
             {
                 namesUsed.insert(fileName);
-                if (!animeshPrefix.empty())
-                    animeshPrefixes.push_back(animeshPrefix);
+                if (!animesh.prefix.empty())
+                    animeshSaved.push_back(animesh);
                 LL_INFOS("Poser") << "Autosaved pose as " << fileName << LL_ENDL;
             }
             else
@@ -1912,7 +1928,7 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
         }
 
         if (!namesUsed.empty())
-            tidyAutoSaveFiles(namesUsed, animeshPrefixes);
+            tidyAutoSaveFiles(namesUsed, animeshSaved);
     }
     catch (const std::exception& e)
     {
@@ -1920,7 +1936,7 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
     }
 }
 
-void FSFloaterPoser::tidyAutoSaveFiles(const std::set<std::string>& writtenThisRun, const std::vector<std::string>& animeshPrefixes) const
+void FSFloaterPoser::tidyAutoSaveFiles(const std::set<std::string>& writtenThisRun, const std::vector<AnimeshAutoSave>& animeshSaved) const
 {
     struct AutoSaveFile
     {
@@ -1944,9 +1960,14 @@ void FSFloaterPoser::tidyAutoSaveFiles(const std::set<std::string>& writtenThisR
         std::string baseName = gDirUtilp->getBaseFileName(file, true);
         bool        written  = writtenThisRun.count(baseName) > 0;
 
-        // an animesh made again has a new object, leaving its autosave from the old one behind
-        bool stale = !written && std::any_of(animeshPrefixes.begin(), animeshPrefixes.end(),
-                                             [&baseName](const std::string& prefix) { return isAutoSaveOfAnimesh(baseName, prefix); });
+        // An animesh made again has a new object, leaving its autosave from the old one behind; and one which was named
+        // something else when last saved, such as before the sim gave its name, is the same object by its ID.
+        bool stale = !written && std::any_of(animeshSaved.begin(), animeshSaved.end(),
+                                             [&baseName](const AnimeshAutoSave& animesh)
+                                             {
+                                                 return isAutoSaveOfAnimesh(baseName, animesh.prefix) ||
+                                                        isAutoSaveOfObject(baseName, animesh.objectId);
+                                             });
         if (stale)
         {
             LL_INFOS("Poser") << "Removing autosave of an animesh no longer there: " << path << LL_ENDL;
@@ -3309,6 +3330,44 @@ std::string FSFloaterPoser::getIconNameForAvatar(LLVOAvatar* avatar)
     return iconName;
 }
 
+std::map<LLUUID, std::string> FSFloaterPoser::sObjectNames;
+std::map<LLUUID, F64>         FSFloaterPoser::sObjectNameRequests;
+
+void FSFloaterPoser::onObjectNameReceived(const LLUUID& objectId, const std::string& name)
+{
+    // only what the poser asked for: the sim answers others too, and they are not ours to keep
+    if (sObjectNameRequests.erase(objectId) == 0 || name.empty())
+        return;
+
+    sObjectNames[objectId] = name;
+
+    FSFloaterPoser* floater = LLFloaterReg::findTypedInstance<FSFloaterPoser>("fs_poser");
+    if (floater)
+        floater->setAnimeshNameInList(objectId, name);
+}
+
+void FSFloaterPoser::setAnimeshNameInList(const LLUUID& objectId, const std::string& name)
+{
+    if (!mAvatarSelectionScrollList)
+        return;
+
+    for (auto listItem : mAvatarSelectionScrollList->getAllData())
+    {
+        LLScrollListCell* uuidCell = listItem->getColumn(COL_UUID);
+        LLScrollListCell* nameCell = listItem->getColumn(COL_NAME);
+        if (!uuidCell || !nameCell)
+            continue;
+
+        LLControlAvatar* avatar = dynamic_cast<LLControlAvatar*>(getAvatarByUuid(uuidCell->getValue().asUUID()));
+        if (!avatar || !avatar->mRootVolp)
+            continue;
+
+        const LLViewerObject* rootEditObject = avatar->mRootVolp->getRootEdit();
+        if (rootEditObject && rootEditObject->getID() == objectId)
+            nameCell->setValue(name);
+    }
+}
+
 std::string FSFloaterPoser::getControlAvatarName(const LLControlAvatar* avatar)
 {
     if (!avatar)
@@ -3326,7 +3385,23 @@ std::string FSFloaterPoser::getControlAvatarName(const LLControlAvatar* avatar)
         return attachedItem->getName();
 
     if (rootEditObject->permYouOwner())
-        return avatar->getFullname();
+    {
+        const LLUUID& objectId = rootEditObject->getID();
+        auto          known    = sObjectNames.find(objectId);
+        if (known != sObjectNames.end())
+            return known->second;
+
+        // Only the sim knows the name. Ask, and again if it seems not to have heard; the reply fills in the list.
+        const F64 now     = LLTimer::getTotalSeconds();
+        auto      pending = sObjectNameRequests.find(objectId);
+        if (rootEditObject->getRegion() && (pending == sObjectNameRequests.end() || now - pending->second > OBJECT_NAME_RETRY_SECONDS))
+        {
+            sObjectNameRequests[objectId] = now;
+            LLSelectMgr::getInstance()->requestObjectPropertiesFamily(const_cast<LLViewerObject*>(rootEditObject));
+        }
+
+        return ANIMESH_PLACEHOLDER_NAME;
+    }
 
     return {};
 }

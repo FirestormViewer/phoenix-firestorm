@@ -158,6 +158,7 @@
 #include "permissionstracker.h"     // <FS:Zi> Permissions Tracker
 #include "tea.h" // <FS:AW opensim currency support>
 #include "NACLantispam.h"
+#include "fsfloaterposer.h"
 #include "chatbar_as_cmdline.h"
 
 extern void on_new_message(const LLSD& msg);
@@ -4845,6 +4846,16 @@ void process_object_properties_family(LLMessageSystem *msg, void**user_data)
     if (NACLAntiSpamRegistry::instanceExists())
     {
         NACLAntiSpamRegistry::instance().processObjectPropertiesFamily(msg);
+    }
+
+    // The poser asks for the name of an animesh it is listing; only read the reply if it is waiting on one.
+    if (FSFloaterPoser::isAwaitingObjectNames())
+    {
+        LLUUID      object_id;
+        std::string object_name;
+        msg->getUUIDFast(_PREHASH_ObjectData, _PREHASH_ObjectID, object_id);
+        msg->getStringFast(_PREHASH_ObjectData, _PREHASH_Name, object_name);
+        FSFloaterPoser::onObjectNameReceived(object_id, object_name);
     }
 }
 // </FS:Ansariel>

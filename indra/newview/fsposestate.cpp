@@ -1,5 +1,7 @@
 #include "fsposestate.h"
+#include "llcontrolavatar.h"
 #include "llinventorymodel.h" // gInventory
+#include "llvovolume.h"
 
 std::map<LLUUID, std::vector<FSPoseState::fsMotionState>> FSPoseState::sMotionStates;
 std::map<LLUUID, int> FSPoseState::sCaptureOrder;
@@ -107,7 +109,11 @@ void FSPoseState::writeMotionStates(LLVOAvatar* avatar, bool ignoreOwnership, LL
             it->gAgentOwnsPose          = canSaveMotionId(avatar, it->motionId);
             it->requeriedAssetInventory = true;
             if (!it->gAgentOwnsPose)
+            {
+                LL_INFOS("Poser") << "Not saving animation " << it->motionId << " playing on " << avatar->getID()
+                                  << " as you do not own it, or its inventory is not loaded" << LL_ENDL;
                 continue;
+            }
         }
 
         std::string uniqueAnimId                            = "poseState" + std::to_string(animNumber++);
@@ -248,7 +254,7 @@ bool FSPoseState::canSaveMotionId(LLVOAvatar* avatarPlayingMotionId, LLAssetID m
     if (avatarPlayingMotionId->getID() == gAgentAvatarp->getID())
         return motionIdIsAgentAnimationSource(motionId);
 
-    return motionIdIsFromPrimAgentOwnsAgentIsSittingOn(avatarPlayingMotionId, motionId);
+    return motionIdIsFromObjectAgentOwnsThatAvatarUses(avatarPlayingMotionId, motionId);
 }
 
 bool FSPoseState::motionIdIsAgentAnimationSource(LLAssetID motionId)
@@ -281,22 +287,34 @@ bool FSPoseState::motionIdIsAgentAnimationSource(LLAssetID motionId)
     return false;
 }
 
-bool FSPoseState::motionIdIsFromPrimAgentOwnsAgentIsSittingOn(LLVOAvatar* avatarPlayingMotionId, LLAssetID motionId)
+bool FSPoseState::motionIdIsFromObjectAgentOwnsThatAvatarUses(LLVOAvatar* avatarPlayingMotionId, LLAssetID motionId)
 {
     if (!avatarPlayingMotionId)
         return false;
 
-    const LLViewerObject* agentRoot = dynamic_cast<LLViewerObject*>(avatarPlayingMotionId->getRoot());
-    if (!agentRoot)
-        return false;
+    LLViewerObject* object = nullptr;
+    if (avatarPlayingMotionId->isControlAvatar())
+    {
+        // An animesh is not sitting on anything, and its ID is not that of any object; its animations are in its own object.
+        const LLControlAvatar* controlAvatar = dynamic_cast<LLControlAvatar*>(avatarPlayingMotionId);
+        const LLVOVolume*      rootVolume    = controlAvatar ? controlAvatar->mRootVolp : nullptr;
+        object                               = rootVolume ? rootVolume->getRootEdit() : nullptr;
+    }
+    else
+    {
+        const LLViewerObject* agentRoot = dynamic_cast<LLViewerObject*>(avatarPlayingMotionId->getRoot());
+        if (!agentRoot)
+            return false;
 
-    const LLUUID& assetIdTheyAreSittingOn = agentRoot->getID();
-    if (assetIdTheyAreSittingOn == avatarPlayingMotionId->getID())
-        return false; // they are not sitting on a thing
+        const LLUUID& assetIdTheyAreSittingOn = agentRoot->getID();
+        if (assetIdTheyAreSittingOn == avatarPlayingMotionId->getID())
+            return false; // they are not sitting on a thing
 
-    LLViewerObject* object = gObjectList.findObject(assetIdTheyAreSittingOn);
+        object = gObjectList.findObject(assetIdTheyAreSittingOn);
+    }
+
     if (!object || !object->permYouOwner())
-        return false; // gAgent does not own what they are sitting on
+        return false; // gAgent does not own what they are sitting on, or what the animesh is
 
     if (object->isInventoryPending())
         return false;

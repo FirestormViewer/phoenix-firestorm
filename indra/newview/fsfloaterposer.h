@@ -33,6 +33,7 @@
 #include "fsposeranimator.h"
 #include "fsmaniprotatejoint.h"
 
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -86,6 +87,18 @@ class FSFloaterPoser : public LLFloater, public LLEditMenuHandler
     FSFloaterPoser(const LLSD &key);
     ~FSFloaterPoser() override;
 public:
+    /// <summary>
+    /// Whether any request for the name of an object is waiting on its reply from the sim.
+    /// </summary>
+    static bool isAwaitingObjectNames() { return !sObjectNameRequests.empty(); }
+
+    /// <summary>
+    /// Takes the name the sim gave an object, if it was asked for one by the poser.
+    /// </summary>
+    /// <param name="objectId">The ID of the object.</param>
+    /// <param name="name">The name of the object.</param>
+    static void onObjectNameReceived(const LLUUID& objectId, const std::string& name);
+
     void updatePosedBones(const std::string& jointName, const LLQuaternion& rotation);
     void beginPosedBoneDrag() { mPoserAnimator.beginJointDrag(); }
     void endPosedBoneDrag() { mPoserAnimator.endJointDrag(); }
@@ -263,6 +276,15 @@ public:
     void stopPosingAllAvatars();
 
     /// <summary>
+    /// What identifies the autosave file of an animesh.
+    /// </summary>
+    struct AnimeshAutoSave
+    {
+        std::string prefix;   // the start of its file name, up to the identifier
+        std::string objectId; // the start of the ID of its object, as it appears in the file name
+    };
+
+    /// <summary>
     /// Saves the pose of each avatar being posed which has enough unsaved edits to be worth keeping.
     /// You have one autosave file, named for your account; each animesh has one, named for it and its object.
     /// Needs no UI and shows no dialogs, so is safe when closing or quitting.
@@ -273,8 +295,8 @@ public:
     /// Removes autosave files made stale by autosaving, and the oldest beyond a limit. Only files marked as autosave are touched.
     /// </summary>
     /// <param name="writtenThisRun">The names, without extension, of the autosaves just written; these are kept.</param>
-    /// <param name="animeshPrefixes">The file name prefixes of the animesh just saved; an older file of the same animesh is stale.</param>
-    void tidyAutoSaveFiles(const std::set<std::string>& writtenThisRun, const std::vector<std::string>& animeshPrefixes) const;
+    /// <param name="animeshSaved">The animesh just saved; an older file of the same name or the same object is stale.</param>
+    void tidyAutoSaveFiles(const std::set<std::string>& writtenThisRun, const std::vector<AnimeshAutoSave>& animeshSaved) const;
     // visual manipulators control
     void enableVisualManipulators();
     void disableVisualManipulators() const;
@@ -487,11 +509,22 @@ public:
     /// </summary>
     /// <param name="avatar">The control avatar to get the name for.</param>
     /// <returns>The name of the supplied object.</returns>
-    /// <devnotes>
-    /// Getting the name for an arbitrary item appears to involve sending system message and creating a
-    /// callback, making for unwanted dependencies and conflict-risk; so not implemented.
-    /// </devnotes>
+    /// <remarks>
+    /// The name of an object which is not an attachment is only known to the sim. It is asked for once, and until it replies
+    /// a placeholder is returned; onObjectNameReceived() then puts the name in the avatar list.
+    /// </remarks>
     std::string getControlAvatarName(const LLControlAvatar* avatar);
+
+    /// Names the sim has given objects, by the ID of the object.
+    static std::map<LLUUID, std::string> sObjectNames;
+
+    /// Objects the poser has asked the sim the name of, by the time it asked; removed when answered.
+    static std::map<LLUUID, F64> sObjectNameRequests;
+
+    /// <summary>
+    /// Sets the name of the animesh with the supplied root object in the avatar list.
+    /// </summary>
+    void setAnimeshNameInList(const LLUUID& objectId, const std::string& name);
 
     /// Gets whether the pose should also write a BVH file when saved.
     /// </summary>
