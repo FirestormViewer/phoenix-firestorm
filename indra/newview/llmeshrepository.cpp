@@ -2481,6 +2481,15 @@ EMeshProcessingResult LLMeshRepoThread::headerReceived(const LLVolumeParams& mes
                         LLMeshRepository::sLODProcessing++;
                     }
                 }
+                // <Kitely> The object asked for this LOD earlier. We only got the mesh's header
+                // now, and it shows that the LOD doesn't exist. So now we can report it as
+                // unavailable. This makes the object switch to a LOD that the mesh *does* have.
+                else if (pending_lods[i] > 0)
+                {
+                    LLMutexLock lock(mLoadedMutex);
+                    mUnavailableQ.push_back(LODRequest(mesh_params, i));
+                }
+                // </Kitely>
             }
         }
     }
@@ -3812,12 +3821,26 @@ void LLMeshHeaderHandler::processFailure(LLCore::HttpStatus status)
                        << " (" << status.toTerseString() << ").  Not retrying."
                        << LL_ENDL;
 
+    // <Kitely> The loop below reports this mesh's LODs as unavailable, including the LOD requests
+    // that waited for this header. So remove those requests from the list of LODs that wait for a
+    // header. Otherwise a later request for this mesh will find them, assume that the header
+    // request is still running, and never end.
+    {
+        LLMutexLock lock(gMeshRepo.mThread->mPendingMutex);
+        gMeshRepo.mThread->mPendingLOD.erase(mMeshParams.getSculptID());
+    }
+    // </Kitely>
+
     // Can't get the header so none of the LODs will be available
     LLMutexLock lock(gMeshRepo.mThread->mLoadedMutex);
     for (int i(0); i < LLVolumeLODGroup::NUM_LODS; ++i)
     {
         gMeshRepo.mThread->mUnavailableQ.push_back(LLMeshRepoThread::LODRequest(mMeshParams, i));
     }
+    // <Kitely> The skin won't be available either, because a skin request can't start without the
+    // header. So report the skin as unavailable.
+    gMeshRepo.mThread->mSkinUnavailableQ.emplace_back(mMeshParams.getSculptID());
+    // </Kitely>
 }
 
 void LLMeshHeaderHandler::processData(LLCore::BufferArray * /* body */, S32 /* body_offset */,
