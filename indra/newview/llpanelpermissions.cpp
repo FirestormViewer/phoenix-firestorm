@@ -1057,7 +1057,7 @@ void LLPanelPermissions::refresh()
             else
             {
                 getChild<LLUICtrl>("checkbox allow export")->setValue(true);
-                getChild<LLUICtrl>("checkbox allow export")->setValue(  true);
+                getChild<LLUICtrl>("checkbox allow export")->setTentative(true);
             }
         }
         else
