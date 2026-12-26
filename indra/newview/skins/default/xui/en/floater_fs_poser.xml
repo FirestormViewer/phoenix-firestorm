@@ -1287,7 +1287,7 @@
 							 label="Autosave when closed"
 							 follows="left|top"
 							 left="20"
-							 tool_tip="When posing is stopped on closing, first save the pose of anyone you have made unsaved changes to. Each avatar or animesh has one 'Autosave - name' pose, which is replaced each time; the oldest are removed beyond ten."
+							 tool_tip="When posing is stopped on closing, first save the pose of anyone with three or more unsaved changes. You and each animesh have one 'Autosave - name' pose, replaced each time; the oldest are removed beyond ten. Poses you saved yourself are never replaced or removed."
 							 top_pad="5"
 							 width="119" />
 							<check_box
