@@ -3500,7 +3500,15 @@ void LLTextBase::refreshHighlights()
 
             std::list<boost::iterator_range<LLWString::const_iterator> > highlightRanges;
             if (mHighlightCaseInsensitive)
-                boost::ifind_all(highlightRanges, wstrText, mHighlightWord);
+            {
+                // boost::ifind_all only compares the low byte of each character on Windows, where llwchar is not wchar_t.
+                // towlower takes 16 bits there, so only fold characters that have the same upper bits.
+                auto equal_no_case = [](llwchar a, llwchar b)
+                {
+                    return a == b || ((a >> 16) == (b >> 16) && LLStringOps::toLower(a) == LLStringOps::toLower(b));
+                };
+                boost::iter_find(highlightRanges, wstrText, boost::first_finder(mHighlightWord, equal_no_case));
+            }
             else
                 boost::find_all(highlightRanges, wstrText, mHighlightWord);
 
