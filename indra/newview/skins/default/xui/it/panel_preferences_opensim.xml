@@ -5,7 +5,7 @@
 		<text name="add_grid_text">
 			Aggiungi grid
 		</text>
-		<line_editor name="add_grid" label="Inserire un URI di accesso"/>
+		<line_editor name="add_grid" label="Inserire l'URI della grid"/>
 		<button label="Cancella" label_selected="Cancella" name="clear_grid" width="65"/>
 		<button label="Applica" name="apply_new_grid"/>
 		<text name="add_grid_text">
@@ -13,7 +13,7 @@
 		</text>
 		<scroll_list name="grid_list">
 			<scroll_list.columns label="Nome grid" name="grid_label"/>
-			<scroll_list.columns label="URI accesso" name="login_uri" />
+			<scroll_list.columns label="URI della grid" name="grid_uri" />
 		</scroll_list>
 		<button label="Ricarica" name="refresh_grid"/>
 		<button label="Cancella" name="remove_grid"/>
@@ -22,7 +22,7 @@
 				Nome grid:
 			</text>
 			<text name="grid_uri_text">
-				URI della grid:
+				URI accesso:
 			</text>
 			<text name="login_page_text">
 				Pagina accesso:
