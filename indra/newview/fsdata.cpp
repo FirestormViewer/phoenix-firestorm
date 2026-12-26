@@ -226,6 +226,7 @@ void downloadComplete(LLSD const &aData, std::string const &aURL, bool success)
         if (parser->parse(raw, data, content.size()) == LLSDParser::PARSE_FAILURE)
         {
             LL_WARNS("fsdata") << "Error parsing data received from " << aURL << ":" << LL_NEWLINE << content << LL_ENDL;
+            success = false; // Load the saved copy instead of overwriting it
         }
 
         LL_DEBUGS("fsdata") << "data: " << data << LL_ENDL;
