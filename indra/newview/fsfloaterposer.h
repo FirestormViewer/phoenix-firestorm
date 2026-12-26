@@ -33,6 +33,10 @@
 #include "fsposeranimator.h"
 #include "fsmaniprotatejoint.h"
 
+#include <set>
+#include <string>
+#include <vector>
+
 class FSVirtualTrackpad;
 class LLButton;
 class LLCheckBoxCtrl;
@@ -243,7 +247,8 @@ public:
     void onClickPoseSave();
     void onMouseLeaveSavePoseBtn();
     void onPoseFileSelect();
-    bool savePoseToXml(LLVOAvatar* avatar, const std::string& posePath);
+    /// <param name="isAutoSave">Whether to mark the file as written by autosave, so only autosave replaces or removes it.</param>
+    bool savePoseToXml(LLVOAvatar* avatar, const std::string& posePath, bool isAutoSave = false);
     bool savePoseToBvh(LLVOAvatar* avatar, const std::string& posePath);
     void onClickBrowsePoseCache();
     void onPoseMenuAction(const LLSD& param);
@@ -259,14 +264,17 @@ public:
 
     /// <summary>
     /// Saves the pose of each avatar being posed which has enough unsaved edits to be worth keeping.
-    /// Each avatar has one autosave file, which is overwritten. Needs no UI and shows no dialogs, so is safe when closing or quitting.
+    /// You have one autosave file, named for your account; each animesh has one, named for it and its object.
+    /// Needs no UI and shows no dialogs, so is safe when closing or quitting.
     /// </summary>
     void autoSaveAllPosedAvatars();
 
     /// <summary>
-    /// Keeps the number of autosave files within a limit, removing the oldest.
+    /// Removes autosave files made stale by autosaving, and the oldest beyond a limit. Only files marked as autosave are touched.
     /// </summary>
-    void pruneAutoSaveFiles() const;
+    /// <param name="writtenThisRun">The names, without extension, of the autosaves just written; these are kept.</param>
+    /// <param name="animeshPrefixes">The file name prefixes of the animesh just saved; an older file of the same animesh is stale.</param>
+    void tidyAutoSaveFiles(const std::set<std::string>& writtenThisRun, const std::vector<std::string>& animeshPrefixes) const;
     // visual manipulators control
     void enableVisualManipulators();
     void disableVisualManipulators() const;

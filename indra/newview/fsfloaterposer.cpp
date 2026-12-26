@@ -53,6 +53,7 @@
 #include "v4color.h"
 
 #include <algorithm>
+#include <cctype>
 #include <set>
 
 namespace
@@ -711,7 +712,7 @@ void FSFloaterPoser::createUserPoseDirectoryIfNeeded()
     }
 }
 
-bool FSFloaterPoser::savePoseToXml(LLVOAvatar* avatar, const std::string& poseFileName)
+bool FSFloaterPoser::savePoseToXml(LLVOAvatar* avatar, const std::string& poseFileName, bool isAutoSave)
 {
     if (poseFileName.empty())
         return false;
@@ -727,6 +728,10 @@ bool FSFloaterPoser::savePoseToXml(LLVOAvatar* avatar, const std::string& poseFi
         LLSD record;
         record["version"]["value"] = (S32)8;
         record["startFromTeePose"]["value"] = !savingDiff;
+
+        // Marks this as ours to replace or remove; loading ignores any key which isn't a joint's name.
+        if (isAutoSave)
+            record["autosave"]["value"] = true;
 
         if (savingDiff)
             mPoserAnimator.savePosingState(avatar, false, &record);
@@ -1760,6 +1765,65 @@ void FSFloaterPoser::stopPosingAllAvatars()
     onAvatarSelect();
 }
 
+namespace
+{
+/// Makes a name safe and ASCII-only for a file name. Each character beyond ASCII becomes one underscore, not one per byte.
+/// Names made alike by this are told apart by the identifier given to them, so are not a concern.
+std::string sanitiseForAutoSaveFileName(const std::string& name)
+{
+    constexpr size_t         MAXIMUM_LENGTH = 40;
+    constexpr std::string_view FORBIDDEN    = "<>:\"/\\|?*";
+
+    std::string safe;
+    for (unsigned char c : name)
+    {
+        if ((c & 0xC0) == 0x80)
+            continue; // the rest of a multi-byte character, already replaced
+
+        safe += (c >= ' ' && c <= '~' && FORBIDDEN.find(static_cast<char>(c)) == std::string_view::npos) ? static_cast<char>(c) : '_';
+        if (safe.size() >= MAXIMUM_LENGTH)
+            break;
+    }
+
+    LLStringUtil::trim(safe);
+    while (!safe.empty() && safe.back() == '.') // Windows drops trailing dots
+        safe.pop_back();
+
+    return safe.empty() ? "unnamed" : safe;
+}
+
+/// Whether the pose file was written by autosave; anything else is the user's, and is never replaced or removed.
+bool isAutoSaveFile(const std::string& path)
+{
+    llifstream infile;
+    infile.open(path);
+    if (!infile.is_open())
+        return false;
+
+    LLSD pose;
+    if (LLSDSerialize::fromXML(pose, infile) == LLSDParser::PARSE_FAILURE)
+        return false;
+
+    return pose.has("autosave");
+}
+
+/// Whether a file name, without extension, is the prefix followed by an animesh identifier: eight hex digits in brackets.
+bool isAutoSaveOfAnimesh(const std::string& fileName, const std::string& prefix)
+{
+    constexpr size_t ID_LENGTH = 8;
+    if (fileName.size() != prefix.size() + ID_LENGTH + 1 || fileName.compare(0, prefix.size(), prefix) != 0 || fileName.back() != ']')
+        return false;
+
+    for (size_t i = prefix.size(); i < prefix.size() + ID_LENGTH; ++i)
+    {
+        if (!std::isxdigit(static_cast<unsigned char>(fileName[i])))
+            return false;
+    }
+
+    return true;
+}
+}  // namespace
+
 void FSFloaterPoser::autoSaveAllPosedAvatars()
 {
     // Runs when closing, including when the viewer is quitting: no dialogs, no waiting, and nothing allowed to escape.
@@ -1768,8 +1832,8 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
         if (!gAgentAvatarp || gAgentAvatarp.isNull() || !mAvatarSelectionScrollList)
             return;
 
-        std::set<std::string> namesUsed;
-        bool                  savedAny = false;
+        std::set<std::string>    namesUsed;
+        std::vector<std::string> animeshPrefixes;
         for (auto listItem : mAvatarSelectionScrollList->getAllData())
         {
             LLScrollListCell* uuidCell = listItem->getColumn(COL_UUID);
@@ -1784,21 +1848,61 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
             if (mPoserAnimator.getUnsavedEditCount(avatar) < AUTOSAVE_MINIMUM_EDITS)
                 continue;
 
-            // a name which is safe in a file name; the same avatar gives the same name so its autosave is replaced, not added to
-            std::string name;
-            for (char c : nameCell->getValue().asString())
-                name += (c >= ' ' && c <= '~' && std::string_view("<>:\"/\\|?*").find(c) == std::string_view::npos) ? c : '_';
-            LLStringUtil::trim(name);
-            if (name.empty())
-                name = "avatar";
-
-            std::string fileName = AUTOSAVE_FILE_PREFIX + name;
-            for (S32 duplicate = 2; !namesUsed.insert(fileName).second; ++duplicate)
-                fileName = AUTOSAVE_FILE_PREFIX + name + " (" + std::to_string(duplicate) + ")";
-
-            if (savePoseToXml(avatar, fileName))
+            // Name the file for what identifies the avatar, not what it is called: display names are not unique.
+            std::string stem;
+            std::string animeshPrefix;
+            if (avatar->isSelf())
             {
-                savedAny = true;
+                // the account name never changes and no two are alike
+                LLAvatarName avatarName;
+                stem = LLAvatarNameCache::get(avatar->getID(), &avatarName) ? sanitiseForAutoSaveFileName(avatarName.getUserName())
+                                                                              : avatar->getID().asString();
+            }
+            else if (avatar->isControlAvatar())
+            {
+                // An animesh is given a new ID each time the viewer makes it, so use that of the object, which lasts while rezzed.
+                // Another file of the same name and an older object is replaced below.
+                LLUUID objectId = avatar->getID();
+                if (auto controlAvatar = dynamic_cast<LLControlAvatar*>(avatar))
+                {
+                    const LLVOVolume*     rootVolume     = controlAvatar->mRootVolp;
+                    const LLViewerObject* rootEditObject = rootVolume ? rootVolume->getRootEdit() : nullptr;
+                    if (rootEditObject)
+                        objectId = rootEditObject->getID();
+                }
+
+                animeshPrefix = AUTOSAVE_FILE_PREFIX + sanitiseForAutoSaveFileName(nameCell->getValue().asString()) + " [";
+                stem          = sanitiseForAutoSaveFileName(nameCell->getValue().asString()) + " [" + objectId.asString().substr(0, 8) + "]";
+            }
+            else
+            {
+                stem = avatar->getID().asString();
+            }
+
+            // Never replace what isn't an autosave, whatever it is called: look for a name that is free, or ours.
+            const std::string baseName = AUTOSAVE_FILE_PREFIX + stem;
+            std::string       fileName = baseName;
+            bool              nameFound = false;
+            for (S32 attempt = 2; attempt < 20 && !nameFound; ++attempt)
+            {
+                std::string fullPath = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY,
+                                                                      fileName + POSE_INTERNAL_FORMAT_FILE_EXT);
+                nameFound = !namesUsed.count(fileName) && (!gDirUtilp->fileExists(fullPath) || isAutoSaveFile(fullPath));
+                if (!nameFound)
+                    fileName = baseName + " (" + std::to_string(attempt) + ")";
+            }
+
+            if (!nameFound)
+            {
+                LL_WARNS("Poser") << "No free name to autosave pose as " << baseName << LL_ENDL;
+                continue;
+            }
+
+            if (savePoseToXml(avatar, fileName, true))
+            {
+                namesUsed.insert(fileName);
+                if (!animeshPrefix.empty())
+                    animeshPrefixes.push_back(animeshPrefix);
                 LL_INFOS("Poser") << "Autosaved pose as " << fileName << LL_ENDL;
             }
             else
@@ -1807,8 +1911,8 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
             }
         }
 
-        if (savedAny)
-            pruneAutoSaveFiles();
+        if (!namesUsed.empty())
+            tidyAutoSaveFiles(namesUsed, animeshPrefixes);
     }
     catch (const std::exception& e)
     {
@@ -1816,28 +1920,54 @@ void FSFloaterPoser::autoSaveAllPosedAvatars()
     }
 }
 
-void FSFloaterPoser::pruneAutoSaveFiles() const
+void FSFloaterPoser::tidyAutoSaveFiles(const std::set<std::string>& writtenThisRun, const std::vector<std::string>& animeshPrefixes) const
 {
+    struct AutoSaveFile
+    {
+        time_t      modified;
+        bool        written;
+        std::string path;
+    };
+
     std::string dir = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY);
 
-    std::vector<std::pair<time_t, std::string>> files; // modification time, path
-    std::string                                 file;
-    llstat                                      stat_data;
-    LLDirIterator                               dir_iter(dir, std::string(AUTOSAVE_FILE_PREFIX) + POSE_INTERNAL_FORMAT_FILE_MASK);
+    std::vector<AutoSaveFile> files;
+    std::string               file;
+    llstat                    stat_data;
+    LLDirIterator             dir_iter(dir, std::string(AUTOSAVE_FILE_PREFIX) + POSE_INTERNAL_FORMAT_FILE_MASK);
     while (dir_iter.next(file))
     {
         std::string path = gDirUtilp->add(dir, file);
-        files.emplace_back(LLFile::stat(path, &stat_data) ? 0 : stat_data.st_mtime, path);
+        if (!isAutoSaveFile(path))
+            continue; // the user's own, which merely has a similar name
+
+        std::string baseName = gDirUtilp->getBaseFileName(file, true);
+        bool        written  = writtenThisRun.count(baseName) > 0;
+
+        // an animesh made again has a new object, leaving its autosave from the old one behind
+        bool stale = !written && std::any_of(animeshPrefixes.begin(), animeshPrefixes.end(),
+                                             [&baseName](const std::string& prefix) { return isAutoSaveOfAnimesh(baseName, prefix); });
+        if (stale)
+        {
+            LL_INFOS("Poser") << "Removing autosave of an animesh no longer there: " << path << LL_ENDL;
+            LLFile::remove(path);
+            continue;
+        }
+
+        files.push_back({ LLFile::stat(path, &stat_data) ? 0 : stat_data.st_mtime, written, path });
     }
 
     if (files.size() <= AUTOSAVE_MAXIMUM_FILES)
         return;
 
-    std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) { return a.first > b.first; }); // newest first
+    // what was just written is kept; then the newest
+    std::sort(files.begin(), files.end(),
+              [](const AutoSaveFile& a, const AutoSaveFile& b)
+              { return a.written != b.written ? a.written : a.modified > b.modified; });
     for (size_t i = AUTOSAVE_MAXIMUM_FILES; i < files.size(); ++i)
     {
-        LL_INFOS("Poser") << "Removing old autosave " << files[i].second << LL_ENDL;
-        LLFile::remove(files[i].second);
+        LL_INFOS("Poser") << "Removing old autosave " << files[i].path << LL_ENDL;
+        LLFile::remove(files[i].path);
     }
 }
 
