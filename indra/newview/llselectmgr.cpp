@@ -1255,6 +1255,13 @@ void LLSelectMgr::highlightObjectOnly(LLViewerObject* objectp)
     }
     // </FS:Ansariel>
 
+    // <FS:Trish> [FIRE-17696] Option to select only locked objects, same check as in canSelectObject()
+    if (gSavedSettings.getBOOL("FSSelectLockedOnly") && objectp->permMove() && !objectp->isPermanentEnforced())
+    {
+        return;
+    }
+    // </FS:Trish>
+
     // <FS:Ansariel> FIRE-304: Option to exclude group owned objects
     if (objectp->permGroupOwner() && !gSavedSettings.getBOOL("FSSelectIncludeGroupOwned"))
     {
