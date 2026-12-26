@@ -926,7 +926,7 @@ void FSFloaterNearbyChat::sendChat( EChatType type )
     const bool in_mouselook = gAgentCamera.cameraMouselook();
     const bool closeChatOnReturn = gSavedSettings.getBOOL("CloseChatOnReturn") 
                          && !(!in_mouselook && gSavedSettings.getBOOL("FSCloseChatOnReturnInMouselook"))
-                         && !gSavedSettings.getBOOL("FSCloseChatOnReturnOnlyBar");
+                         && !gSavedSettings.getBOOL("FSCloseChatOnReturnOnlyForNearbyChatControl");
     if (closeChatOnReturn && gSavedSettings.getBOOL("FSUnfocusChatHistoryOnReturn"))
     {
         stopChat();
