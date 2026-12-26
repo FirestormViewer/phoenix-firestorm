@@ -39,4 +39,21 @@
      function="Sort.OnEnable"
      parameter="by_name" />
   </menu_item_check>
+<!-- <FS:JJ> Outfit folders support -->
+
+  <menu_item_separator/>
+
+  <menu_item_check
+   label="Show folders"
+   layout="topleft"
+   visible="true"
+   name="show_folders">
+    <on_click
+     function="Sort.OnSort"
+    parameter="show_folders" />
+    <on_check
+     function="Sort.OnEnable"
+     parameter="show_folders" />
+  </menu_item_check>
+<!-- </FS:JJ> -->
 </toggleable_menu>
