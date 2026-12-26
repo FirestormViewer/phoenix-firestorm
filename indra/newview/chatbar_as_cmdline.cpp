@@ -317,6 +317,7 @@ public:
                             else
                             {
                                 FSCommon::report_cmdline_result("Ztake has taken all selected objects. Say \"ztake off\" to deactivate ztake or select more objects to continue.");
+                                mState = ZTS_SELECTION;
                             }
                         }
                         else
@@ -342,6 +343,7 @@ public:
                     else
                     {
                         FSCommon::report_cmdline_result(llformat("Ztake: no objects to take."));
+                        mState = ZTS_SELECTION;
                     }
                 }
                 break;
