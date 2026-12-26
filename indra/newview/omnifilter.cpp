@@ -567,7 +567,7 @@ bool Omnifilter::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndD
     if (!item)
     {
         *accept = ACCEPT_NO;
-        LLNotificationsUtil::add("OmniFilterNotANotecard", LLSD(), LLSD());
+        tooltip_msg = getString("OmnifilterDropNotecardOnly");
         return true;
     }
 
@@ -595,7 +595,7 @@ bool Omnifilter::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndD
     }
     else
     {
-        LLNotificationsUtil::add("OmniFilterNotANotecard", LLSD(), LLSD());
+        tooltip_msg = getString("OmnifilterDropNotecardOnly");
         *accept = ACCEPT_NO;
     }
 

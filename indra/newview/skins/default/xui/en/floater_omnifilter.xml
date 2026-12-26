@@ -25,6 +25,9 @@
 	<floater.string name="OmnifilterCloneRuleSet">
 		CLONED RULE SET
 	</floater.string>
+	<floater.string name="OmnifilterDropNotecardOnly">
+		Only Omnifilter notecards can be dropped here.
+	</floater.string>
 
 	<panel
 	 name="needle_rule_set_controls"
