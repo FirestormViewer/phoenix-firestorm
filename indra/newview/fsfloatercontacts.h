@@ -181,8 +181,6 @@ private:
     LLTextBox*              mFriendsCountTb{ nullptr };
     LLTextBox*              mGroupssCountTb{ nullptr };
 
-    bool                    mAllowRightsChange{ true };
-    size_t                  mNumRightsChanged{ 0 };
     bool                    mRightsChangeNotificationTriggered{ false };
 
     std::string             mFriendListFontName{};
