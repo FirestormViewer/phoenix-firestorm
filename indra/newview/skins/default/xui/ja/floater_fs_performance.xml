@@ -30,7 +30,6 @@
 	<floater.string name="tot_att_template">
 		総計：[TOT_ATT]（[TOT_ATT_TIME]㎲）
 	</floater.string>
-	<flaoter.string name="fps_text" value="フレーム／秒"/>
 	<floater.string name="max_fps" value="垂直同期＠[VSYNCFREQ]ＦＰＳ"/>
 	<panel name="panel_top">
 		<panel name="fps_subpanel">
