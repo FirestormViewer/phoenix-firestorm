@@ -762,6 +762,9 @@ Jeśli myślisz, że to błąd skontaktuj się z support@secondlife.com
 	<string name="BUTTON_PIN">
 		Przypnij pozycję i rozmiar
 	</string>
+	<string name="BUTTON_UNPIN">
+		Odepnij (przypiętych okien nie można przesuwać ani zmieniać ich rozmiaru)
+	</string>
 	<string name="BUTTON_SNOOZE">
 		Tymczasowo wycisz
 	</string>
