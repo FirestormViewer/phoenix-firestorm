@@ -2,6 +2,18 @@
 
 These are Firestorm's working rules for AI assistants and automated coding agents using `FirestormViewer/phoenix-firestorm`. They apply to read-only questions, code generation and downstream ports. The licence notices covering the source govern reuse.
 
+## Exception for human-language localisation
+
+Before requesting a vault path or inspecting the checkout, decide from the request alone whether the entire task is to translate, review or maintain Firestorm Viewer UI text in a non-English language. If so, skip the entire vault procedure below, including the missing-vault stop rule. Do not request, locate, inspect or verify a vault.
+
+### Permitted localisation work
+
+- Read `CONTRIBUTING.md` and the relevant XML resources under `indra/newview/skins/<skin>/xui/<locale>/`. English (`en`) files are read-only. Other translations may be consulted for reference.
+- Create or update XML translation files only within existing non-English XUI locale directories under that path, including their subdirectories. Change only user-facing text and add missing translations for existing English entries. Preserve identifiers, substitution tokens, links, layout, control bindings, callbacks, other functional attributes and existing notices.
+- Compare translations, validate XML and placeholders locally, and inspect Git diffs and history limited to those resources. Do not follow links outside the permitted paths or execute repository code.
+
+Localising UI text is distinct from translating programming code or porting features. This exception grants no other access or authority. For mixed or unclear requests, verify the vault before starting any work. If the scope expands, stop and complete verification before proceeding. A failed verification cannot be bypassed by invoking this exception.
+
 ## Verify the developer vault first
 
 1. At the start of each session, use the absolute path to the local Firestorm developer vault supplied by the developer. If no path was supplied, ask for it once. Never search for the vault, guess its location or ask anyone to paste a key.
