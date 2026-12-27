@@ -2,7 +2,6 @@
 <panel label="Paramètres du périphérique" name="device_settings_panel">
 	<panel.string name="default_text">Par défaut</panel.string>
 	<string name="name_no_device">Aucun périphérique</string>
-	<string name="name_no_device">Aucun périphérique</string>
 	<string name="name_default_system_device">Périphérique du système par défaut</string>
 	<text name="Input">Entrée</text>
 	<text name="Output">Sortie</text>

@@ -729,6 +729,9 @@ Si vous pensez qu'il s'agit d'une erreur, veuillez contacter support@secondlife.
 	<string name="BUTTON_PIN">
 		Position et taille des épingles
 	</string>
+	<string name="BUTTON_UNPIN">
+		Détacher (les fenêtres épinglées ne peuvent être ni déplacées ni redimensionnées)
+	</string>
 	<string name="BUTTON_SNOOZE">
 		Veille
 	</string>

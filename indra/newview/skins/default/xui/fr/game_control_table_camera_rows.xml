@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <contents>
 	<rows name="camera_actions">
-		<columns label="Camera movement" name="action"/>
+		<columns label="Mouvement de la caméra" name="action"/>
 	</rows>
 	<rows name="advance">
 		<columns name="action" tool_tip="Déplacement de la caméra vers l'avant/vers l'arrière" value="Avant/Arrière" />

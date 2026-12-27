@@ -7,7 +7,7 @@
 		<columns name="action" value="Avant/Arrière" />
 	</rows>
 	<rows name="slide">
-		<columns name="action" value="Pénalité" />
+		<columns name="action" value="Pas latéral" />
 	</rows>
 	<rows name="jump">
 		<columns name="action" value="Sauter" />

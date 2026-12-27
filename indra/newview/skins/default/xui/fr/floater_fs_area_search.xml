@@ -17,6 +17,7 @@
 				<fs_scroll_list.columns name="last_owner" label="Propriétaire précédent" tool_tip="Le propriétaire précédent de cet objet."/>
 			</fs_scroll_list>
 			<button name="Refresh" label="Actualiser"/>
+			<button name="export_csv" label="Exporter" tool_tip="Enregistrer tous les résultats de la liste dans un fichier CSV"/>
 			<text name="counter">Listés | En attente | Total</text>
 			<check_box name="beacons" label="Afficher les balises" left_pad="75"/>
 		</panel>
@@ -32,7 +33,7 @@
 			<button name="clear" label="Effacer"/>
 			<button name="copy_link" label="Copier un lien" tool_tip="Copie un lien secondlife:///app/openfloater/area_search?... qui reproduit les paramètres de recherche et de filtrage actuels."/>
 		</panel>
-		<panel label="Filtrer" name="area_search_filter_panel">
+		<panel label="Filtres" name="area_search_filter_panel">
 			<text name="only_list">Uniquement les objets :</text>
 			<check_box name="filter_locked" label="Verrouillés"/>
 			<check_box name="filter_physical" label="Physiques"/>
@@ -87,6 +88,7 @@
 		<panel label="Avancé" name="area_search_advanced_panel">
 			<check_box name="double_click_touch" label="Double clic pour toucher l'objet"/>
 			<check_box name="double_click_buy" label="Double clic pour acheter l'objet"/>
+			<check_box name="double_click_sit" label="Double clic assoit sur l'objet"/>
 		</panel>
 	</tab_container>
 </floater>
