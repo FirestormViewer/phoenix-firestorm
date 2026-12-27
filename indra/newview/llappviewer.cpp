@@ -4865,12 +4865,16 @@ void LLAppViewer::writeSystemInfo()
 
     // <FS:ND> Breakpad merge. Only include SettingsFile if the user selected this in prefs. Patch from Catznip
     // gDebugInfo["SettingsFilename"] = gSavedSettings.getString("ClientSettingsFile");
-    if (gCrashSettings.getBOOL("CrashSubmitSettings"))
-        gDebugInfo["SettingsFilename"] = gSavedSettings.getString("ClientSettingsFile");
+    // <FS:Beq/> The settings path can identify the user. Attachments are handled separately.
+    // if (gCrashSettings.getBOOL("CrashSubmitSettings"))
+    //     gDebugInfo["SettingsFilename"] = gSavedSettings.getString("ClientSettingsFile");
     // </FS:ND>
 
-    gDebugInfo["ViewerExePath"] = gDirUtilp->getExecutablePathAndName();
-    gDebugInfo["CurrentPath"] = gDirUtilp->getCurPath();
+    // <FS:Beq> Keep local directory paths out of crash diagnostics.
+    // gDebugInfo["ViewerExePath"] = gDirUtilp->getExecutablePathAndName();
+    // gDebugInfo["CurrentPath"] = gDirUtilp->getCurPath();
+    gDebugInfo["ViewerExePath"] = gDirUtilp->getExecutableFilename();
+    // </FS:Beq>
     gDebugInfo["FirstLogin"] = LLSD::Boolean(gAgent.isFirstLogin());
     gDebugInfo["FirstRunThisInstall"] = gSavedSettings.getBOOL("FirstRunThisInstall");
     gDebugInfo["StartupState"] = LLStartUp::getStartupStateString();
@@ -7652,11 +7656,13 @@ void LLAppViewer::handleLoginComplete()
 
 //  gDebugInfo["SettingsFilename"] = gSavedSettings.getString("ClientSettingsFile");
 // [SL:KB] - Patch: Viewer-CrashReporting | Checked: 2010-11-16 (Catznip-2.6.0a) | Added: Catznip-2.4.0b
-    if (gCrashSettings.getBOOL("CrashSubmitSettings"))
-    {
-        // Only include settings.xml if the user consented
-        gDebugInfo["SettingsFilename"] = gSavedSettings.getString("ClientSettingsFile");
-    }
+    // <FS:Beq> Omit the settings path from crash diagnostics.
+    // if (gCrashSettings.getBOOL("CrashSubmitSettings"))
+    // {
+    //     // Only include settings.xml if the user consented
+    //     gDebugInfo["SettingsFilename"] = gSavedSettings.getString("ClientSettingsFile");
+    // }
+    // </FS:Beq>
 // [/SL:KB]
 //  gDebugInfo["CAFilename"] = gDirUtilp->getCAFile();
 //  gDebugInfo["ViewerExePath"] = gDirUtilp->getExecutablePathAndName();

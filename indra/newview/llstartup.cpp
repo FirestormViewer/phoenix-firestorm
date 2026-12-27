@@ -1634,7 +1634,9 @@ bool idle_startup()
         // Set PerAccountSettingsFile to the default value.
         std::string settings_per_account = gDirUtilp->getExpandedFilename(LL_PATH_PER_SL_ACCOUNT, LLAppViewer::instance()->getSettingsFilename("Default", "PerAccount"));
         gSavedSettings.setString("PerAccountSettingsFile", settings_per_account);
-        gDebugInfo["PerAccountSettingsFilename"] = settings_per_account;
+        // <FS:Beq> Omit the account-specific path from crash diagnostics.
+        // gDebugInfo["PerAccountSettingsFilename"] = settings_per_account;
+        // </FS:Beq>
 
         // Note: can't store warnings files per account because some come up before login
 
