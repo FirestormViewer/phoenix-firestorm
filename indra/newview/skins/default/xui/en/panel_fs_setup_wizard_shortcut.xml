@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Style for a single link on the "Good to know" page of the Configuration Wizard -->
+<panel
+ follows="left|top"
+ height="48"
+ layout="topleft"
+ left="0"
+ name="fs_setup_wizard_shortcut"
+ top="0"
+ width="820">
+    <button
+     follows="left|top"
+     height="23"
+     label="Open"
+     layout="topleft"
+     left="10"
+     name="open"
+     top="6"
+     width="70" />
+    <text
+     follows="left|top|right"
+     font="SansSerifBold"
+     height="16"
+     layout="topleft"
+     left="92"
+     name="label"
+     top="2"
+     translate="false"
+     width="718">
+        Shortcut
+    </text>
+    <text
+     follows="left|top|right"
+     height="16"
+     layout="topleft"
+     left="92"
+     name="description"
+     top="19"
+     translate="false"
+     use_ellipses="true"
+     width="718">
+        Description
+    </text>
+</panel>

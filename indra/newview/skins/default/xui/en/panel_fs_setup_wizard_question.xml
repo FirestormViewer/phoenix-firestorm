@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Defines the style for a single question of the Configuration Wizard Floater -->
+<panel
+ follows="left|top|right"
+ height="134"
+ layout="topleft"
+ left="0"
+ name="fs_setup_wizard_question"
+ top="0"
+ width="840">
+    <text
+     follows="left|top"
+     font="SansSerifLargeBold"
+     height="20"
+     layout="topleft"
+     left="10"
+     name="label"
+     top="2"
+     translate="false"
+     width="820">
+        Question
+    </text>
+    <text
+     follows="left|top"
+     height="32"
+     layout="topleft"
+     left="10"
+     name="description"
+     top="24"
+     translate="false"
+     width="820"
+     word_wrap="true">
+        Description
+    </text>
+    <text
+     follows="left|top"
+     height="16"
+     layout="topleft"
+     left="10"
+     name="suggestion"
+     text_color="EmphasisColor"
+     top="60"
+     translate="false"
+     use_ellipses="true"
+     width="600">
+        Suggestion
+    </text>
+    <button
+     follows="top|right"
+     height="109"
+     hover_glow_amount="0.06"
+     image_color="SL-White"
+     image_selected="Blank"
+     image_unselected="Blank"
+     layout="topleft"
+     left="630"
+     name="picture"
+     scale_image="true"
+     tool_tip="Compare the answers"
+     top="2"
+     width="200" />
+    <text
+     follows="top|right"
+     halign="center"
+     height="16"
+     layout="topleft"
+     left="630"
+     name="compare"
+     text_color="LtGray"
+     top="113"
+     width="200">
+        Click to compare
+    </text>
+</panel>

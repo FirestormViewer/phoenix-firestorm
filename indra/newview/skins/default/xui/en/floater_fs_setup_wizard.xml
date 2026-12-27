@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<floater
+ can_minimize="true"
+ can_resize="false"
+ height="640"
+ layout="topleft"
+ name="fs_setup_wizard"
+ positioning="centered"
+ single_instance="true"
+ title="Configuration Wizard"
+ width="860">
+    <!-- The playstyles, questions and shortcuts themselves are in fs_setup_wizard.xml -->
+    <floater.string name="title_welcome">What do you like to do?</floater.string>
+    <floater.string name="title_news">New since your last version</floater.string>
+    <floater.string name="title_shortcuts">Good to know</floater.string>
+    <floater.string name="title_review">Review your changes</floater.string>
+    <floater.string name="title_done">All done</floater.string>
+    <floater.string name="restart_legend">= requires a restart</floater.string>
+    <floater.string name="progress">Step [STEP] of [TOTAL]</floater.string>
+    <floater.string name="news">Firestorm was updated. This version has [COUNT] new settings that you may want to choose yourself.
+
+Click Next to continue. Settings are changed only once you reviewed your decision at the end of the configuration process.</floater.string>
+    <floater.string name="next">Next</floater.string>
+    <floater.string name="apply">Apply</floater.string>
+    <floater.string name="close">Close</floater.string>
+    <floater.string name="other_value">Something else</floater.string>
+    <floater.string name="suggestion">Suggestion for: [PLAYSTYLES]</floater.string>
+    <floater.string name="suggestion_conflict">Your playstyles suggest mixed configurations</floater.string>
+    <floater.string name="current">(Current)</floater.string>
+    <floater.string name="no_changes">Nothing to change, your settings already match your answers.</floater.string>
+    <floater.string name="result_changed">Your settings were changed (answers applied: [COUNT]).</floater.string>
+    <floater.string name="result_unchanged">Nothing was changed.</floater.string>
+    <floater.string name="result_undone">Your settings are back to what they were.</floater.string>
+
+    <text
+     follows="left|top|right"
+     font="SansSerifHuge"
+     height="26"
+     layout="topleft"
+     left="20"
+     name="page_title"
+     top="16"
+     translate="false"
+     width="640">
+        Title
+    </text>
+    <text
+     follows="top|right"
+     halign="right"
+     height="16"
+     layout="topleft"
+     left="700"
+     name="progress"
+     top="14"
+     translate="false"
+     width="140">
+        Progress
+    </text>
+    <text
+     follows="top|right"
+     halign="right"
+     height="16"
+     layout="topleft"
+     left="700"
+     name="restart_legend"
+     top="31"
+     translate="false"
+     width="140">
+        Legend
+    </text>
+
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_welcome"
+     top="52"
+     visible="true"
+     width="840">
+        <text
+         follows="left|top|right"
+         height="46"
+         layout="topleft"
+         left="10"
+         name="welcome_intro"
+         top="0"
+         width="820"
+         word_wrap="true">
+            Pick as many as you like. The playstyles are used to suggest settings suitable for those playstyles. Settings are changed only once you reviewed your decision at the end of the configuration process.
+        </text>
+        <!-- Filled with a panel_fs_setup_wizard_playstyle.xml for each playstyle -->
+        <scroll_container
+         follows="left|top|right"
+         height="340"
+         layout="topleft"
+         left="0"
+         name="playstyles_scroll"
+         top="48"
+         width="840">
+            <panel
+             follows="left|top"
+             height="340"
+             layout="topleft"
+             left="0"
+             name="playstyles"
+             top="0"
+             width="820" />
+        </scroll_container>
+        <button
+         follows="left|top"
+         font="SansSerifLargeBold"
+         height="48"
+         label="Quick setup"
+         layout="topleft"
+         left="100"
+         name="quick_btn"
+         top="404"
+         width="300" />
+        <text
+         follows="left|top"
+         halign="center"
+         height="32"
+         layout="topleft"
+         left="100"
+         name="quick_hint"
+         text_color="LtGray"
+         top="458"
+         width="300"
+         word_wrap="true">
+            Only the most important questions. Other settings will use viewer defaults or playstyle suggestions.
+        </text>
+        <button
+         follows="left|top"
+         font="SansSerifLargeBold"
+         height="48"
+         label="Full setup"
+         layout="topleft"
+         left="440"
+         name="full_btn"
+         top="404"
+         width="300" />
+        <text
+         follows="left|top"
+         halign="center"
+         height="32"
+         layout="topleft"
+         left="440"
+         name="full_hint"
+         text_color="LtGray"
+         top="458"
+         width="300"
+         word_wrap="true">
+            See all the questions.
+        </text>
+    </panel>
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_news"
+     top="52"
+     visible="false"
+     width="840">
+        <text
+         follows="left|top|right"
+         height="100"
+         layout="topleft"
+         left="10"
+         name="news"
+         top="0"
+         translate="false"
+         width="820"
+         word_wrap="true">
+            News
+        </text>
+        <text
+         follows="left|top|right"
+         height="48"
+         layout="topleft"
+         left="10"
+         name="news_hint"
+         top="110"
+         width="820"
+         word_wrap="true">
+            The full wizard, with playstyles and all questions, is in Help &gt; Configuration Wizard.
+        </text>
+    </panel>
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_questions"
+     top="52"
+     visible="false"
+     width="840">
+        <!-- Filled with a panel_fs_setup_wizard_question.xml for each question -->
+    </panel>
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_compare"
+     top="52"
+     visible="false"
+     width="840">
+        <text
+         follows="left|top|right"
+         font="SansSerifLargeBold"
+         height="20"
+         layout="topleft"
+         left="10"
+         name="compare_question"
+         top="0"
+         translate="false"
+         width="820">
+            Question
+        </text>
+        <text
+         follows="left|top|right"
+         height="16"
+         layout="topleft"
+         left="10"
+         name="compare_hint"
+         top="21"
+         width="820">
+            Click an example picture to select an answer, or click Back to keep your current answer.
+        </text>
+        <!-- Filled with a panel_fs_setup_wizard_picture.xml for each answer -->
+        <scroll_container
+         follows="all"
+         height="494"
+         layout="topleft"
+         left="0"
+         name="compare_scroll"
+         top="42"
+         width="840">
+            <panel
+             follows="left|top"
+             height="494"
+             layout="topleft"
+             left="0"
+             name="compare_pictures"
+             top="0"
+             width="820" />
+        </scroll_container>
+    </panel>
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_shortcuts"
+     top="52"
+     visible="false"
+     width="840">
+        <text
+         follows="left|top|right"
+         height="32"
+         layout="topleft"
+         left="10"
+         name="shortcuts_intro"
+         top="0"
+         width="820"
+         word_wrap="true">
+            Useful sections of Firestorm that are easy to miss. You can open them now and come back here afterwards, or save them for later. The greyed out ones open once you are logged in.
+        </text>
+        <!-- Filled with a panel_fs_setup_wizard_shortcut.xml for each shortcut -->
+        <scroll_container
+         follows="all"
+         height="494"
+         layout="topleft"
+         left="0"
+         name="shortcuts_scroll"
+         top="42"
+         width="840">
+            <panel
+             follows="left|top"
+             height="494"
+             layout="topleft"
+             left="0"
+             name="shortcuts"
+             top="0"
+             width="820" />
+        </scroll_container>
+    </panel>
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_review"
+     top="52"
+     visible="false"
+     width="840">
+        <text
+         follows="left|top|right"
+         height="32"
+         layout="topleft"
+         left="10"
+         name="review_intro"
+         top="0"
+         width="820"
+         word_wrap="true">
+            Untick anything you would rather keep as it is, then click Apply.
+        </text>
+        <scroll_list
+         column_padding="5"
+         draw_heading="true"
+         draw_stripes="true"
+         follows="all"
+         height="490"
+         layout="topleft"
+         left="10"
+         name="changes"
+         top="40"
+         width="820">
+            <scroll_list.columns
+             label=""
+             name="apply"
+             width="24" />
+            <scroll_list.columns
+             label=""
+             name="restart"
+             width="14" />
+            <scroll_list.columns
+             label="Question"
+             name="question"
+             relative_width="0.44" />
+            <scroll_list.columns
+             label="Current"
+             name="now"
+             relative_width="0.26" />
+            <scroll_list.columns
+             label="New"
+             name="new"
+             relative_width="0.26" />
+        </scroll_list>
+    </panel>
+    <panel
+     follows="all"
+     height="536"
+     layout="topleft"
+     left="10"
+     name="panel_done"
+     top="52"
+     visible="false"
+     width="840">
+        <text
+         follows="left|top|right"
+         height="32"
+         layout="topleft"
+         left="10"
+         name="result"
+         top="0"
+         width="820"
+         translate="false"
+         word_wrap="true">
+            Result
+        </text>
+        <text
+         follows="left|top|right"
+         height="32"
+         layout="topleft"
+         left="10"
+         name="done_hint"
+         top="40"
+         width="820"
+         word_wrap="true">
+            You can run this wizard again at any time from Help &gt; Configuration Wizard. To look for any other setting, use the search box at the top of Preferences.
+        </text>
+        <text
+         follows="left|top|right"
+         font="SansSerifLargeBold"
+         height="20"
+         layout="topleft"
+         left="10"
+         name="restart_question"
+         top="100"
+         width="820">
+            Restart now for all changes to take effect?
+        </text>
+        <text
+         follows="left|top|right"
+         height="16"
+         layout="topleft"
+         left="10"
+         name="restart_hint"
+         top="122"
+         width="820">
+            This closes Firestorm. On the next launch, all your settings will be applied.
+        </text>
+        <button
+         follows="left|top"
+         height="23"
+         label="Shut down now"
+         layout="topleft"
+         left="10"
+         name="restart_btn"
+         top="148"
+         width="140" />
+    </panel>
+    <button
+     follows="left|bottom"
+     height="23"
+     label="Undo last changes"
+     layout="topleft"
+     left="20"
+     name="undo_btn"
+     top="604"
+     width="140" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="Ask again later"
+     layout="topleft"
+     left="20"
+     name="later_btn"
+     tool_tip="Opens again the next time you start Firestorm"
+     top="604"
+     width="140" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="Ignore and don't ask again"
+     layout="topleft"
+     left="165"
+     name="ignore_btn"
+     tool_tip="Never opens by itself again."
+     top="604"
+     width="200" />
+    <button
+     follows="right|bottom"
+     height="23"
+     label="Back"
+     layout="topleft"
+     left="655"
+     name="back_btn"
+     top="604"
+     width="90" />
+    <button
+     follows="right|bottom"
+     height="23"
+     label="Next"
+     layout="topleft"
+     left="750"
+     name="next_btn"
+     top="604"
+     width="90" />
+</floater>

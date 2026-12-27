@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Style for a single picture in the picture compare section of the Configuration Wizard-->
+<panel
+ follows="left|top"
+ height="246"
+ layout="topleft"
+ left="0"
+ name="fs_setup_wizard_picture"
+ top="0"
+ width="410">
+    <button
+     follows="left|top"
+     height="216"
+     hover_glow_amount="0.06"
+     image_color="SL-White"
+     image_selected="Blank"
+     image_unselected="Blank"
+     layout="topleft"
+     left="8"
+     name="picture"
+     scale_image="true"
+     top="2"
+     width="397" />
+    <text
+     follows="left|top"
+     halign="center"
+     height="16"
+     layout="topleft"
+     left="8"
+     name="label"
+     top="222"
+     translate="false"
+     use_ellipses="true"
+     width="397">
+        Answer
+    </text>
+</panel>

@@ -2871,6 +2871,15 @@
                  parameter="https://community.secondlife.com/news/"/>
         </menu_item_call>-->
         <menu_item_separator/>
+        <!-- <FS:Trish> [FIRE-36751] Configuration wizard -->
+        <menu_item_call
+         label="Configuration Wizard"
+         name="Configuration Wizard">
+            <menu_item_call.on_click
+             function="Floater.Show"
+             parameter="fs_setup_wizard" />
+        </menu_item_call>
+        <!-- </FS:Trish> -->
         <menu_item_call
             name="whitelist_folders"
             label="Whitelist adviser">

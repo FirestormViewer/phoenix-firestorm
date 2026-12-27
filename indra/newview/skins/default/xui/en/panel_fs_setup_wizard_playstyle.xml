@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Style for a single playstyle on the first page of the Configuration Wizard -->
+<panel
+ follows="left|top"
+ height="27"
+ layout="topleft"
+ left="0"
+ name="fs_setup_wizard_playstyle"
+ top="0"
+ width="820">
+    <check_box
+     follows="left|top"
+     height="16"
+     label="Playstyle"
+     layout="topleft"
+     left="10"
+     name="check"
+     top="4"
+     width="210" />
+    <text
+     follows="left|top|right"
+     height="16"
+     layout="topleft"
+     left="225"
+     name="description"
+     text_color="LtGray"
+     top="2"
+     translate="false"
+     width="585">
+        Description
+    </text>
+</panel>

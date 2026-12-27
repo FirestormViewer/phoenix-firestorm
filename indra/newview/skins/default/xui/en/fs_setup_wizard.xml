@@ -1,0 +1,1441 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!--
+  Content of the Configuration Wizard (Help > Configuration Wizard, fsfloatersetupwizard.cpp).
+  Playstyles, questions and shortcuts can be added or changed here without touching the rest of the code.
+  The panels are dynamically built from the content of this file, as a mean to keep spaghetti/hardcoded UI non-existent.
+
+  playstyle    The list of playstyles people can pick on page one. (Multiple choices allowed)
+  page         A named group of questions. The actual pages are dynamically computed, so don't worry about overflow (unless 1 question takes too much space!).
+  question     page       The group of question the question is part of
+               essential  Only shown in quick mode if set to true
+               styles     Only shown for people who selected the playstyles
+               restart    "true": the change needs a restart, "login": the change only needs a restart if logged in
+               since      The content version that added it, 1 if left out. After a firestorm update people are asked the
+                          questions newer than the last version they saw.
+  option       suggested_for  The playstyle(s) this answer is suggested for.
+               image          A picture of what the answer looks like (pictures are stored in skin folders).
+                              Questions with pictures let people compare the answers side by side.
+               skips_page     "true": with this answer the other questions on the same page are left out 
+                              (ie: "Do you want voice on?" would skip voice questions if the users says no).
+  set          The setting bound to the answer. account="true" for a per-account setting: those questions are left out before login. 
+               compare="false" for one that doesn't show a "Current" tag
+               You can set multiple setting with one option
+  shortcut     floater / tab window to open
+               login      "true": can only be opened once logged in
+               styles     Listed first for people who selected the playstyles
+
+  Note for translators: you only need the name, label and description attributes.
+-->
+<setup_wizard name="setup_wizard">
+  <playstyles name="playstyles">
+    <playstyle name="social" label="Hanging out and chatting" description="Meeting friends, talking in groups, shopping"/>
+    <playstyle name="club" label="Clubs and events" description="Crowded places, music and dancing"/>
+    <playstyle name="performer" label="DJ, host or performer" description="Running the event instead of attending it"/>
+    <playstyle name="travel" label="Exploring" description="Visiting new places and looking around"/>
+    <playstyle name="vehicles" label="Sailing, flying and driving" description="Traveling across many regions, and using vehicles"/>
+    <playstyle name="photo" label="Photography and video" description="Looks matter more than frame rate"/>
+    <playstyle name="builder" label="Building and decorating" description="Rezzing, linking and placing objects"/>
+    <playstyle name="creator" label="Creating content" description="Uploading mesh, textures and animations, and selling them"/>
+    <playstyle name="scripter" label="Scripting" description="Writing and testing LSL scripts"/>
+    <playstyle name="roleplay" label="Roleplay and combat" description="Staying in character, and using mouselook"/>
+    <playstyle name="voice" label="Using voice" description="Talking and listening with a headset or microphone"/>
+    <playstyle name="power" label="Power user" description="You know your way around, and want the useful settings that are easy to miss"/>
+  </playstyles>
+
+  <pages name="pages">
+    <page name="look" label="Language and look"/>
+    <page name="controls" label="Moving and looking around"/>
+    <page name="chat" label="Chat and privacy"/>
+    <page name="sound" label="Sound and media"/>
+    <page name="voice" label="Voice"/>
+    <page name="performance" label="Performance"/>
+    <page name="graphics" label="Graphics"/>
+    <page name="travel" label="Getting around"/>
+    <page name="building" label="Building and creating"/>
+    <page name="roleplay" label="Roleplay and combat"/>
+    <page name="power" label="For power users"/>
+  </pages>
+
+  <questions name="questions">
+
+    <!-- Language and look -->
+    <question name="language" page="look" essential="true" restart="true"
+     label="Which language should the viewer use?"
+     description="Menus, windows and messages. (English may still be shown when the text is not translated)">
+      <option name="en" label="English">
+        <set name="Language" value="en"/>
+      </option>
+      <option name="az" label="Azərbaycanca (Azerbaijani)">
+        <set name="Language" value="az"/>
+      </option>
+      <option name="de" label="Deutsch (German)">
+        <set name="Language" value="de"/>
+      </option>
+      <option name="es" label="Español (Spanish) - Beta">
+        <set name="Language" value="es"/>
+      </option>
+      <option name="fr" label="Français (French)">
+        <set name="Language" value="fr"/>
+      </option>
+      <option name="it" label="Italiano (Italian)">
+        <set name="Language" value="it"/>
+      </option>
+      <option name="pl" label="Polski (Polish)">
+        <set name="Language" value="pl"/>
+      </option>
+      <option name="pt" label="Português (Portuguese) - Beta">
+        <set name="Language" value="pt"/>
+      </option>
+      <option name="ru" label="Русский (Russian)">
+        <set name="Language" value="ru"/>
+      </option>
+      <option name="ja" label="日本語 (Japanese) - Beta">
+        <set name="Language" value="ja"/>
+      </option>
+      <option name="zh" label="正體中文 (Traditional Chinese)">
+        <set name="Language" value="zh"/>
+      </option>
+    </question>
+    <question name="skin" page="look" essential="true" restart="true"
+     label="Which look do you prefer?"
+     description="All the skins that come with Firestorm. The colors and the layout of the buttons differ. Click the picture to see them all.">
+      <option name="firestorm_grey" label="Firestorm: Grey" image="skin firestorm grey">
+        <set name="SkinCurrent" value="firestorm"/>
+        <set name="SkinCurrentTheme" value="grey" compare="false"/>
+        <set name="FSSkinCurrentReadableName" value="Firestorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Grey"/>
+      </option>
+      <option name="firestorm_dark" label="Firestorm: Dark" image="skin firestorm dark">
+        <set name="SkinCurrent" value="firestorm"/>
+        <set name="SkinCurrentTheme" value="dark"/>
+        <set name="FSSkinCurrentReadableName" value="Firestorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Dark"/>
+      </option>
+      <option name="firestorm_blue" label="Firestorm: Blue" image="skin firestorm blue">
+        <set name="SkinCurrent" value="firestorm"/>
+        <set name="SkinCurrentTheme" value="blue"/>
+        <set name="FSSkinCurrentReadableName" value="Firestorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Blue"/>
+      </option>
+      <option name="firestorm_highcontrast" label="Firestorm: High Contrast" image="skin firestorm high contrast">
+        <set name="SkinCurrent" value="firestorm"/>
+        <set name="SkinCurrentTheme" value="highcontrast"/>
+        <set name="FSSkinCurrentReadableName" value="Firestorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="High Contrast"/>
+      </option>
+      <option name="firestorm_ctrlaltstudio" label="Firestorm: CtrlAltStudio" image="skin firestorm ctrlaltstudio">
+        <set name="SkinCurrent" value="firestorm"/>
+        <set name="SkinCurrentTheme" value="ctrlaltstudio"/>
+        <set name="FSSkinCurrentReadableName" value="Firestorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="CtrlAltStudio"/>
+      </option>
+      <option name="firestorm_sin.enchantment" label="Firestorm: Sin Enchantment" image="skin firestorm sin enchantment">
+        <set name="SkinCurrent" value="firestorm"/>
+        <set name="SkinCurrentTheme" value="sin.enchantment"/>
+        <set name="FSSkinCurrentReadableName" value="Firestorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Sin Enchantment"/>
+      </option>
+      <option name="ansastorm_default" label="AnsaStorm: Bright Blue" image="skin ansastorm bright blue">
+        <set name="SkinCurrent" value="ansastorm"/>
+        <set name="SkinCurrentTheme" value=""/>
+        <set name="FSSkinCurrentReadableName" value="AnsaStorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Bright Blue"/>
+      </option>
+      <option name="ansastorm_classic_brown" label="AnsaStorm: Classic Brown" image="skin ansastorm classic brown">
+        <set name="SkinCurrent" value="ansastorm"/>
+        <set name="SkinCurrentTheme" value="classic_brown"/>
+        <set name="FSSkinCurrentReadableName" value="AnsaStorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Classic Brown"/>
+      </option>
+      <option name="ansastorm_ectoplasma" label="AnsaStorm: Ectoplasma" image="skin ansastorm ectoplasma">
+        <set name="SkinCurrent" value="ansastorm"/>
+        <set name="SkinCurrentTheme" value="ectoplasma"/>
+        <set name="FSSkinCurrentReadableName" value="AnsaStorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Ectoplasma"/>
+      </option>
+      <option name="ansastorm_blood" label="AnsaStorm: Blood" image="skin ansastorm blood">
+        <set name="SkinCurrent" value="ansastorm"/>
+        <set name="SkinCurrentTheme" value="blood"/>
+        <set name="FSSkinCurrentReadableName" value="AnsaStorm"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Blood"/>
+      </option>
+      <option name="ansastorm_modern_default" label="AnsaStorm Modern: Blue" image="skin ansastorm modern blue">
+        <set name="SkinCurrent" value="ansastorm_modern"/>
+        <set name="SkinCurrentTheme" value=""/>
+        <set name="FSSkinCurrentReadableName" value="AnsaStorm Modern"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Blue"/>
+      </option>
+      <option name="metaharper_cool_ocean" label="MetaHarper Modern: CoolOcean" image="skin metaharper modern coolocean">
+        <set name="SkinCurrent" value="metaharper"/>
+        <set name="SkinCurrentTheme" value="cool_ocean"/>
+        <set name="FSSkinCurrentReadableName" value="MetaHarper Modern"/>
+        <set name="FSSkinCurrentThemeReadableName" value="CoolOcean"/>
+      </option>
+      <option name="metaharper_appalachian_sky" label="MetaHarper Modern: AppalachianSky" image="skin metaharper modern appalachiansky">
+        <set name="SkinCurrent" value="metaharper"/>
+        <set name="SkinCurrentTheme" value="appalachian_sky"/>
+        <set name="FSSkinCurrentReadableName" value="MetaHarper Modern"/>
+        <set name="FSSkinCurrentThemeReadableName" value="AppalachianSky"/>
+      </option>
+      <option name="metaharper_black_glass" label="MetaHarper Modern: BlackGlass" image="skin metaharper modern blackglass">
+        <set name="SkinCurrent" value="metaharper"/>
+        <set name="SkinCurrentTheme" value="black_glass"/>
+        <set name="FSSkinCurrentReadableName" value="MetaHarper Modern"/>
+        <set name="FSSkinCurrentThemeReadableName" value="BlackGlass"/>
+      </option>
+      <option name="starlight_original_orange" label="StarLight: Original Orange" image="skin starlight original orange">
+        <set name="SkinCurrent" value="starlight"/>
+        <set name="SkinCurrentTheme" value="original_orange"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Original Orange"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlight_original_teal" label="StarLight: Original Teal" image="skin starlight original teal">
+        <set name="SkinCurrent" value="starlight"/>
+        <set name="SkinCurrentTheme" value="original_teal"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Original Teal"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlight_mono_teal" label="StarLight: Mono Teal" image="skin starlight mono teal">
+        <set name="SkinCurrent" value="starlight"/>
+        <set name="SkinCurrentTheme" value="mono_teal"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Mono Teal"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlight_nostalgia_blue" label="StarLight: Nostalgia Blue" image="skin starlight nostalgia blue">
+        <set name="SkinCurrent" value="starlight"/>
+        <set name="SkinCurrentTheme" value="nostalgia_blue"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Nostalgia Blue"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlight_silver_blue" label="StarLight: Silver Blue" image="skin starlight silver blue">
+        <set name="SkinCurrent" value="starlight"/>
+        <set name="SkinCurrentTheme" value="silver_blue"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Silver Blue"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlight_silver_pink" label="StarLight: Silver Pink" image="skin starlight silver pink">
+        <set name="SkinCurrent" value="starlight"/>
+        <set name="SkinCurrentTheme" value="silver_pink"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Silver Pink"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlightcui_custom_dark" label="StarLight CUI: Custom Dark" image="skin starlight cui custom dark">
+        <set name="SkinCurrent" value="starlightcui"/>
+        <set name="SkinCurrentTheme" value="custom_dark"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight CUI"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Custom Dark"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="starlightcui_custom_light" label="StarLight CUI: Custom Light" image="skin starlight cui custom light">
+        <set name="SkinCurrent" value="starlightcui"/>
+        <set name="SkinCurrentTheme" value="custom_light"/>
+        <set name="FSSkinCurrentReadableName" value="StarLight CUI"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Custom Light"/>
+        <set name="ShowMenuBarLocation" value="0" compare="false"/>
+        <set name="ShowNavbarNavigationPanel" value="1" compare="false"/>
+      </option>
+      <option name="vintage_default" label="Vintage, like the old 1.x viewers" image="skin vintage classic">
+        <set name="SkinCurrent" value="vintage"/>
+        <set name="SkinCurrentTheme" value=""/>
+        <set name="FSSkinCurrentReadableName" value="Vintage"/>
+        <set name="FSSkinCurrentThemeReadableName" value="Classic"/>
+      </option>
+    </question>
+    <question name="ui_size" page="look" essential="true"
+     label="Do you like the default UI Scale?"
+     description="Makes all windows and text larger. Useful on high resolution screens.">
+      <option name="normal" label="Normal size" image="setupwizard/ui_size_normal.jpg">
+        <set name="UIScaleFactor" value="1.0"/>
+      </option>
+      <option name="larger" label="A bit larger" image="setupwizard/ui_size_larger.jpg">
+        <set name="UIScaleFactor" value="1.15"/>
+      </option>
+      <option name="large" label="Large" image="setupwizard/ui_size_large.jpg">
+        <set name="UIScaleFactor" value="1.3"/>
+      </option>
+      <option name="huge" label="Very large" image="setupwizard/ui_size_huge.jpg">
+        <set name="UIScaleFactor" value="1.5"/>
+      </option>
+    </question>
+    <question name="chat_size" page="look" essential="true"
+     label="How big should the text in chat be?"
+     description="In nearby chat and private messages. The rest of the viewer stays the same.">
+      <option name="small" label="Small">
+        <set name="ChatFontSize" value="0"/>
+      </option>
+      <option name="medium" label="Medium">
+        <set name="ChatFontSize" value="1"/>
+      </option>
+      <option name="large" label="Large">
+        <set name="ChatFontSize" value="2"/>
+      </option>
+      <option name="huge" label="Very large">
+        <set name="ChatFontSize" value="3"/>
+      </option>
+    </question>
+    <question name="pie_menu" page="look" essential="true"
+     label="What should right clicking open?"
+     description="The pie menu is the menu from older viewers. The other choice is a list, like in most programs.">
+      <option name="pie" label="Pie menu" image="setupwizard/pie_menu_pie.jpg">
+        <set name="UsePieMenu" value="1"/>
+      </option>
+      <option name="list" label="List menu" image="setupwizard/pie_menu_list.jpg">
+        <set name="UsePieMenu" value="0"/>
+      </option>
+    </question>
+    <question name="clock" page="look"
+     label="How should the time be shown?"
+     description="The clock at the top of the window, and times in lists and logs. Second Life uses Pacific time.">
+      <option name="language" label="The usual way for my language">
+        <set name="FSStatusBarTimeFormat" value="Language"/>
+        <set name="Use24HourClock" value="1"/>
+      </option>
+      <option name="h12" label="12 hours (3:45 PM)">
+        <set name="FSStatusBarTimeFormat" value="12 Hour"/>
+        <set name="Use24HourClock" value="0"/>
+      </option>
+      <option name="h24" label="24 hours (15:45)">
+        <set name="FSStatusBarTimeFormat" value="24 Hour"/>
+        <set name="Use24HourClock" value="1"/>
+      </option>
+      <option name="h12s" label="12 hours with seconds (3:45:30 PM)">
+        <set name="FSStatusBarTimeFormat" value="12 Hour Seconds"/>
+        <set name="Use24HourClock" value="0"/>
+      </option>
+      <option name="h24s" label="24 hours with seconds (15:45:30)">
+        <set name="FSStatusBarTimeFormat" value="24 Hour Seconds"/>
+        <set name="Use24HourClock" value="1"/>
+      </option>
+    </question>
+
+    <!-- Moving and looking around -->
+    <question name="letter_keys" page="controls" essential="true"
+     label="What should letter keys do when you're not typing?"
+     description="">
+      <option name="move" label="Move my avatar (WASD)" suggested_for="vehicles roleplay">
+        <set name="LetterKeysAffectsMovementNotFocusChatBar" value="1"/>
+      </option>
+      <option name="chat" label="Start typing in chat">
+        <set name="LetterKeysAffectsMovementNotFocusChatBar" value="0"/>
+      </option>
+    </question>
+    <question name="arrow_keys" page="controls"
+     label="What should the arrow keys do while you type in chat?"
+     description="When you have not typed anything yet, they always move your avatar.">
+      <option name="text" label="Move through my text">
+        <set name="ArrowKeysAlwaysMove" value="0"/>
+      </option>
+      <option name="move" label="Move my avatar">
+        <set name="ArrowKeysAlwaysMove" value="1"/>
+      </option>
+    </question>
+    <question name="run" page="controls"
+     label="Run when you tap a movement key twice?"
+     description="Tap the key twice and keep it down the second time. You can also switch running on with Ctrl + R.">
+      <option name="on" label="Yes">
+        <set name="AllowTapTapHoldRun" value="1"/>
+      </option>
+      <option name="off" label="No, keep walking">
+        <set name="AllowTapTapHoldRun" value="0"/>
+      </option>
+    </question>
+    <question name="fly" page="controls"
+     label="Fly when you hold down the jump key?"
+     description="Holding the crouch key lands you again. You can always start and stop flying with the Home key.">
+      <option name="on" label="Yes">
+        <set name="AutomaticFly" value="1"/>
+      </option>
+      <option name="off" label="No, only jump">
+        <set name="AutomaticFly" value="0"/>
+      </option>
+    </question>
+    <question name="camera_limits" page="controls" essential="true"
+     label="How far may your camera go?"
+     description="Normally the camera stays near your avatar. Without limits you can look at things far away or below the ground.">
+      <option name="free" label="No limits" suggested_for="photo builder creator travel">
+        <set name="DisableCameraConstraints" value="1"/>
+      </option>
+      <option name="limited" label="Stay near my avatar">
+        <set name="DisableCameraConstraints" value="0"/>
+      </option>
+    </question>
+    <question name="double_click_wear" page="controls" essential="true"
+     label="What should double clicking an item in inventory do?"
+     description="Wearing replaces what is already in the same place, which can take off your hair or clothes. Adding never takes off already-worn items.">
+      <option name="add" label="Add it" suggested_for="social club performer photo roleplay">
+        <set name="FSDoubleClickAddInventoryObjects" value="1"/>
+        <set name="FSDoubleClickAddInventoryClothing" value="1"/>
+      </option>
+      <option name="wear" label="Wear and replace">
+        <set name="FSDoubleClickAddInventoryObjects" value="0"/>
+        <set name="FSDoubleClickAddInventoryClothing" value="0"/>
+      </option>
+    </question>
+    <question name="click_sit" page="controls"
+     label="Should a left click make you sit?"
+     description="Some furniture makes you sit when you click it. Blocking this avoids sitting by accident. You can still sit from the right click menu.">
+      <option name="block" label="Don't sit on left click" suggested_for="builder">
+        <set name="FSBlockClickSit" value="1"/>
+      </option>
+      <option name="allow" label="Sit on left click">
+        <set name="FSBlockClickSit" value="0"/>
+      </option>
+    </question>
+    <question name="walk_backwards" page="controls"
+     label="What should your avatar do when you press back?"
+     description="Only changes what you see, not what others see.">
+      <option name="turn" label="Turn around and walk" image="setupwizard/walk_backwards_turn.jpg">
+        <set name="FSDisableTurningAroundWhenWalkingBackwards" value="0"/>
+      </option>
+      <option name="backwards" label="Walk backwards" image="setupwizard/walk_backwards_backwards.jpg">
+        <set name="FSDisableTurningAroundWhenWalkingBackwards" value="1"/>
+      </option>
+    </question>
+    <question name="turn_to_object" page="controls"
+     label="Should your avatar turn to face an object you select?"
+     description="">
+      <option name="on" label="Yes">
+        <set name="FSTurnAvatarToSelectedObject" value="1"/>
+      </option>
+      <option name="off" label="No, stay as I am" suggested_for="photo">
+        <set name="FSTurnAvatarToSelectedObject" value="0"/>
+      </option>
+    </question>
+    <question name="camera_return" page="controls"
+     label="Should the camera go back to your avatar when you start moving?"
+     description="If you moved the camera to look at something else, it can stay there while you walk.">
+      <option name="on" label="Yes">
+        <set name="FSResetCameraOnMovement" value="1"/>
+      </option>
+      <option name="off" label="No, leave it where it is">
+        <set name="FSResetCameraOnMovement" value="0"/>
+      </option>
+    </question>
+
+    <question name="drag_huds" page="controls"
+     label="Do you want to move HUDs with Ctrl + drag?"
+     description="Moves a HUD across the screen without opening the build tools. Only works with HUDs you can modify.">
+      <option name="on" label="Yes">
+        <set name="FSCtrlDragHUDs" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="FSCtrlDragHUDs" value="0"/>
+      </option>
+    </question>
+    <question name="mouselook_body" page="controls"
+     label="Do you want to see your own body in mouselook?"
+     description="Mouselook is the first person view. If shown, you can see your arms, legs and clothes when you look down, but they can get in the way.">
+      <option name="hide" label="No, hide it">
+        <set name="FirstPersonAvatarVisible" value="0"/>
+      </option>
+      <option name="show" label="Yes, show it">
+        <set name="FirstPersonAvatarVisible" value="1"/>
+      </option>
+    </question>
+    <question name="hover_tips" page="controls"
+     label="Should a tooltip appear when you point at things in the world?"
+     description="It shows the name and owner of an object, or who an avatar is. Tooltips on buttons and windows stay.">
+      <option name="on" label="Yes, for things I can use and avatars" image="setupwizard/hover_tips_on.jpg">
+        <set name="ShowHoverTips" value="1"/>
+        <set name="ShowAllObjectHoverTip" value="0"/>
+      </option>
+      <option name="all" label="Yes, for every object" image="setupwizard/hover_tips_all.jpg" suggested_for="builder">
+        <set name="ShowHoverTips" value="1"/>
+        <set name="ShowAllObjectHoverTip" value="1"/>
+      </option>
+      <option name="off" label="No, never" image="setupwizard/hover_tips_off.jpg" suggested_for="photo">
+        <set name="ShowHoverTips" value="0"/>
+      </option>
+    </question>
+    <question name="selection_beam" page="controls"
+     label="Do you want to see a beam when you select or touch something?"
+     description="A trail of particles from your hand to the object. This also hides or shows the beams of others on your screen.">
+      <option name="on" label="Yes">
+        <set name="ShowSelectionBeam" value="1"/>
+      </option>
+      <option name="off" label="No" suggested_for="photo">
+        <set name="ShowSelectionBeam" value="0"/>
+      </option>
+    </question>
+
+    <!-- Chat and privacy -->
+    <question name="im_windows" page="chat" restart="true"
+     label="Where should private messages open?"
+     description="">
+      <option name="tabs" label="One window with tabs" image="setupwizard/im_windows_tabs.jpg">
+        <set name="FSChatWindow" value="1"/>
+      </option>
+      <option name="separate" label="A window for each conversation" image="setupwizard/im_windows_separate.jpg">
+        <set name="FSChatWindow" value="0"/>
+      </option>
+    </question>
+    <question name="chat_style" page="chat"
+     label="How should chat look?"
+     description="">
+      <option name="plain" label="One line for each message (V1)" image="setupwizard/chat_style_plain.jpg">
+        <set name="PlainTextChatHistory" value="1"/>
+      </option>
+      <option name="headers" label="With a header and picture" image="setupwizard/chat_style_headers.jpg">
+        <set name="PlainTextChatHistory" value="0"/>
+      </option>
+    </question>
+    <question name="typing_animation" page="chat"
+     label="Should your avatar move its hands while you type?"
+     description="Others see this too. It can interrupt a dance or a pose.">
+      <option name="on" label="Yes, play the typing animation">
+        <set name="PlayTypingAnim" value="1"/>
+      </option>
+      <option name="off" label="No, stay as I am" suggested_for="club photo performer">
+        <set name="PlayTypingAnim" value="0"/>
+      </option>
+    </question>
+    <question name="browser" page="chat"
+     label="Where should links to web pages open?"
+     description="The built-in browser is a window inside the viewer, isolated from your regular browser.">
+      <option name="mixed" label="Second Life pages here, others outside">
+        <set name="PreferredBrowserBehavior" value="1"/>
+      </option>
+      <option name="external" label="Always in my own browser">
+        <set name="PreferredBrowserBehavior" value="0"/>
+      </option>
+      <option name="builtin" label="Always in the built-in browser">
+        <set name="PreferredBrowserBehavior" value="2"/>
+      </option>
+    </question>
+    <question name="save_chat" page="chat" essential="true"
+     label="Which chats should be saved on this computer?"
+     description="Saved as text files that you can read later. Anyone who can use this computer account may be able to read them.">
+      <option name="all" label="Private messages and nearby chat" suggested_for="roleplay performer">
+        <set name="KeepConversationLogTranscripts" value="2" account="true"/>
+        <set name="LogNearbyChat" value="1" account="true"/>
+      </option>
+      <option name="im" label="Private messages only">
+        <set name="KeepConversationLogTranscripts" value="2" account="true"/>
+        <set name="LogNearbyChat" value="0" account="true"/>
+      </option>
+      <option name="none" label="Nothing">
+        <set name="KeepConversationLogTranscripts" value="0" account="true"/>
+        <set name="LogNearbyChat" value="0" account="true"/>
+      </option>
+    </question>
+    <question name="friends_online" page="chat"
+     label="How should friends coming online be announced?"
+     description="">
+      <option name="popup" label="With a popup" image="setupwizard/friends_online_popup.jpg" suggested_for="social">
+        <set name="ChatOnlineNotification" value="1"/>
+        <set name="OnlineOfflinetoNearbyChat" value="0"/>
+      </option>
+      <option name="chat" label="With a line in nearby chat" image="setupwizard/friends_online_chat.jpg">
+        <set name="ChatOnlineNotification" value="0"/>
+        <set name="OnlineOfflinetoNearbyChat" value="1"/>
+      </option>
+      <option name="both" label="Both" image="setupwizard/friends_online_both.jpg">
+        <set name="ChatOnlineNotification" value="1"/>
+        <set name="OnlineOfflinetoNearbyChat" value="1"/>
+      </option>
+      <option name="off" label="Not at all" image="setupwizard/friends_online_off.jpg" suggested_for="performer photo">
+        <set name="ChatOnlineNotification" value="0"/>
+        <set name="OnlineOfflinetoNearbyChat" value="0"/>
+      </option>
+    </question>
+    <question name="received_items" page="chat"
+     label="What should happen when someone gives you an item?"
+     description="Opening only applies to notecards, landmarks and pictures.">
+      <option name="ask_open" label="Ask me, then open it">
+        <set name="AutoAcceptNewInventory" value="0"/>
+        <set name="ShowNewInventory" value="1"/>
+      </option>
+      <option name="ask" label="Ask me, but don't open it" suggested_for="club performer">
+        <set name="AutoAcceptNewInventory" value="0"/>
+        <set name="ShowNewInventory" value="0"/>
+      </option>
+      <option name="accept_open" label="Accept and open it">
+        <set name="AutoAcceptNewInventory" value="1"/>
+        <set name="ShowNewInventory" value="1"/>
+      </option>
+      <option name="accept" label="Accept without opening it">
+        <set name="AutoAcceptNewInventory" value="1"/>
+        <set name="ShowNewInventory" value="0"/>
+      </option>
+    </question>
+    <question name="look_at" page="chat"
+     label="May others see what you're looking at?"
+     description="Your avatar's head follows your camera, and other viewers can show a marker on what you're focused on.">
+      <option name="hide" label="Keep it to myself" suggested_for="photo">
+        <set name="PrivateLookAtTarget" value="1"/>
+      </option>
+      <option name="show" label="Let them see">
+        <set name="PrivateLookAtTarget" value="0"/>
+      </option>
+    </question>
+    <question name="typing_notice" page="chat"
+     label="Let others know when you are typing them a message?"
+     description="They see &quot;is typing&quot; in the conversation.">
+      <option name="on" label="Yes">
+        <set name="FSSendTypingState" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="FSSendTypingState" value="0"/>
+      </option>
+    </question>
+    <question name="rlva" page="chat" essential="true" restart="login"
+     label="Do you want to use RLVa?"
+     description="It lets objects you use control parts of your viewer, like locking what you wear or stopping you from teleporting. Used in roleplay and by some HUDs and furniture.">
+      <option name="on" label="Yes">
+        <set name="RestrainedLove" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="RestrainedLove" value="0"/>
+      </option>
+    </question>
+    <question name="antispam" page="chat"
+     label="Do you want protection against spam?"
+     description="Blocks someone or something that floods you with messages, dialogs or sounds. Busy gadgets can get blocked too.">
+      <option name="on" label="Yes, block floods" suggested_for="club performer">
+        <set name="UseAntiSpam" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="UseAntiSpam" value="0"/>
+      </option>
+    </question>
+    <question name="radar_reports" page="chat" styles="social performer roleplay"
+     label="Do you want to know when someone comes near?"
+     description="Shows a line in nearby chat when someone enters or leaves chat range. Can be a lot in busy places.">
+      <option name="on" label="Yes, tell me" suggested_for="roleplay">
+        <set name="RadarReportChatRangeEnter" value="1"/>
+        <set name="RadarReportChatRangeLeave" value="1"/>
+      </option>
+      <option name="off" label="No" suggested_for="performer">
+        <set name="RadarReportChatRangeEnter" value="0"/>
+        <set name="RadarReportChatRangeLeave" value="0"/>
+      </option>
+    </question>
+    <question name="name_tags" page="chat" styles="photo roleplay"
+     label="When should names above avatars be shown?"
+     description="">
+      <option name="always" label="Always" image="setupwizard/name_tags_always.jpg">
+        <set name="AvatarNameTagMode" value="1"/>
+      </option>
+      <option name="briefly" label="Briefly, then fade" image="setupwizard/name_tags_briefly.jpg" suggested_for="photo roleplay">
+        <set name="AvatarNameTagMode" value="2"/>
+      </option>
+      <option name="never" label="Never" image="setupwizard/name_tags_never.jpg">
+        <set name="AvatarNameTagMode" value="0"/>
+      </option>
+    </question>
+    <question name="name_kind" page="chat"
+     label="Which name should be shown above avatars?"
+     description="">
+      <option name="display" label="Only the display name">
+        <set name="UseDisplayNames" value="1"/>
+        <set name="NameTagShowUsernames" value="0"/>
+      </option>
+      <option name="user" label="Only the username">
+        <set name="UseDisplayNames" value="0"/>
+      </option>
+      <option name="both" label="Both">
+        <set name="UseDisplayNames" value="1"/>
+        <set name="NameTagShowUsernames" value="1"/>
+      </option>
+    </question>
+
+    <!-- Sound and media -->
+    <question name="music" page="sound" essential="true"
+     label="Should a place's music start by itself?"
+     description="Many places have a music stream. The people who run a stream can see your IP address when you play it.">
+      <option name="auto" label="Yes, play it when I arrive" suggested_for="club performer">
+        <set name="AudioStreamingMusic" value="1"/>
+        <set name="FSParcelMusicAutoPlay" value="1"/>
+      </option>
+      <option name="manual" label="No, I'll press play">
+        <set name="AudioStreamingMusic" value="1"/>
+        <set name="FSParcelMusicAutoPlay" value="0"/>
+      </option>
+    </question>
+    <question name="media" page="sound"
+     label="Should videos and web pages in world start by themselves?"
+     description="Like TVs and signs that show a web page. They use memory and network, and the site can see your IP address.">
+      <option name="auto" label="Yes, play them">
+        <set name="AudioStreamingMedia" value="1"/>
+        <set name="ParcelMediaAutoPlayEnable" value="1"/>
+      </option>
+      <option name="manual" label="No, only when I click them" suggested_for="club performer vehicles">
+        <set name="AudioStreamingMedia" value="1"/>
+        <set name="ParcelMediaAutoPlayEnable" value="0"/>
+      </option>
+    </question>
+    <question name="gesture_sounds" page="sound"
+     label="Do you want to hear sounds from gestures?"
+     description="Gestures are applause, cheers and other sound clips people play. Some places have a lot of them.">
+      <option name="on" label="Yes" suggested_for="club">
+        <set name="EnableGestureSounds" value="1"/>
+      </option>
+      <option name="off" label="No" suggested_for="photo">
+        <set name="EnableGestureSounds" value="0"/>
+      </option>
+    </question>
+    <question name="typing_sound" page="sound"
+     label="Do you want to hear when others are typing?"
+     description="The clicking of a keyboard, when someone near you types in nearby chat.">
+      <option name="on" label="Yes">
+        <set name="PlayModeUISndTyping" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="PlayModeUISndTyping" value="0"/>
+      </option>
+    </question>
+    <question name="snapshot_sound" page="sound"
+     label="Should taking a picture make a camera sound?"
+     description="People near you hear and see it too.">
+      <option name="on" label="Yes, with sound and gesture">
+        <set name="PlayModeUISndSnapshot" value="0"/>
+      </option>
+      <option name="off" label="No, take pictures quietly" suggested_for="photo">
+        <set name="PlayModeUISndSnapshot" value="1"/>
+      </option>
+    </question>
+    <question name="mute_minimized" page="sound"
+     label="Mute the sound while the viewer is minimized?"
+     description="">
+      <option name="on" label="Yes">
+        <set name="MuteWhenMinimized" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="MuteWhenMinimized" value="0"/>
+      </option>
+    </question>
+    <question name="stream_title" page="sound" styles="club performer"
+     label="Where should the title of the current song be shown?"
+     description="Only works if the stream sends titles.">
+      <option name="popup" label="In a popup" image="setupwizard/stream_title_popup.jpg">
+        <set name="ShowStreamMetadata" value="1"/>
+      </option>
+      <option name="chat" label="In nearby chat" image="setupwizard/stream_title_chat.jpg" suggested_for="club performer">
+        <set name="ShowStreamMetadata" value="2"/>
+      </option>
+      <option name="off" label="Nowhere" image="setupwizard/stream_title_off.jpg">
+        <set name="ShowStreamMetadata" value="0"/>
+      </option>
+    </question>
+
+    <!-- Voice -->
+    <question name="voice" page="voice"
+     label="Do you want to use voice?"
+     description="Lets you hear people who talk, and talk yourself. Your microphone stays off until you turn it on.">
+      <option name="on" label="Yes" suggested_for="voice">
+        <set name="EnableVoiceChat" value="1"/>
+      </option>
+      <option name="off" label="No, turn it off completely" skips_page="true">
+        <set name="EnableVoiceChat" value="0"/>
+      </option>
+    </question>
+    <question name="speak_button" page="voice" essential="true" styles="voice"
+     label="How should the Speak button work?"
+     description="This is the button on the toolbar. You can also turn the microphone on and off with the middle mouse button.">
+      <option name="toggle" label="Click to talk, click again to stop">
+        <set name="PushToTalkToggle" value="1"/>
+      </option>
+      <option name="hold" label="Hold it down while I talk">
+        <set name="PushToTalkToggle" value="0"/>
+      </option>
+    </question>
+    <question name="voice_ears" page="voice" essential="true" styles="voice"
+     label="From where do you want to hear voices?"
+     description="Voices get quieter with distance. From the camera, you can listen in by looking closer.">
+      <option name="camera" label="From my camera">
+        <set name="VoiceEarLocation" value="0"/>
+      </option>
+      <option name="avatar" label="From my avatar">
+        <set name="VoiceEarLocation" value="1"/>
+      </option>
+    </question>
+    <question name="voice_calls" page="voice" essential="true" styles="voice"
+     label="Which voice calls do you want to get?"
+     description="The others are turned down without asking you. Voice nearby isn't affected.">
+      <option name="all" label="All of them">
+        <set name="VoiceCallsRejectP2P" value="0"/>
+        <set name="VoiceCallsRejectGroup" value="0"/>
+        <set name="VoiceCallsRejectAdHoc" value="0"/>
+      </option>
+      <option name="private" label="From individual avatars, but not from groups">
+        <set name="VoiceCallsRejectP2P" value="0"/>
+        <set name="VoiceCallsRejectGroup" value="1"/>
+        <set name="VoiceCallsRejectAdHoc" value="1"/>
+      </option>
+      <option name="none" label="None">
+        <set name="VoiceCallsRejectP2P" value="1"/>
+        <set name="VoiceCallsRejectGroup" value="1"/>
+        <set name="VoiceCallsRejectAdHoc" value="1"/>
+      </option>
+    </question>
+    <question name="voice_sound" page="voice" essential="true" styles="voice performer"
+     label="Should your microphone sound be cleaned up?"
+     description="Removes echo and background noise, and evens out the volume. That is good for talking, but it can spoil singing or an instrument.">
+      <option name="clean" label="Yes">
+        <set name="VoiceEchoCancellation" value="1"/>
+        <set name="VoiceAutomaticGainControl" value="1"/>
+        <set name="VoiceNoiseSuppressionLevel" value="4"/>
+      </option>
+      <option name="light" label="A little">
+        <set name="VoiceEchoCancellation" value="1"/>
+        <set name="VoiceAutomaticGainControl" value="1"/>
+        <set name="VoiceNoiseSuppressionLevel" value="1"/>
+      </option>
+      <option name="raw" label="No">
+        <set name="VoiceEchoCancellation" value="0"/>
+        <set name="VoiceAutomaticGainControl" value="0"/>
+        <set name="VoiceNoiseSuppressionLevel" value="0"/>
+      </option>
+    </question>
+    <question name="voice_dots" page="voice" styles="voice photo"
+     label="Do you want to see who is talking?"
+     description="A white dot above avatars that can talk, and green waves while they do.">
+      <option name="all" label="Yes, for everyone" suggested_for="voice">
+        <set name="VoiceVisualizerEnabled" value="1"/>
+        <set name="FSShowVoiceVisualizerWithDot" value="1"/>
+        <set name="FSShowMyOwnVoiceVisualizer" value="1"/>
+      </option>
+      <option name="others" label="Yes, but not above me">
+        <set name="VoiceVisualizerEnabled" value="1"/>
+        <set name="FSShowVoiceVisualizerWithDot" value="1"/>
+        <set name="FSShowMyOwnVoiceVisualizer" value="0"/>
+      </option>
+      <option name="waves" label="Yes, just for me">
+        <set name="VoiceVisualizerEnabled" value="1"/>
+        <set name="FSShowVoiceVisualizerWithDot" value="0"/>
+        <set name="FSShowMyOwnVoiceVisualizer" value="1"/>
+      </option>
+      <option name="off" label="No" suggested_for="photo">
+        <set name="VoiceVisualizerEnabled" value="0"/>
+      </option>
+    </question>
+    <question name="lip_sync" page="voice" styles="voice"
+     label="Should lips move when someone talks?"
+     description="Works with avatars that were made for it.">
+      <option name="on" label="Yes">
+        <set name="LipSyncEnabled" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="LipSyncEnabled" value="0"/>
+      </option>
+    </question>
+    <question name="bluetooth" page="voice"
+     label="What matters most when you use a Bluetooth headset?"
+     description="With an open microphone, Bluetooth lowers the quality of all sound. The viewer can close it while you're muted, but you may hear a hiss when you unmute.">
+      <option name="sound" label="Good sound while I'm muted">
+        <set name="StopMicCaptureWhenMuted" value="1"/>
+      </option>
+      <option name="voice" label="Voice without a hiss" suggested_for="performer">
+        <set name="StopMicCaptureWhenMuted" value="0"/>
+      </option>
+    </question>
+
+    <!-- Performance -->
+    <question name="frame_limit" page="performance" essential="true"
+     label="Should the frame rate be limited?"
+     description="Without a limit, your viewer may use more computer resources than necessary. A limit keeps your computer cooler and quieter. Match it to your screen for smooth movement.">
+      <option name="fps15" label="15, for low-end hardware">
+        <set name="FSLimitFramerate" value="1"/>
+        <set name="FramePerSecondLimit" value="15"/>
+      </option>
+      <option name="fps30" label="30, to save power">
+        <set name="FSLimitFramerate" value="1"/>
+        <set name="FramePerSecondLimit" value="30"/>
+      </option>
+      <option name="fps45" label="45, in between">
+        <set name="FSLimitFramerate" value="1"/>
+        <set name="FramePerSecondLimit" value="45"/>
+      </option>
+      <option name="fps60" label="60, for most screens">
+        <set name="FSLimitFramerate" value="1"/>
+        <set name="FramePerSecondLimit" value="60"/>
+      </option>
+      <option name="fps144" label="144, for fast screens">
+        <set name="FSLimitFramerate" value="1"/>
+        <set name="FramePerSecondLimit" value="144"/>
+      </option>
+      <option name="off" label="No limit">
+        <set name="FSLimitFramerate" value="0"/>
+      </option>
+    </question>
+    <question name="draw_distance" page="performance" essential="true"
+     label="How far do you want to see?"
+     description="This setting has one of the biggest effects on frame rate. Lower it indoors and in crowds, raise it for scenic views.">
+      <option name="near" label="64 m, for clubs and indoors" image="setupwizard/draw_distance_near.jpg" suggested_for="club performer">
+        <set name="RenderFarClip" value="64"/>
+      </option>
+      <option name="medium" label="128 m, a good balance" image="setupwizard/draw_distance_medium.jpg" suggested_for="social builder creator scripter roleplay">
+        <set name="RenderFarClip" value="128"/>
+      </option>
+      <option name="far" label="256 m, about one region wide" image="setupwizard/draw_distance_far.jpg" suggested_for="travel vehicles photo">
+        <set name="RenderFarClip" value="256"/>
+      </option>
+      <option name="very_far" label="512 m, for fast computers" image="setupwizard/draw_distance_very_far.jpg">
+        <set name="RenderFarClip" value="512"/>
+      </option>
+    </question>
+    <question name="avatars" page="performance" essential="true"
+     label="How many avatars should be drawn in full detail?"
+     description="Avatars are often the slowest thing to draw and can lead to higher memory usage.">
+      <option name="few" label="The 8 nearest, best in crowds" suggested_for="club performer vehicles">
+        <set name="RenderAvatarMaxNonImpostors" value="8"/>
+      </option>
+      <option name="some" label="The 16 nearest" suggested_for="social roleplay travel">
+        <set name="RenderAvatarMaxNonImpostors" value="16"/>
+      </option>
+      <option name="all" label="All of them" suggested_for="photo">
+        <set name="RenderAvatarMaxNonImpostors" value="0"/>
+      </option>
+    </question>
+    <question name="avatar_complexity" page="performance"
+     label="Should very complex avatars be simplified?"
+     description="Complexity is how hard an avatar is to draw. Avatars above the limit are shown in a simpler way, which helps a lot in crowds.">
+      <option name="low" label="Above 80,000, fastest" suggested_for="club performer">
+        <set name="RenderAvatarMaxComplexity" value="80000"/>
+      </option>
+      <option name="medium" label="Above 200,000">
+        <set name="RenderAvatarMaxComplexity" value="200000"/>
+      </option>
+      <option name="high" label="Above 350,000, only the heaviest">
+        <set name="RenderAvatarMaxComplexity" value="350000"/>
+      </option>
+      <option name="off" label="No, never" suggested_for="photo">
+        <set name="RenderAvatarMaxComplexity" value="0"/>
+      </option>
+    </question>
+    <question name="texture_size" page="performance"
+     label="How detailed may textures get?"
+     description="Smaller ones use less memory and load faster, which helps if places look blurry or the viewer stutters.">
+      <option name="t512" label="Up to 512, for older computers">
+        <set name="RenderMaxTextureResolution" value="512"/>
+      </option>
+      <option name="t1024" label="Up to 1024, saves a lot of memory" suggested_for="club">
+        <set name="RenderMaxTextureResolution" value="1024"/>
+      </option>
+      <option name="t2048" label="No limit (2048)" suggested_for="photo creator">
+        <set name="RenderMaxTextureResolution" value="2048"/>
+      </option>
+    </question>
+    <question name="particles" page="performance"
+     label="How many particles do you want to see?"
+     description="Smoke, sparkles, light shows and rain. Some clubs can use thousands.">
+      <option name="few" label="Few (1024)" image="setupwizard/particles_few.jpg" suggested_for="club vehicles">
+        <set name="RenderMaxPartCount" value="1024"/>
+      </option>
+      <option name="normal" label="Normal (4096)" image="setupwizard/particles_normal.jpg" suggested_for="performer">
+        <set name="RenderMaxPartCount" value="4096"/>
+      </option>
+      <option name="many" label="Many (8192)" image="setupwizard/particles_many.jpg" suggested_for="photo">
+        <set name="RenderMaxPartCount" value="8192"/>
+      </option>
+    </question>
+    <question name="cache" page="performance" restart="true"
+     label="How much disk space may the viewer use to remember places?"
+     description="More space makes places you visit again load faster. It is used for textures and for other content.">
+      <option name="small" label="4 GB">
+        <set name="CacheSize" value="2048"/>
+        <set name="FSDiskCacheSize" value="2048"/>
+      </option>
+      <option name="medium" label="10 GB" suggested_for="social travel vehicles">
+        <set name="CacheSize" value="5120"/>
+        <set name="FSDiskCacheSize" value="5120"/>
+      </option>
+      <option name="large" label="20 GB">
+        <set name="CacheSize" value="10240"/>
+        <set name="FSDiskCacheSize" value="10240"/>
+      </option>
+    </question>
+
+    <!-- Graphics -->
+    <question name="shadows" page="graphics" essential="true"
+     label="Do you want shadows?"
+     description="Shadows add a lot of depth, but can be quite taxing on computer resources.">
+      <option name="off" label="No shadows" image="setupwizard/shadows_off.jpg" suggested_for="club performer">
+        <set name="RenderShadowDetail" value="0"/>
+      </option>
+      <option name="sun" label="From the sun and moon" image="setupwizard/shadows_sun.jpg">
+        <set name="RenderShadowDetail" value="1"/>
+      </option>
+      <option name="all" label="From the sun, moon and nearby light projectors" image="setupwizard/shadows_all.jpg" suggested_for="photo">
+        <set name="RenderShadowDetail" value="2"/>
+      </option>
+    </question>
+    <question name="avatar_lights" page="graphics"
+     label="Should lights worn by avatars light up the scene?"
+     description="Some people wear a light to brighten their face. This includes your own.">
+      <option name="on" label="Yes">
+        <set name="RenderAttachedLights" value="1"/>
+      </option>
+      <option name="off" label="No" suggested_for="club">
+        <set name="RenderAttachedLights" value="0"/>
+      </option>
+    </question>
+    <question name="object_detail" page="graphics"
+     label="How soon should objects lose detail with distance?"
+     description="If mesh objects look broken from a few steps away, raise this. Higher is slower.">
+      <option name="low" label="Soon (1), fastest" image="setupwizard/object_detail_low.jpg">
+        <set name="RenderVolumeLODFactor" value="1.0"/>
+      </option>
+      <option name="normal" label="Normal (2)" image="setupwizard/object_detail_normal.jpg" suggested_for="creator">
+        <set name="RenderVolumeLODFactor" value="2.0"/>
+      </option>
+      <option name="high" label="Late (3), better looking" image="setupwizard/object_detail_high.jpg" suggested_for="photo">
+        <set name="RenderVolumeLODFactor" value="3.0"/>
+      </option>
+    </question>
+    <question name="ambient_occlusion" page="graphics"
+     label="Do you want soft shading in corners?"
+     description="Darkens corners and creases so things look less flat.">
+      <option name="on" label="Yes" image="setupwizard/ambient_occlusion_on.jpg" suggested_for="photo">
+        <set name="RenderDeferredSSAO" value="1"/>
+      </option>
+      <option name="off" label="No" image="setupwizard/ambient_occlusion_off.jpg">
+        <set name="RenderDeferredSSAO" value="0"/>
+      </option>
+    </question>
+    <question name="mirrors" page="graphics" styles="photo creator builder"
+     label="Should mirrors show live reflections?"
+     description="Works with objects that were made as mirrors. This can impact frame rate.">
+      <option name="on" label="Yes" image="setupwizard/mirrors_on.jpg">
+        <set name="RenderMirrors" value="1"/>
+      </option>
+      <option name="off" label="No" image="setupwizard/mirrors_off.jpg">
+        <set name="RenderMirrors" value="0"/>
+      </option>
+    </question>
+    <question name="depth_of_field" page="graphics" styles="photo"
+     label="Should things out of focus be blurred?"
+     description="Like a real camera. Focus with Alt + click. Often used for pictures">
+      <option name="on" label="Yes" image="setupwizard/depth_of_field_on.jpg">
+        <set name="RenderDepthOfField" value="1"/>
+      </option>
+      <option name="off" label="No" image="setupwizard/depth_of_field_off.jpg">
+        <set name="RenderDepthOfField" value="0"/>
+      </option>
+    </question>
+
+    <question name="anisotropic" page="graphics"
+     label="How sharp should floors and roads look in the distance?"
+     description="Anisotropic filtering keeps textures sharp when you see them at a flat angle.">
+      <option name="off" label="Blurry, fastest" image="setupwizard/anisotropic_off.jpg">
+        <set name="RenderAnisotropicLevel" value="0"/>
+      </option>
+      <option name="medium" label="Sharper (4x)" image="setupwizard/anisotropic_medium.jpg" suggested_for="travel vehicles builder creator">
+        <set name="RenderAnisotropicLevel" value="4"/>
+      </option>
+      <option name="high" label="Sharpest (16x)" image="setupwizard/anisotropic_high.jpg" suggested_for="photo">
+        <set name="RenderAnisotropicLevel" value="16"/>
+      </option>
+    </question>
+
+    <!-- Getting around -->
+    <question name="stepping" page="travel" styles="travel vehicles"
+     label="Load nearby things first after a teleport?"
+     description="Starts with a short draw distance and raises it step by step, so what is around you appears sooner.">
+      <option name="on" label="Yes, nearby first" suggested_for="travel">
+        <set name="FSRenderFarClipStepping" value="1"/>
+      </option>
+      <option name="off" label="No, load everything at once">
+        <set name="FSRenderFarClipStepping" value="0"/>
+      </option>
+    </question>
+    <question name="teleport_screen" page="travel"
+     label="Do you want a loading screen while teleporting?"
+     description="Without it, you see the new place appear.">
+      <option name="show" label="Yes, show it" image="setupwizard/teleport_screen_show.jpg">
+        <set name="FSDisableTeleportScreens" value="0"/>
+      </option>
+      <option name="hide" label="No, hide it" image="setupwizard/teleport_screen_hide.jpg" suggested_for="travel">
+        <set name="FSDisableTeleportScreens" value="1"/>
+      </option>
+    </question>
+    <question name="teleport_delay" page="travel"
+     label="How long should the viewer wait after a teleport?"
+     description="This adds brief period to load what is around you.">
+      <option name="short" label="Don't wait" suggested_for="travel">
+        <set name="TeleportArrivalDelay" value="0.1"/>
+      </option>
+      <option name="normal" label="2 seconds">
+        <set name="TeleportArrivalDelay" value="2"/>
+      </option>
+      <option name="long" label="5 seconds, to see less gray">
+        <set name="TeleportArrivalDelay" value="5"/>
+      </option>
+    </question>
+    <question name="login_screen" page="travel"
+     label="Do you want a loading screen when you log in and out?"
+     description="Without it you see the world appear while it loads.">
+      <option name="both" label="Yes, for both">
+        <set name="FSDisableLoginScreens" value="0"/>
+        <set name="FSDisableLogoutScreens" value="0"/>
+      </option>
+      <option name="login" label="Only when logging in">
+        <set name="FSDisableLoginScreens" value="0"/>
+        <set name="FSDisableLogoutScreens" value="1"/>
+      </option>
+      <option name="none" label="No">
+        <set name="FSDisableLoginScreens" value="1"/>
+        <set name="FSDisableLogoutScreens" value="1"/>
+      </option>
+    </question>
+    <question name="minimap" page="travel" styles="travel vehicles"
+     label="How should the minimap be turned?"
+     description="">
+      <option name="rotate" label="Turn with me" image="setupwizard/minimap_rotate.jpg">
+        <set name="MiniMapRotate" value="1"/>
+      </option>
+      <option name="north" label="North at the top" image="setupwizard/minimap_north.jpg">
+        <set name="MiniMapRotate" value="0"/>
+      </option>
+    </question>
+
+    <question name="environment" page="travel"
+     label="What should happen to your own environment (sky) after a teleport?"
+     description="">
+      <option name="keep" label="Keep mine" suggested_for="photo">
+        <set name="SwitchToSharedEnvAfterTeleport" value="0"/>
+      </option>
+      <option name="shared" label="Use the sky of the new place" suggested_for="travel">
+        <set name="SwitchToSharedEnvAfterTeleport" value="1"/>
+      </option>
+    </question>
+
+    <!-- Building and creating -->
+    <question name="next_owner_objects" page="building" essential="true" styles="builder creator scripter"
+     label="What may the next owner do with objects you make?"
+     description="This changes your default permission on object creation. You can still tweak individual item permissions.">
+      <option name="copy" label="Only copy (Copy / No Modify / No Transfer)">
+        <set name="ObjectsNextOwnerCopy" value="1"/>
+        <set name="ObjectsNextOwnerModify" value="0"/>
+        <set name="ObjectsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="copy_modify" label="Copy and change (Copy / Modify / No Transfer)">
+        <set name="ObjectsNextOwnerCopy" value="1"/>
+        <set name="ObjectsNextOwnerModify" value="1"/>
+        <set name="ObjectsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="transfer" label="Only give away (No Copy / No Modify / Transfer)">
+        <set name="ObjectsNextOwnerCopy" value="0"/>
+        <set name="ObjectsNextOwnerModify" value="0"/>
+        <set name="ObjectsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="copy_transfer" label="Copy and give away (Copy / No Modify / Transfer)">
+        <set name="ObjectsNextOwnerCopy" value="1"/>
+        <set name="ObjectsNextOwnerModify" value="0"/>
+        <set name="ObjectsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="modify" label="Change and give away (No Copy / Modify / Transfer)">
+        <set name="ObjectsNextOwnerCopy" value="0"/>
+        <set name="ObjectsNextOwnerModify" value="1"/>
+        <set name="ObjectsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="full" label="Everything (Copy / Modify / Transfer)">
+        <set name="ObjectsNextOwnerCopy" value="1"/>
+        <set name="ObjectsNextOwnerModify" value="1"/>
+        <set name="ObjectsNextOwnerTransfer" value="1"/>
+      </option>
+    </question>
+    <question name="next_owner_uploads" page="building" essential="true" styles="builder creator"
+     label="What may the next owner do with textures you upload?"
+     description="For everything you upload: textures, mesh, sounds and animations.">
+      <option name="copy" label="Only copy (Copy / No Modify / No Transfer)">
+        <set name="UploadsNextOwnerCopy" value="1"/>
+        <set name="UploadsNextOwnerModify" value="0"/>
+        <set name="UploadsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="copy_modify" label="Copy and change (Copy / Modify / No Transfer)">
+        <set name="UploadsNextOwnerCopy" value="1"/>
+        <set name="UploadsNextOwnerModify" value="1"/>
+        <set name="UploadsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="transfer" label="Only give away (No Copy / No Modify / Transfer)">
+        <set name="UploadsNextOwnerCopy" value="0"/>
+        <set name="UploadsNextOwnerModify" value="0"/>
+        <set name="UploadsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="copy_transfer" label="Copy and give away (Copy / No Modify / Transfer)">
+        <set name="UploadsNextOwnerCopy" value="1"/>
+        <set name="UploadsNextOwnerModify" value="0"/>
+        <set name="UploadsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="modify" label="Change and give away (No Copy / Modify / Transfer)">
+        <set name="UploadsNextOwnerCopy" value="0"/>
+        <set name="UploadsNextOwnerModify" value="1"/>
+        <set name="UploadsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="full" label="Everything (Copy / Modify / Transfer)">
+        <set name="UploadsNextOwnerCopy" value="1"/>
+        <set name="UploadsNextOwnerModify" value="1"/>
+        <set name="UploadsNextOwnerTransfer" value="1"/>
+      </option>
+    </question>
+    <question name="next_owner_materials" page="building" essential="true" styles="creator builder"
+     label="What may the next owner do with materials you make?"
+     description="This is for PBR materials.">
+      <option name="copy" label="Only copy (Copy / No Modify / No Transfer)">
+        <set name="MaterialsNextOwnerCopy" value="1"/>
+        <set name="MaterialsNextOwnerModify" value="0"/>
+        <set name="MaterialsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="copy_modify" label="Copy and change (Copy / Modify / No Transfer)">
+        <set name="MaterialsNextOwnerCopy" value="1"/>
+        <set name="MaterialsNextOwnerModify" value="1"/>
+        <set name="MaterialsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="transfer" label="Only give away (No Copy / No Modify / Transfer)">
+        <set name="MaterialsNextOwnerCopy" value="0"/>
+        <set name="MaterialsNextOwnerModify" value="0"/>
+        <set name="MaterialsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="copy_transfer" label="Copy and give away (Copy / No Modify / Transfer)">
+        <set name="MaterialsNextOwnerCopy" value="1"/>
+        <set name="MaterialsNextOwnerModify" value="0"/>
+        <set name="MaterialsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="modify" label="Change and give away (No Copy / Modify / Transfer)">
+        <set name="MaterialsNextOwnerCopy" value="0"/>
+        <set name="MaterialsNextOwnerModify" value="1"/>
+        <set name="MaterialsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="full" label="Everything (Copy / Modify / Transfer)">
+        <set name="MaterialsNextOwnerCopy" value="1"/>
+        <set name="MaterialsNextOwnerModify" value="1"/>
+        <set name="MaterialsNextOwnerTransfer" value="1"/>
+      </option>
+    </question>
+    <question name="next_owner_scripts" page="building" essential="true" styles="scripter creator"
+     label="What may the next owner do with scripts you write?"
+     description="Someone who can change a script, can also read it.">
+      <option name="copy" label="Only copy (Copy / No Modify / No Transfer)">
+        <set name="ScriptsNextOwnerCopy" value="1"/>
+        <set name="ScriptsNextOwnerModify" value="0"/>
+        <set name="ScriptsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="copy_modify" label="Copy and read (Copy / Modify / No Transfer)">
+        <set name="ScriptsNextOwnerCopy" value="1"/>
+        <set name="ScriptsNextOwnerModify" value="1"/>
+        <set name="ScriptsNextOwnerTransfer" value="0"/>
+      </option>
+      <option name="transfer" label="Only give away (No Copy / No Modify / Transfer)">
+        <set name="ScriptsNextOwnerCopy" value="0"/>
+        <set name="ScriptsNextOwnerModify" value="0"/>
+        <set name="ScriptsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="copy_transfer" label="Copy and give away (Copy / No Modify / Transfer)">
+        <set name="ScriptsNextOwnerCopy" value="1"/>
+        <set name="ScriptsNextOwnerModify" value="0"/>
+        <set name="ScriptsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="modify" label="Read and give away (No Copy / Modify / Transfer)">
+        <set name="ScriptsNextOwnerCopy" value="0"/>
+        <set name="ScriptsNextOwnerModify" value="1"/>
+        <set name="ScriptsNextOwnerTransfer" value="1"/>
+      </option>
+      <option name="full" label="Everything (Copy / Modify / Transfer)">
+        <set name="ScriptsNextOwnerCopy" value="1"/>
+        <set name="ScriptsNextOwnerModify" value="1"/>
+        <set name="ScriptsNextOwnerTransfer" value="1"/>
+      </option>
+    </question>
+    <question name="select_distance" page="building" styles="builder"
+     label="May you select objects that are far away?"
+     description="Normally you can only edit objects within 128 m.">
+      <option name="any" label="Yes, at any distance">
+        <set name="LimitSelectDistance" value="0"/>
+      </option>
+      <option name="near" label="No, only nearby">
+        <set name="LimitSelectDistance" value="1"/>
+      </option>
+    </question>
+    <question name="script_errors" page="building" essential="true" styles="builder creator scripter"
+     label="Where should script errors be shown?"
+     description="">
+      <option name="window" label="In their own window" image="setupwizard/script_errors_window.jpg" suggested_for="scripter creator">
+        <set name="ShowScriptErrors" value="1"/>
+        <set name="ShowScriptErrorsLocation" value="1"/>
+      </option>
+      <option name="chat" label="In nearby chat" image="setupwizard/script_errors_chat.jpg">
+        <set name="ShowScriptErrors" value="1"/>
+        <set name="ShowScriptErrorsLocation" value="0"/>
+      </option>
+      <option name="off" label="Nowhere" image="setupwizard/script_errors_off.jpg">
+        <set name="ShowScriptErrors" value="0"/>
+      </option>
+    </question>
+    <question name="preprocessor" page="building" essential="true" styles="scripter"
+     label="Do you want the LSL preprocessor?"
+     description="Adds #include, #define, switch statements and an optimizer to the script editor.">
+      <option name="on" label="Yes">
+        <set name="_NACL_LSLPreprocessor" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="_NACL_LSLPreprocessor" value="0"/>
+      </option>
+    </question>
+
+    <!-- Roleplay and combat -->
+    <question name="combat" page="roleplay" essential="true" styles="roleplay"
+     label="Do you want combat aids in mouselook?"
+     description="Shows the name and distance of who you aim at. Some places don't allow this, check their sim rules.">
+      <option name="on" label="Yes" image="setupwizard/combat_on.jpg">
+        <set name="FSMouselookCombatFeatures" value="1"/>
+      </option>
+      <option name="off" label="No" image="setupwizard/combat_off.jpg">
+        <set name="FSMouselookCombatFeatures" value="0"/>
+      </option>
+    </question>
+    <question name="mouselook_ui" page="roleplay" essential="true" styles="roleplay vehicles"
+     label="Keep windows visible in mouselook?"
+     description="Normally, chat and other windows are hidden in first person view.">
+      <option name="on" label="Yes, keep them" image="setupwizard/mouselook_ui_on.jpg" suggested_for="roleplay">
+        <set name="FSShowInterfaceInMouselook" value="1"/>
+      </option>
+      <option name="off" label="No, hide them" image="setupwizard/mouselook_ui_off.jpg">
+        <set name="FSShowInterfaceInMouselook" value="0"/>
+      </option>
+    </question>
+    <question name="collisions" page="roleplay" styles="roleplay"
+     label="Do you want to see who bumps into you?"
+     description="Shows a line in nearby chat when an avatar or object hits you.">
+      <option name="on" label="Yes">
+        <set name="FSCollisionMessagesInChat" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="FSCollisionMessagesInChat" value="0"/>
+      </option>
+    </question>
+
+    <!-- For power users -->
+    <question name="advanced_menu" page="power" essential="true" styles="power scripter creator"
+     label="Do you want the Advanced and Develop menus?"
+     description="They hold extra commands for testing and fixing things, such as beacons, wireframe and debug settings.">
+      <option name="none" label="No">
+        <set name="UseDebugMenus" value="0"/>
+        <set name="QAMode" value="0"/>
+      </option>
+      <option name="advanced" label="Only Advanced">
+        <set name="UseDebugMenus" value="1"/>
+        <set name="QAMode" value="0"/>
+      </option>
+      <option name="both" label="Both" suggested_for="power">
+        <set name="UseDebugMenus" value="1"/>
+        <set name="QAMode" value="1"/>
+      </option>
+    </question>
+    <question name="command_line" page="power" essential="true" styles="power"
+     label="Do you want to use commands in the chat bar?"
+     description="For example &quot;dd 128&quot; sets the draw distance and &quot;calc 5*3&quot; does the sum. The full list is in Preferences, under Chat.">
+      <option name="on" label="Yes" suggested_for="power">
+        <set name="FSCmdLine" value="1"/>
+      </option>
+      <option name="off" label="No, send everything as chat">
+        <set name="FSCmdLine" value="0"/>
+      </option>
+    </question>
+    <question name="background" page="power" essential="true" styles="power"
+     label="How fast should the viewer run while you use another program?"
+     description="Slowing it down leaves more of your computer for the other program. Useful if you run several viewers at once.">
+      <option name="full" label="As fast as always">
+        <set name="BackgroundYieldTime" value="0"/>
+      </option>
+      <option name="normal" label="A bit slower">
+        <set name="BackgroundYieldTime" value="40"/>
+      </option>
+      <option name="slow" label="Much slower, to save power">
+        <set name="BackgroundYieldTime" value="200"/>
+      </option>
+    </question>
+    <question name="several_viewers" page="power" essential="true" styles="power"
+     label="Allow several viewers to run at the same time?"
+     description="">
+      <option name="on" label="Yes">
+        <set name="AllowMultipleViewers" value="1"/>
+      </option>
+      <option name="off" label="No, only one">
+        <set name="AllowMultipleViewers" value="0"/>
+      </option>
+    </question>
+    <question name="restore_ims" page="power" essential="true" styles="power"
+     label="Open your private messages again after a restart?"
+     description="Conversations you had open when you logged out come back the next time.">
+      <option name="on" label="Yes">
+        <set name="FSRestoreOpenIMs" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="FSRestoreOpenIMs" value="0"/>
+      </option>
+    </question>
+    <question name="mouselook_menu" page="power" essential="true" styles="power"
+     label="What should Alt + right click do in mouselook?"
+     description="">
+      <option name="nothing" label="Nothing">
+        <set name="FSEnableRightclickMenuInMouselook" value="0"/>
+      </option>
+      <option name="menu" label="Open the menu">
+        <set name="FSEnableRightclickMenuInMouselook" value="1"/>
+      </option>
+    </question>
+    <question name="tag_distance" page="power" essential="true" styles="power"
+     label="Show the distance to others above their heads?"
+     description="Adds it to the name tag. Handy to know who can still hear you.">
+      <option name="on" label="Yes">
+        <set name="FSTagShowDistance" value="1"/>
+      </option>
+      <option name="off" label="No">
+        <set name="FSTagShowDistance" value="0"/>
+      </option>
+    </question>
+
+  </questions>
+
+  <!-- 
+      This sections is the "Things that are good to know about" section. 
+      They are shown in this order, and only the first 10 that match the picked playstyles.
+      The ones for everyone go at the end, unless they matter enough to take a spot from a playstyle.
+  -->
+  <shortcuts name="shortcuts">
+    <shortcut name="whitelist" floater="fs_whitelist_floater"
+     label="Whitelist adviser" description="Virus scanners can slow the viewer down a lot. This lists the folders and files to exclude."/>
+    <shortcut name="voice_devices" styles="voice" floater="preferences" tab="audio"
+     label="Microphone and speakers" description="Pick your headset and test the microphone. Look for Voice in Sound &amp; Media."/>
+    <shortcut name="voice_controls" styles="voice" login="true" floater="fs_voice_controls"
+     label="Voice Controls" description="Who can talk here, with a volume for each person."/>
+    <shortcut name="debug_settings" styles="power" floater="settings_debug"
+     label="Debug Settings" description="Every setting there is, by name, also those that aren't in Preferences."/>
+    <shortcut name="omnifilter" styles="power" login="true" floater="omnifilter"
+     label="Omnifilter" description="Hide or change chat and messages with your own rules."/>
+    <shortcut name="command_list" styles="power" floater="preferences" tab="chat"
+     label="Chat commands and keyword alerts" description="Change the chat command words, and/or get a sound when someone mentions a word."/>
+    <shortcut name="ao" styles="social club performer photo roleplay" login="true" floater="animation_overrider"
+     label="Animation Overrider" description="Replace the default ways to stand, walk and sit with your own animations."/>
+    <shortcut name="phototools" styles="photo" login="true" floater="phototools"
+     label="Phototools" description="Light, shadows, camera and depth of field for pictures, all in one window."/>
+    <shortcut name="area_search" styles="builder creator scripter travel" login="true" floater="area_search"
+     label="Area Search" description="Find objects around you by name, owner or description."/>
+    <shortcut name="radar" styles="social club performer roleplay" login="true" floater="fs_radar"
+     label="Radar" description="Who is near you, how far away, and for how long."/>
+    <shortcut name="volume" styles="club performer" login="true" floater="fs_volume_controls"
+     label="Volume Control" description="Music, voice, sounds and gestures each have their own volume."/>
+    <shortcut name="poser" styles="photo" login="true" floater="fs_poser"
+     label="Poser" description="Pose your avatar joint by joint."/>
+    <shortcut name="camera_bookmarks" styles="photo builder" login="true" floater="fs_camera_bookmarks"
+     label="Camera Bookmarks" description="Save camera positions and go back to them later."/>
+    <shortcut name="quick_preferences" login="true" floater="quickprefs"
+     label="Quick Preferences" description="The settings you change most, always at hand. You can add your own."/>
+    <shortcut name="backup" floater="preferences" tab="backup"
+     label="Back up your settings" description="Save all your settings, so you can restore them after a reinstall."/>
+  </shortcuts>
+</setup_wizard>

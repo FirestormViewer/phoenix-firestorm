@@ -309,6 +309,7 @@
 #include "fsfavoritegroups.h" // <FS:PP> Group favorites / pinning
 #include "fspinnedfriends.h" // <FS:TP> FIRE-21281 / FIRE-37037 Pinned friends
 #include "fsfloatercontacts.h"
+#include "fsfloatersetupwizard.h" // <FS:Trish/> [FIRE-36751]
 #include "fsfloaterimcontainer.h"
 #include "fsfloaternearbychat.h"
 #include "fsfloatersearch.h"
@@ -1428,6 +1429,7 @@ bool idle_startup()
             }
             do_startup_frame();
             LLStartUp::setStartupState( STATE_LOGIN_WAIT );     // Wait for user input
+            FSFloaterSetupWizard::openIfNeeded(); // <FS:Trish/> [FIRE-36751]
         }
         else
         {
@@ -3539,6 +3541,8 @@ bool idle_startup()
         LLUIUsage::instance().clear();
 
         LLPerfStats::StatsRecorder::setAutotuneInit();
+
+        FSFloaterSetupWizard::openIfNeeded(); // <FS:Trish/> [FIRE-36751] Before FirstLoginThisInstall is cleared
 
         // Display Avatar Welcome Pack the first time a user logs in
         // (or clears their settings....)
