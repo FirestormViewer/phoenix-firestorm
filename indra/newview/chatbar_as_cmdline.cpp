@@ -415,9 +415,12 @@ public:
 
     bool tick()
     {
-        gZTake->mRunning = true;
-        delete gZTake;
-        gZTake = nullptr;
+        if (gZTake) // "ztake off" may have removed it already
+        {
+            gZTake->mRunning = true;
+            delete gZTake;
+            gZTake = nullptr;
+        }
         return true;
     }
 };
@@ -1567,6 +1570,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "lpackage" || command == "cpackage")
             {
+                if (gZTake)
+                {
+                    FSCommon::report_cmdline_result("Another take or package command is still running.");
+                    return false;
+                }
                 std::string destination;
                 if (i >> destination)
                 {
@@ -1616,6 +1624,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "kpackage")
             {
+                if (gZTake)
+                {
+                    FSCommon::report_cmdline_result("Another take or package command is still running.");
+                    return false;
+                }
                 std::string destination;
                 if (i >> destination)
                 {
@@ -1760,6 +1773,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "ktake" || command == "kcopy")
             {
+                if (gZTake)
+                {
+                    FSCommon::report_cmdline_result("Another take or package command is still running.");
+                    return false;
+                }
                 std::string folder_name;
                 if (i >> folder_name)
                 {
@@ -2245,6 +2263,12 @@ bool cmdline_packager(std::string_view message, const LLUUID& fromID, const LLUU
         return true;
     }
     else if (cmd == "kpackagerend") {
+
+        if (gZTake)
+        {
+            FSCommon::report_cmdline_result("Another take or package command is still running.");
+            return true;
+        }
 
         FSCommon::report_cmdline_result("Packager: finalizing.");
         gZTake = new JCZtake(cmd_line_mPackagerTargetFolder, true, cmd_line_mPackagerDest, cmd_line_mPackagerTargetFolderName, DRD_ACQUIRE_TO_AGENT_INVENTORY, false, cmd_line_mPackagerToTake);
