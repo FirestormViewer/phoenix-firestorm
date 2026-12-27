@@ -2210,7 +2210,7 @@ bool cmdline_packager(std::string_view message, const LLUUID& fromID, const LLUU
     std::string_view cmd = message.substr(0, 12);
 
     if (cmd == "kpackageradd") {
-        std::string_view csv = message.substr(13, -1);
+        std::string_view csv = message.size() > 13 ? message.substr(13) : std::string_view();
         std::string::size_type start = 0;
         std::string::size_type comma = 0;
         do
