@@ -786,6 +786,9 @@ Wenn Sie der Ansicht sind, dass Sie diese Meldung fälschlicherweise erhalten ha
 	<string name="BUTTON_PIN">
 		Position und Größe verankern
 	</string>
+	<string name="BUTTON_UNPIN">
+		Verankerung lösen (verankerte Fenster können nicht bewegt oder in der Größe verändert werden)
+	</string>
 	<string name="BUTTON_SNOOZE">
 		Temporär unterdrücken
 	</string>
