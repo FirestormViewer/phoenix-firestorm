@@ -401,6 +401,7 @@ public:
 
     static void     onClickPin(LLFloater* floater);         // <FS:Zi> Add pin geometry to floater
     bool            isPinned() const{ return mPinned; }     // <FS:Zi> Add pin geometry to floater
+    void            showPinnedHint(bool show);  // <FS:Trish/> Add pin hint
 
     static void     setFloaterHost(LLMultiFloater* hostp) {sHostp = hostp; }
     static LLMultiFloater* getFloaterHost() {return sHostp; }

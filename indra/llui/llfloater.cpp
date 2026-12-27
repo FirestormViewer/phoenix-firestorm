@@ -2498,11 +2498,13 @@ void LLFloater::updateTitleButtons()
         {
             mButtons[BUTTON_PIN]->setImageUnselected(mUnpinImage);
             mButtons[BUTTON_PIN]->setImagePressed(mUnpinPressedImage);
+            mButtons[BUTTON_PIN]->setToolTip(LLTrans::getString("BUTTON_UNPIN"));
         }
         else
         {
             mButtons[BUTTON_PIN]->setImageUnselected(mPinImage);
             mButtons[BUTTON_PIN]->setImagePressed(mPinPressedImage);
+            mButtons[BUTTON_PIN]->setToolTip(sButtonToolTips[BUTTON_PIN]);
         }
 
         if (!getHost() && !isMinimized() && !isDocked() && mCanPin)
@@ -4257,11 +4259,14 @@ void LLFloater::onClickPin(LLFloater* self)
         self->mPinned = !self->mPinned;
         self->updateTitleButtons();
         self->storePinStateContol();
+    }
+}
 
-        if (!self->getHost())
-        {
-            self->setCanDrag(!self->mPinned);
-        }
+void LLFloater::showPinnedHint(bool show)
+{
+    if (mButtons[BUTTON_PIN])
+    {
+        mButtons[BUTTON_PIN]->setForcePressedState(show && ((S32)(LLFrameTimer::getElapsedSeconds() * 4.0) & 1));
     }
 }
 // </FS:Zi>
