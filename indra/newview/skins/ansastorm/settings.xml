@@ -1,0 +1,15 @@
+<llsd>
+	<map>
+		<key>FSMenuBackgroundAlpha</key>
+		<map>
+			<key>Comment</key>
+			<string>Alpha (opacity) of menu backgrounds including context menus and the top menu bar (0.0 = fully transparent, 1.0 = fully opaque)</string>
+			<key>Persist</key>
+			<integer>1</integer>
+			<key>Type</key>
+			<string>F32</string>
+			<key>Value</key>
+			<real>0.85</real>
+		</map>
+	</map>
+</llsd>
