@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import subprocess
 import tarfile
 
@@ -148,6 +149,34 @@ class FSViewerManifest:
         print("Packaging symbols")
 
         self.fs_save_symbols("linux")
+
+    def fs_flatten_linux_library_symlinks(self):
+        """Point staged library aliases directly at their packaged binaries."""
+        lib_dir = Path(self.dst_path_of("lib"))
+        if lib_dir.is_symlink() or not lib_dir.is_dir():
+            return
+        lib_dir = lib_dir.resolve()
+
+        for link in lib_dir.iterdir():
+            if not (link.name.endswith(".so") or ".so." in link.name) or not link.is_symlink():
+                continue
+            target = link
+            seen = set()
+            try:
+                while target not in seen and target.is_symlink():
+                    seen.add(target)
+                    next_target = target.parent / os.readlink(target)
+                    parent = next_target.parent.resolve(strict=True)
+                    # Keep each hop inside lib and avoid symlinked directories.
+                    if (parent != Path(os.path.normpath(next_target.parent))
+                            or (parent != lib_dir and lib_dir not in parent.parents)):
+                        break
+                    target = parent / next_target.name
+                if len(seen) < 2 or target in seen or not link.is_file():
+                    continue
+            except (OSError, RuntimeError):
+                continue
+            self.relsymlinkf(target, link, catch=False)
 
     def fs_linux_tar_excludes(self):
         installer_name_components = ['Phoenix',self.app_name(),self.args.get('arch'),'.'.join(self.args['version'])]

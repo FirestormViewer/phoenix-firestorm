@@ -2347,6 +2347,7 @@ class LinuxManifest(ViewerManifest):
         self.fs_delete_linux_symbols() # <FS:ND/> Delete old syms
         self.strip_binaries()
         self.fs_save_linux_symbols() # <FS:ND/> Package symbols, add debug link
+        self.fs_flatten_linux_library_symlinks() # <FS:Beq/> 7-Zip can reject chained library symlinks
 
         # Fix access permissions
         self.run_command(['find', self.get_dst_prefix(),
