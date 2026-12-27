@@ -219,17 +219,20 @@ void FSRadar::updateRadarList()
     static LLCachedControl<bool> sFSRadarColorNamesByDistance(gSavedSettings, "FSRadarColorNamesByDistance", false);
     static LLCachedControl<bool> sFSRadarShowMutedAndDerendered(gSavedSettings, "FSRadarShowMutedAndDerendered");
     static LLCachedControl<bool> sFSRadarEnhanceByBridge(gSavedSettings, "FSRadarEnhanceByBridge");
-    bool sUseLSLBridge = bridge.canUseBridge();
+    const bool sUseLSLBridge = bridge.canUseBridge();
+    const bool canShowNearbyAgents = RlvActions::canShowNearbyAgents();
+    const bool namesAreHidden = gRlvHandler.hasBehaviour(RLV_BHVR_SHOWNAMES);
+    const bool voiceIsAvailable = voice_client->voiceEnabled() && voice_client->isVoiceWorking();
 
-    F32 drawRadius(sRenderFarClip);
+    const F32 drawRadius(sRenderFarClip);
     const LLVector3d& posSelf = gAgent.getPositionGlobal();
     LLUUID regionSelf;
     if (LLViewerRegion* own_reg = gAgent.getRegion(); own_reg)
     {
         regionSelf = own_reg->getRegionID();
     }
-    bool alertScripts = mRadarAlertRequest; // save the current value, so it doesn't get changed out from under us by another thread
-    time_t now = time(nullptr);
+    const bool alertScripts = mRadarAlertRequest; // save the current value, so it doesn't get changed out from under us by another thread
+    const time_t now = time(nullptr);
 
     //STEP 0: Clear model data
     mRadarEnterAlerts.clear();
@@ -241,7 +244,7 @@ void FSRadar::updateRadarList()
     //STEP 1: Update our basic data model: detect Avatars & Positions in our defined range
     std::vector<LLVector3d> positions;
     uuid_vec_t avatar_ids;
-    if (RlvActions::canShowNearbyAgents())
+    if (canShowNearbyAgents)
     {
         if (sLimitRange)
         {
@@ -252,6 +255,11 @@ void FSRadar::updateRadarList()
             world->getAvatars(&avatar_ids, &positions);
         }
     }
+
+    mRadarEnterAlerts.reserve(avatar_ids.size());
+    mRadarLeaveAlerts.reserve(mEntryList.size());
+    mRadarOffsetRequests.reserve(avatar_ids.size());
+    mRadarEntriesData.reserve(avatar_ids.size());
 
     // Determine lists of new added and removed avatars
     uuid_vec_t current_vec, added_vec, removed_vec;
@@ -538,7 +546,7 @@ void FSRadar::updateRadarList()
         entry["typing"] = (avVo && avVo->isTyping());
         entry["sitting"] = (avVo && (avVo->getParent() || avVo->isMotionActive(ANIM_AGENT_SIT_GROUND) || avVo->isMotionActive(ANIM_AGENT_SIT_GROUND_CONSTRAINED)));
 
-        if (!gRlvHandler.hasBehaviour(RLV_BHVR_SHOWNAMES))
+        if (!namesAreHidden)
         {
             entry["notes"] = ent->getNotes();
             if (avAge > -1)
@@ -605,7 +613,7 @@ void FSRadar::updateRadarList()
         // Set friends colors / styles
         LLFontGL::StyleFlags nameCellStyle = LLFontGL::NORMAL;
         const LLRelationship* relation = avatartracker.getBuddyInfo(avId);
-        if (relation && !sFSLegacyRadarFriendColoring && !gRlvHandler.hasBehaviour(RLV_BHVR_SHOWNAMES))
+        if (relation && !sFSLegacyRadarFriendColoring && !namesAreHidden)
         {
             nameCellStyle = (LLFontGL::StyleFlags)(nameCellStyle | LLFontGL::BOLD);
         }
@@ -623,7 +631,7 @@ void FSRadar::updateRadarList()
         entry_options["name_color"] = name_color.getValue();
 
         // Voice power level indicator
-        if (voice_client->voiceEnabled() && voice_client->isVoiceWorking())
+        if (voiceIsAvailable)
         {
             if (LLSpeaker* speaker = speakermgr->findSpeaker(avId); speaker && speaker->isInVoiceChannel())
             {
@@ -670,15 +678,17 @@ void FSRadar::updateRadarList()
     {
         static const std::string prefix = "getZOffsets|";
         std::string msg {};
+        msg.reserve((UUID_STR_SIZE + 1) * mRadarOffsetRequests.size());
         U32 updatesPerRequest = 0;
         while (mRadarOffsetRequests.size() > 0)
         {
             LLUUID avId = mRadarOffsetRequests.back();
             mRadarOffsetRequests.pop_back();
-            msg = llformat("%s%s,", msg.c_str(), avId.asString().c_str());
+            msg.append(avId.asString());
+            msg.append(",");
             if (++updatesPerRequest > FSRADAR_MAX_OFFSET_REQUESTS)
             {
-                msg = msg.substr(0, msg.size() - 1);
+                msg.pop_back();
                 bridge.viewerToLSL(prefix + msg, FSLSLBridgeRequestRadarPos_Success);
                 //LL_INFOS() << " OFFSET REQUEST SEGMENT"<< prefix << msg << LL_ENDL;
                 msg.clear();
@@ -687,7 +697,7 @@ void FSRadar::updateRadarList()
         }
         if (updatesPerRequest > 0)
         {
-            msg = msg.substr(0, msg.size() - 1);
+            msg.pop_back();
             bridge.viewerToLSL(prefix + msg, FSLSLBridgeRequestRadarPos_Success);
             //LL_INFOS() << " OFFSET REQUEST FINAL " << prefix << msg << LL_ENDL;
         }
@@ -701,7 +711,7 @@ void FSRadar::updateRadarList()
     //3b: process alerts for avatars that where here last frame, but gone this frame (ie, they left)
     //    as well as dispatch all earlier detected alerts for crossing range thresholds.
     //
-    if (RlvActions::canShowNearbyAgents())
+    if (canShowNearbyAgents)
     {
         for (const auto& [prevId, rf] : mLastRadarSweep)
         {
@@ -737,12 +747,14 @@ void FSRadar::updateRadarList()
         mRadarFrameCount++;
         U32 num_this_pass = llmin(FSRADAR_MAX_AVATARS_PER_ALERT, num_entering);
         std::string msg = llformat("%d,%d", mRadarFrameCount, num_this_pass);
+        msg.reserve(msg.size() + (UUID_STR_SIZE + 1) * num_this_pass);
         U32 loop = 0;
         while (loop < num_entering)
         {
             for (U32 i = 0; i < num_this_pass; i++)
             {
-                msg = llformat("%s,%s", msg.c_str(), mRadarEnterAlerts[loop + i].asString().c_str());
+                msg.append(",");
+                msg.append(mRadarEnterAlerts[loop + i].asString());
             }
             LLMessageSystem* msgs = gMessageSystem;
             msgs->newMessage("ScriptDialogReply");
@@ -758,6 +770,7 @@ void FSRadar::updateRadarList()
             loop += num_this_pass;
             num_this_pass = llmin(FSRADAR_MAX_AVATARS_PER_ALERT, num_entering - loop);
             msg = llformat("%d,%d", mRadarFrameCount, num_this_pass);
+            msg.reserve(msg.size() + (UUID_STR_SIZE + 1) * num_this_pass);
         }
     }
 
@@ -766,12 +779,14 @@ void FSRadar::updateRadarList()
         mRadarFrameCount++;
         U32 num_this_pass = llmin(FSRADAR_MAX_AVATARS_PER_ALERT, num_leaving);
         std::string msg = llformat("%d,-%d", mRadarFrameCount, llmin(FSRADAR_MAX_AVATARS_PER_ALERT, num_leaving));
+        msg.reserve(msg.size() + (UUID_STR_SIZE + 1) * num_this_pass);
         U32 loop = 0;
         while (loop < num_leaving)
         {
             for (U32 i = 0; i < num_this_pass; i++)
             {
-                msg = llformat("%s,%s", msg.c_str(), mRadarLeaveAlerts[loop + i].asString().c_str());
+                msg.append(",");
+                msg.append(mRadarLeaveAlerts[loop + i].asString());
             }
             LLMessageSystem* msgs = gMessageSystem;
             msgs->newMessage("ScriptDialogReply");
@@ -787,6 +802,7 @@ void FSRadar::updateRadarList()
             loop += num_this_pass;
             num_this_pass = llmin(FSRADAR_MAX_AVATARS_PER_ALERT, num_leaving - loop);
             msg = llformat("%d,-%d", mRadarFrameCount, num_this_pass);
+            msg.reserve(msg.size() + (UUID_STR_SIZE + 1) * num_this_pass);
         }
     }
 
@@ -821,7 +837,7 @@ void FSRadar::updateRadarList()
     //
     //STEP 5: Final data updates and notification of subscribers
     //
-    if (RlvActions::canShowNearbyAgents())
+    if (canShowNearbyAgents)
     {
         mAvatarStats["total"] = llformat("%d", mLastRadarSweep.size() - 1);
         mAvatarStats["region"] = llformat("%d", inSameRegion);
