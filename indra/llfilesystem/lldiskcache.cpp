@@ -387,7 +387,21 @@ const std::string LLDiskCache::metaDataToFilepath(const LLUUID& id, LLAssetType:
     id.to_chars(uuid_str);
     // <FS:Ansariel> Store assets in subfolders
     //return llformat("%s%s%s_%s_0.asset", sCacheDir.c_str(), gDirUtilp->getDirDelimiter().c_str(), CACHE_FILENAME_PREFIX.c_str(), uuid_str);
-    return llformat("%s%s%c%s%s_%s_0.asset", sCacheDir.c_str(), gDirUtilp->getDirDelimiter().c_str(), uuid_str[0], gDirUtilp->getDirDelimiter().c_str(), CACHE_FILENAME_PREFIX.c_str(), uuid_str);
+
+    static const std::string delimiter = gDirUtilp->getDirDelimiter();
+    static const size_t filepath_length = sCacheDir.size() + delimiter.size() + 1 + delimiter.size() + CACHE_FILENAME_PREFIX.size() + 1 + UUID_STR_SIZE + 8;
+
+    std::string filepath;
+    filepath.reserve(filepath_length);
+    filepath.append(sCacheDir);
+    filepath.append(delimiter);
+    filepath.push_back(uuid_str[0]);
+    filepath.append(delimiter);
+    filepath.append(CACHE_FILENAME_PREFIX);
+    filepath.push_back('_');
+    filepath.append(uuid_str);
+    filepath.append("_0.asset");
+    return filepath;
     // <FS:Ansariel>
 }
 
