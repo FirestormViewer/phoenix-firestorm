@@ -28,6 +28,7 @@
 #ifndef FS_FSDISCORDCONNECT_H
 #define FS_FSDISCORDCONNECT_H
 
+#include "llframetimer.h"
 #include "llsingleton.h"
 
 class LLEventPump;
@@ -85,6 +86,7 @@ private:
 
     std::string mMarkerFilename;
     time_t mConnectTime;
+    LLFrameTimer mPresenceUpdateTimer;
 };
 
 #endif // FS_FSDISCORDCONNECT_H
