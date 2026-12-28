@@ -1272,8 +1272,6 @@ void FSAreaSearch::matchObject(FSObjectProperties& details, LLViewerObject* obje
             list_cell->setFontStyle(font_style);
         }
     }
-
-    mPanelList->getResultList()->refreshLineHeight();
 }
 
 void FSAreaSearch::updateObjectCosts(const LLUUID& object_id, F32 object_cost, F32 link_cost, F32 physics_cost, F32 link_physics_cost)
