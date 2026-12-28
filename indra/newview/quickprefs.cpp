@@ -1100,7 +1100,7 @@ void FloaterQuickPrefs::updateRlvRestrictions(ERlvBehaviour behavior, ERlvParamT
 {
     if (behavior == RLV_BHVR_SETENV || behavior == RLV_BHVR_SETSPHERE)
     {
-        enableWindlightButtons(type != RLV_TYPE_ADD);
+        enableWindlightButtons(!gRlvHandler.hasBehaviour(RLV_BHVR_SETENV) && !gRlvHandler.hasBehaviour(RLV_BHVR_SETSPHERE));
     }
 }
 
@@ -1248,8 +1248,16 @@ void FloaterQuickPrefs::updateControl(const std::string& controlName, ControlEnt
     {
         LLSliderCtrl* slider = (LLSliderCtrl*)widget;
         slider->setPrecision(decimals);
-        slider->setMinValue(entry.min_value);
-        slider->setMaxValue(entry.max_value);
+        if (entry.min_value >= slider->getMaxValue())
+        {
+            slider->setMaxValue(entry.max_value);
+            slider->setMinValue(entry.min_value);
+        }
+        else
+        {
+            slider->setMinValue(entry.min_value);
+            slider->setMaxValue(entry.max_value);
+        }
         slider->setIncrement(entry.increment);
     }
     else if (entry.type == ControlTypeColor4)
@@ -1581,7 +1589,7 @@ void FloaterQuickPrefs::onEditModeChanged()
     // Write the resulting XML to file
     if (!output_node->isNull())
     {
-        if (LLFILE* fp = LLFile::fopen(settings_path, "w"))
+        if (LLFILE* fp = LLFile::fopen(settings_path, LLFILE_MODE("w")))
         {
             LLXMLNode::writeHeaderToFile(fp);
             output_node->writeToFile(fp);
@@ -1794,7 +1802,10 @@ void FloaterQuickPrefs::onAlphaChanged(LLUICtrl* ctrl, LLColorSwatchCtrl* color_
     // replace the alpha value of the color with the value in the alpha spinner
     color.setAlpha((F32)ctrl->getValue().asReal());
     // save the color back into the color swatch
-    color_swatch->getControlVariable()->setValue(color.getValue());
+    if (LLControlVariable* control = color_swatch->getControlVariable())
+    {
+        control->setValue(color.getValue());
+    }
 }
 
 void FloaterQuickPrefs::swapControls(const std::string& control1, const std::string& control2)

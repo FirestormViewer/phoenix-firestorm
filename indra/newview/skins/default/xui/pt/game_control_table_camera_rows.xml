@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<contents>
+	<rows name="camera_actions">
+		<columns label="Movimento da câmera" name="action"/>
+	</rows>
+	<rows name="advance">
+		<columns name="action" tool_tip="Mover a câmera para frente/trás" value="Frente/trás" />
+	</rows>
+	<rows name="pan">
+		<columns name="action" tool_tip="Girar a câmera para a esquerda/direita" value="Girar esq./dir." />
+	</rows>
+	<rows name="rise">
+		<columns name="action" tool_tip="Subir/descer a câmera" value="Subir/descer" />
+	</rows>
+	<rows name="pitch">
+		<columns name="action" tool_tip="Ajustar a inclinação da câmera" value="Inclinar cima/baixo" />
+	</rows>
+	<rows name="yaw">
+		<columns name="action" tool_tip="Girar a câmera para a esquerda/direita" value="Girar anti-horário/horário" />
+	</rows>
+	<rows name="zoom">
+		<columns name="action" tool_tip="Aproximar/afastar a câmera" value="Aproximar/afastar" />
+	</rows>
+</contents>

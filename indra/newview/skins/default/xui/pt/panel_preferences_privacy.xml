@@ -115,6 +115,13 @@
 			</text>
 			<fs_copytrans_inventory_drop_target name="autoresponse_item" right="-70" tool_tip="Solte aqui um item de inventário com arrastar e soltar"/>
 			<button label="Limpar" name="clear_autoresponse_item" width="60"/>
+			<text name="autoresponse_variables_label">
+				Variáveis disponíveis para uso em todas as respostas automáticas:
+ • #n para o nome do destinatário
+ • #tl, #tu, #ts para o horário local, UTC ou SLT
+ • #p para a sua localização atual
+ • #i para o tempo de ausência em minutos
+			</text>
 		</panel>
 	</tab_container>
 </panel>

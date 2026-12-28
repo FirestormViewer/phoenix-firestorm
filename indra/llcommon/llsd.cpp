@@ -32,7 +32,6 @@
 
 #include "llbase64.h"
 #include "llerror.h"
-#include "../llmath/llmath.h"
 #include "llformat.h"
 #include "llsdserialize.h"
 #include "stringize.h"
@@ -297,10 +296,10 @@ namespace
     };
 
     LLSD::Boolean ImplReal::asBoolean() const
-        { return !llisnan(mValue)  &&  mValue != 0.0; }
+        { return !std::isnan(mValue)  &&  mValue != 0.0; }
 
     LLSD::Integer ImplReal::asInteger() const
-        { return !llisnan(mValue) ? (LLSD::Integer)mValue : 0; }
+        { return !std::isnan(mValue) ? (LLSD::Integer)mValue : 0; }
 
     LLSD::String ImplReal::asString() const
         { return llformat("%lg", mValue); }
@@ -1043,6 +1042,31 @@ LLSD& LLSD::operator=(LLSD&& other) noexcept { Impl::move(impl, other.impl); ret
 void LLSD::clear()                      { Impl::assignUndefined(impl); }
 
 LLSD::Type LLSD::type() const           { return safe(impl).type(); }
+
+bool LLSD::isEmpty() const
+{
+    switch (type())
+    {
+    case TypeUndefined:
+        return true; // Always empty
+    case TypeBinary:
+        return !asBoolean(); // Empty when default
+    case TypeInteger:
+        return !asInteger(); // Empty when default
+    case TypeReal:
+        return !asReal(); // Empty when default
+    case TypeString:
+    case TypeURI:
+        return asString().empty(); // Empty natively
+    case TypeArray:
+    case TypeMap:
+        return !size(); // Empty natively
+    default:;
+    }
+    // All other value types (TypeDate) don't have default values so can't be empty
+    return false;
+}
+
 
 // Scalar Constructors
 LLSD::LLSD(Boolean v) : impl(0)         { ALLOC_LLSD_OBJECT;    assign(v); }

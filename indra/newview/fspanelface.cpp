@@ -552,14 +552,14 @@ struct LLSelectedTEGetmatId : public LLSelectedTEFunctor
 
             if (te_override)
             {
-                // copy values from base material to the override where the override has defaults
-                if (te_override->mBaseColor == LLGLTFMaterial::getDefaultBaseColor()) mMaterialOverride.mBaseColor = te_mat->mBaseColor;
-                if (te_override->mMetallicFactor == LLGLTFMaterial::getDefaultMetallicFactor()) mMaterialOverride.mMetallicFactor = te_mat->mMetallicFactor;
-                if (te_override->mRoughnessFactor == LLGLTFMaterial::getDefaultRoughnessFactor()) mMaterialOverride.mRoughnessFactor = te_mat->mRoughnessFactor;
-                if (te_override->mEmissiveColor == LLGLTFMaterial::getDefaultEmissiveColor()) mMaterialOverride.mEmissiveColor = te_mat->mEmissiveColor;
-                if (te_override->mDoubleSided == LLGLTFMaterial::getDefaultDoubleSided()) mMaterialOverride.mDoubleSided = te_mat->mDoubleSided;
-                if (te_override->mAlphaMode == LLGLTFMaterial::getDefaultAlphaMode()) mMaterialOverride.mAlphaMode = te_mat->mAlphaMode;
-                if (te_override->mAlphaCutoff == LLGLTFMaterial::getDefaultAlphaCutoff()) mMaterialOverride.mAlphaCutoff = te_mat->mAlphaCutoff;
+                // copy values from the override where it differs from the default, as for the first face below
+                if (te_override->mBaseColor != LLGLTFMaterial::getDefaultBaseColor()) mMaterialOverride.mBaseColor = te_override->mBaseColor;
+                if (te_override->mMetallicFactor != LLGLTFMaterial::getDefaultMetallicFactor()) mMaterialOverride.mMetallicFactor = te_override->mMetallicFactor;
+                if (te_override->mRoughnessFactor != LLGLTFMaterial::getDefaultRoughnessFactor()) mMaterialOverride.mRoughnessFactor = te_override->mRoughnessFactor;
+                if (te_override->mEmissiveColor != LLGLTFMaterial::getDefaultEmissiveColor()) mMaterialOverride.mEmissiveColor = te_override->mEmissiveColor;
+                if (te_override->mDoubleSided != LLGLTFMaterial::getDefaultDoubleSided()) mMaterialOverride.mDoubleSided = te_override->mDoubleSided;
+                if (te_override->mAlphaMode != LLGLTFMaterial::getDefaultAlphaMode()) mMaterialOverride.setAlphaMode(te_override->getAlphaMode());
+                if (te_override->mAlphaCutoff != LLGLTFMaterial::getDefaultAlphaCutoff()) mMaterialOverride.mAlphaCutoff = te_override->mAlphaCutoff;
             }
 
             LL_DEBUGS("GET_GLTF_MATERIAL_PARAMS") << "10000018c" << " te_mat->mEmissiveColor:" << te_mat->mEmissiveColor << LL_ENDL;
@@ -1174,6 +1174,7 @@ void FSPanelFace::draw()
     {
         setMaterialOverridesFromSelection();
         updatePBROverrideDisplay();
+        LLMaterialEditor::updateLive();
     }
 }
 
@@ -1585,6 +1586,10 @@ struct FSPanelFaceGetIsAlignedTEFunctor : public LLSelectedTEFunctor
         if ( facep->calcAlignedPlanarTE(mCenterFace, &aligned_st_offset, &aligned_st_scale, &aligned_st_rot) )
         {
             const LLTextureEntry* tep = facep->getTextureEntry();
+            if (!tep)
+            {
+                return false;
+            }
             LLVector2 st_offset, st_scale;
             tep->getOffset(&st_offset.mV[VX], &st_offset.mV[VY]);
             tep->getScale(&st_scale.mV[VX], &st_scale.mV[VY]);
@@ -2046,12 +2051,12 @@ void FSPanelFace::updateUI(bool force_set_values /*false*/)
             {
                 mCtrlTexScaleV->setValue(diff_scale_t);
             }
-            mCtrlShinyScaleV->setValue(norm_scale_t);
-            mCtrlBumpyScaleV->setValue(spec_scale_t);
+            mCtrlShinyScaleV->setValue(spec_scale_t);
+            mCtrlBumpyScaleV->setValue(norm_scale_t);
 
             mCtrlTexScaleV->setTentative(LLSD(diff_scale_tentative));
-            mCtrlShinyScaleV->setTentative(LLSD(norm_scale_tentative));
-            mCtrlBumpyScaleV->setTentative(LLSD(spec_scale_tentative));
+            mCtrlShinyScaleV->setTentative(LLSD(spec_scale_tentative));
+            mCtrlBumpyScaleV->setTentative(LLSD(norm_scale_tentative));
         }
 
         // Texture offset
@@ -3657,8 +3662,8 @@ void FSPanelFace::onCommitHideWater()
     }
     else
     {
-        // reset texture to default plywood
-        LLSelectMgr::getInstance()->selectionSetImage(DEFAULT_OBJECT_TEXTURE);
+        // reset texture to default plywood and reset the repeats as LL does
+        LLSelectMgr::getInstance()->clearWaterExclusion();
     }
 }
 
@@ -4096,7 +4101,7 @@ void FSPanelFace::onCloseTexturePicker()
 
 void FSPanelFace::onCancelTexture()
 {
-    LL_WARNS() << "onCancelTexture" << LL_ENDL;
+    LL_DEBUGS("Materials") << "onCancelTexture" << LL_ENDL;
     LLSelectMgr::getInstance()->selectionRevertTextures();
 }
 
@@ -5101,7 +5106,7 @@ void FSPanelFace::onCopyTexture()
                         LLUUID id = mat_data["NormMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["NormMap"] = LLUUID(gSavedSettings.getString("DefaultObjectTexture"));
+                            mat_data["NormMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["NormMapNoCopy"] = true;
                         }
                     }
@@ -5110,7 +5115,7 @@ void FSPanelFace::onCopyTexture()
                         LLUUID id = mat_data["SpecMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["SpecMap"] = LLUUID(gSavedSettings.getString("DefaultObjectTexture"));
+                            mat_data["SpecMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["SpecMapNoCopy"] = true;
                         }
                     }
@@ -5390,21 +5395,14 @@ void FSPanelFace::onPasteTexture(LLViewerObject* objectp, S32 te)
                 objectp->setRenderMaterialID(te, te_data["te"]["pbr"].asUUID(), false /*managing our own update*/);
                 tep->setGLTFMaterialOverride(nullptr);
 
-                LLSD override_data;
-                override_data["object_id"] = objectp->getID();
-                override_data["side"] = te;
                 if (te_data["te"].has("pbr_override"))
                 {
-                    override_data["gltf_json"] = te_data["te"]["pbr_override"];
+                    LLGLTFMaterialList::queueApply(objectp, te, te_data["te"]["pbr"].asUUID(), te_data["te"]["pbr_override"]);
                 }
                 else
                 {
-                    override_data["gltf_json"] = "";
+                    LLGLTFMaterialList::queueApply(objectp, te, te_data["te"]["pbr"].asUUID());
                 }
-
-                override_data["asset_id"] = te_data["te"]["pbr"].asUUID();
-
-                LLGLTFMaterialList::queueUpdate(override_data);
             }
             else
             {
@@ -5854,7 +5852,7 @@ void FSPanelFace::onTextureSelectionChanged(LLTextureCtrl* texture_ctrl)
         return;
     }
 
-    LL_WARNS("Materials") << "item inventory id " << itemp->getUUID() << " - item asset " << itemp->getAssetUUID() << LL_ENDL;
+    LL_DEBUGS("Materials") << "item inventory id " << itemp->getUUID() << " - item asset " << itemp->getAssetUUID() << LL_ENDL;
 
     LLUUID obj_owner_id;
     std::string obj_owner_name;
@@ -5898,8 +5896,9 @@ void FSPanelFace::onPbrSelectionChanged(LLInventoryItem* itemp)
     bool can_modify = itemp->getPermissions().allowOperationBy(PERM_MODIFY, gAgentID); // do we have perm to transfer this material?
     bool is_object_owner = gAgentID == obj_owner_id; // does object for which we are going to apply material belong to the agent?
     bool not_for_sale = !sale_info.isForSale(); // is object for which we are going to apply material not for sale?
+    bool from_library = ALEXANDRIA_LINDEN_ID == itemp->getPermissions().getOwner(); // library materials are always free to apply
 
-    if (can_copy && can_transfer && can_modify)
+    if ((can_copy && can_transfer && can_modify) || from_library)
     {
         mMaterialCtrlPBR->setCanApply(true, true);
         return;
@@ -6300,9 +6299,12 @@ void FSPanelFace::alignMaterialsProperties()
     mCtrlShinyOffsetV->setValue(tex_offset_v);
     mCtrlShinyRot->setValue(tex_rot);
 
+    // With planar mapping the controls show twice the stored repeats
+    const F32 repeat_factor = isIdenticalPlanarTexgen() ? 0.5f : 1.0f;
+
     // What is this abomination!? -Zi
-    LLSelectedTEMaterial::setSpecularRepeatX(this, tex_scale_u);
-    LLSelectedTEMaterial::setSpecularRepeatY(this, tex_scale_v);
+    LLSelectedTEMaterial::setSpecularRepeatX(this, tex_scale_u * repeat_factor);
+    LLSelectedTEMaterial::setSpecularRepeatY(this, tex_scale_v * repeat_factor);
     LLSelectedTEMaterial::setSpecularOffsetX(this, tex_offset_u);
     LLSelectedTEMaterial::setSpecularOffsetY(this, tex_offset_v);
     LLSelectedTEMaterial::setSpecularRotation(this, tex_rot * DEG_TO_RAD);
@@ -6314,8 +6316,8 @@ void FSPanelFace::alignMaterialsProperties()
     mCtrlBumpyRot->setValue(tex_rot);
 
     // What is this abomination!? -Zi
-    LLSelectedTEMaterial::setNormalRepeatX(this, tex_scale_u);
-    LLSelectedTEMaterial::setNormalRepeatY(this, tex_scale_v);
+    LLSelectedTEMaterial::setNormalRepeatX(this, tex_scale_u * repeat_factor);
+    LLSelectedTEMaterial::setNormalRepeatY(this, tex_scale_v * repeat_factor);
     LLSelectedTEMaterial::setNormalOffsetX(this, tex_offset_u);
     LLSelectedTEMaterial::setNormalOffsetY(this, tex_offset_v);
     LLSelectedTEMaterial::setNormalRotation(this, tex_rot * DEG_TO_RAD);
@@ -6323,7 +6325,6 @@ void FSPanelFace::alignMaterialsProperties()
 
 void FSPanelFace::onCommitFlip(const LLSD& user_data)
 {
-    LL_WARNS() << "onCommitFlip" << LL_ENDL;
     std::string control_name = user_data.asString();
     if (control_name.empty())
     {
@@ -6331,7 +6332,7 @@ void FSPanelFace::onCommitFlip(const LLSD& user_data)
         return;
     }
 
-    LL_WARNS() << "control name: " << control_name << LL_ENDL;
+    LL_DEBUGS("Materials") << "Flipping " << control_name << LL_ENDL;
 
     LLSpinCtrl* spinner = findChild<LLSpinCtrl>(control_name);
     if (spinner)
@@ -6394,11 +6395,12 @@ void FSPanelFace::onClickBtnSelectSameTexture(const LLUICtrl* ctrl, const LLSD& 
     LLSelectMgr::getInstance()->deselectAll();
 
     // select all faces of all linksets that were found before
-    LLObjectSelectionHandle handle;
     for(auto objectp : objects)
     {
-        handle = LLSelectMgr::getInstance()->selectObjectAndFamily(objectp, true, false);
+        LLSelectMgr::getInstance()->selectObjectAndFamily(objectp, true, false);
     }
+
+    LLObjectSelectionHandle handle = LLSelectMgr::getInstance()->getSelection();
 
     // get the texture channel we are interested in - using the first letter is sufficient
     // and makes things faster in the if () blocks

@@ -40,6 +40,7 @@
 #include "llavatariconctrl.h"
 #include "llavatarnamecache.h"
 #include "llcallbacklist.h"
+#include "llchatservicehistory.h"
 #include "lldonotdisturbnotificationstorage.h"
 #include "llgroupactions.h"
 #include "llgroupiconctrl.h"
@@ -167,15 +168,23 @@ void LLFloaterIMContainer::sessionIDUpdated(const LLUUID& old_session_id, const 
     // Note however that the LLFloaterIMSession has its session id updated through a call to sessionInitReplyReceived()
     // and do not need to be deleted and recreated (trying this creates loads of problems). We do need however to suppress
     // its related mSessions record as it's indexed with the wrong id.
-    // Grabbing the updated LLFloaterIMSession and readding it in mSessions will eventually be done by addConversationListItem().
     mSessions.erase(old_session_id);
 
-    // Delete the model and participants related to the old session
-    bool change_focus = removeConversationListItem(old_session_id);
+    // Remove the old conversation widget without changing focus - we'll immediately re-add with
+    // the new id and select it, avoiding an unnecessary focus switch to an adjacent conversation.
+    bool was_selected = removeConversationListItem(old_session_id, false);
 
     // Create a new conversation with the new id
-    addConversationListItem(new_session_id, change_focus);
+    addConversationListItem(new_session_id, was_selected);
     LLFloaterIMSessionTab::addToHost(new_session_id);
+
+    // addToHost is a no-op for already-hosted floaters, so mSessions won't be
+    // updated by addFloater. Re-register manually so message flash works.
+    LLFloaterIMSessionTab* conversp = LLFloaterIMSessionTab::findConversation(new_session_id);
+    if (conversp && mSessions.find(new_session_id) == mSessions.end())
+    {
+        mSessions[new_session_id] = conversp;
+    }
 
     if (was_active)
     {
@@ -413,7 +422,7 @@ void LLFloaterIMContainer::onNewMessageReceived(const LLSD& data)
     LLFloater* floaterp = get_ptr_in_map(mSessions, session_id);
     LLFloater* current_floater = LLMultiFloater::getActiveFloater();
 
-    if(floaterp && current_floater && floaterp != current_floater)
+    if (floaterp && floaterp != current_floater)
     {
         if(LLMultiFloater::isFloaterFlashing(floaterp))
             LLMultiFloater::setFloaterFlashing(floaterp, false);
@@ -1359,6 +1368,12 @@ void LLFloaterIMContainer::doToParticipants(const std::string& command, uuid_vec
         {
             banSelectedMember(userID);
         }
+        // <FS:PP> Ban from all groups
+        else if ("ban_from_all_groups" == command)
+        {
+            LLGroupActions::banFromAllGroups(userID);
+        }
+        // </FS:PP>
     }
     else if (selectedIDS.size() > 1)
     {
@@ -1409,6 +1424,13 @@ void LLFloaterIMContainer::doToSelectedConversation(const std::string& command, 
         }
         else if("chat_history" == command)
         {
+            // The deletion latch hides every local history source until its durable
+            // sweep completes.
+            if (LLChatServiceHistory::historySuppressed())
+            {
+                return;
+            }
+
             if (selectedIDS.size() > 0)
             {
                 if(conversationItem->getType() == LLConversationItem::CONV_SESSION_GROUP)
@@ -1444,7 +1466,10 @@ void LLFloaterIMContainer::doToSelectedConversation(const std::string& command, 
         {
             if("chat_history" == command)
             {
-                LLFloaterReg::showInstance("preview_conversation", LLSD(LLUUID::null), true);
+                if (!LLChatServiceHistory::historySuppressed())
+                {
+                    LLFloaterReg::showInstance("preview_conversation", LLSD(LLUUID::null), true);
+                }
             }
 }
     }
@@ -1519,6 +1544,11 @@ bool LLFloaterIMContainer::enableContextMenuItem(const LLSD& userdata)
     //Enable Chat history item for ad-hoc and group conversations
     if ("can_chat_history" == item && uuids.size() > 0)
     {
+        // History is unavailable while an account-wide deletion is pending.
+        if (LLChatServiceHistory::historySuppressed())
+        {
+            return false;
+        }
         //Disable menu item if selected participant is user agent
         if(uuids.front() != gAgentID)
         {
@@ -1538,7 +1568,7 @@ bool LLFloaterIMContainer::enableContextMenuItem(const LLSD& userdata)
             else
             {
                 bool is_group = (getCurSelectedViewModelItem()->getType() == LLConversationItem::CONV_SESSION_GROUP);
-                return LLLogChat::isTranscriptExist(uuids.front(),is_group);
+                return LLLogChat::isTranscriptExist(uuids.front(), is_group);
             }
         }
     }
@@ -1570,7 +1600,7 @@ bool LLFloaterIMContainer::enableContextMenuItem(const std::string& item, uuid_v
 
     if ("can_chat_history" == item && is_single_select)
     {
-        return LLLogChat::isTranscriptExist(uuids.front(),false);
+        return LLLogChat::isTranscriptExist(uuids.front(), false);
     }
 
     // Handle options that are applicable to all including the user agent
@@ -1674,6 +1704,12 @@ bool LLFloaterIMContainer::enableContextMenuItem(const std::string& item, uuid_v
     {
         return canBanSelectedMember(single_id);
     }
+    // <FS:PP> Ban from all groups
+    else if ("can_ban_from_all_groups" == item)
+    {
+        return is_single_select && LLGroupActions::canBanFromAnyGroup(single_id);
+    }
+    // </FS:PP>
     else if (is_moderator_option)
     {
         // *TODO : get that out of here...

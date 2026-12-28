@@ -616,16 +616,6 @@ void FSFloaterContacts::changed(U32 changed_mask)
             break;
         case LLFriendObserver::POWERS:
             {
-                --mNumRightsChanged;
-                if (mNumRightsChanged > 0)
-                {
-                    mAllowRightsChange = false;
-                }
-                else
-                {
-                    mAllowRightsChange = true;
-                }
-
                 for (const auto& id : at.getChangedIDs())
                 {
                     const LLRelationship* info = at.getBuddyInfo(id);
@@ -1011,8 +1001,6 @@ void FSFloaterContacts::applyRightsToFriends()
         return;
     }
 
-    bool rights_changed = false;
-
     // store modify rights separately for confirmation
     rights_map_t rights_updates;
 
@@ -1033,6 +1021,7 @@ void FSFloaterContacts::applyRightsToFriends()
         bool show_map_location = item->getColumn(LIST_VISIBLE_MAP)->getValue().asBoolean();
         bool allow_modify_objects = item->getColumn(LIST_EDIT_MINE)->getValue().asBoolean();
 
+        bool rights_changed = false;
         S32 rights = buddy_relationship->getRightsGrantedTo();
         if (buddy_relationship->isRightGrantedTo(LLRelationship::GRANT_ONLINE_STATUS) != show_online_staus)
         {
@@ -1058,7 +1047,7 @@ void FSFloaterContacts::applyRightsToFriends()
                 // ONLINE_STATUS necessary for MAP_LOCATION
                 rights |= LLRelationship::GRANT_MAP_LOCATION;
                 rights |= LLRelationship::GRANT_ONLINE_STATUS;
-                item->getColumn(LIST_VISIBLE_ONLINE)->setValue(false);
+                item->getColumn(LIST_VISIBLE_ONLINE)->setValue(true);
             }
             else
             {
@@ -1127,7 +1116,6 @@ void FSFloaterContacts::sendRightsGrant(const rights_map_t& ids)
         msg->addS32(_PREHASH_RelatedRights, rights);
     }
 
-    mNumRightsChanged = ids.size();
     gAgent.sendReliableMessage();
 }
 
@@ -1426,7 +1414,7 @@ F32 FSFloaterContacts::onGetFilterOpacityCallback(ETypeTransparency type, F32 al
     static LLCachedControl<F32> im_opacity(gSavedSettings, "FSIMOpacity", 1.0f);
     if (type != TT_ACTIVE)
     {
-        return llmin(im_opacity, alpha);
+        return llmin(im_opacity(), alpha);
     }
 
     return alpha;

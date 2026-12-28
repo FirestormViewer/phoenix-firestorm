@@ -926,7 +926,7 @@ void FSFloaterNearbyChat::sendChat( EChatType type )
     const bool in_mouselook = gAgentCamera.cameraMouselook();
     const bool closeChatOnReturn = gSavedSettings.getBOOL("CloseChatOnReturn") 
                          && !(!in_mouselook && gSavedSettings.getBOOL("FSCloseChatOnReturnInMouselook"))
-                         && !gSavedSettings.getBOOL("FSCloseChatOnReturnOnlyBar");
+                         && !gSavedSettings.getBOOL("FSCloseChatOnReturnOnlyForNearbyChatControl");
     if (closeChatOnReturn && gSavedSettings.getBOOL("FSUnfocusChatHistoryOnReturn"))
     {
         stopChat();
@@ -1163,7 +1163,7 @@ F32 FSFloaterNearbyChat::onGetChatBoxOpacityCallback(ETypeTransparency type, F32
     static LLCachedControl<F32> im_opacity(gSavedSettings, "FSIMOpacity", 1.0f);
     if (type != TT_ACTIVE)
     {
-        return llmin(im_opacity, alpha);
+        return llmin(im_opacity(), alpha);
     }
 
     return alpha;

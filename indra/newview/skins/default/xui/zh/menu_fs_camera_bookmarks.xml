@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<context_menu name="Camera Bookmarks popup">
+	<menu_item_call label="前往" name="go" />
+	<menu_item_call label="複製連結" name="copy" />
+	<menu_item_call label="加入導覽" name="add_to_tour" />
+	<menu_item_call label="重新命名..." name="rename" />
+	<menu_item_call label="設為目前視角" name="update" />
+	<menu_item_call label="刪除" name="delete" />
+</context_menu>

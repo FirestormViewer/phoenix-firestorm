@@ -15,6 +15,9 @@
 	<floater.string name="title_textures">
 		Backup de [OBJECT] em andamento - carregando texturas...
 	</floater.string>
+	<floater.string name="nothing_exportable">
+		Nada na seleção pode ter backup (você precisa ser o criador e o proprietário).
+	</floater.string>
 	<layout_stack name="resizing_stack">
 		<layout_panel name="control_panel">
 			<text name="SelectionInfoText">

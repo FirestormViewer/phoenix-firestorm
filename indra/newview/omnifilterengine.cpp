@@ -117,7 +117,13 @@ bool OmnifilterEngine::matchStrings(std::string_view needle_string, std::string_
             {
                 re_flags |= boost::regex::icase;
             }
-            boost::regex re(std::string(needle_string), re_flags);            
+
+            boost::regex re(std::string(needle_string), re_flags | boost::regex::no_except);
+            if (re.status() != 0)
+            {
+                LL_WARNS_ONCE("Omnifilter") << "Ignoring rule with invalid regular expression: " << needle_string << LL_ENDL;
+                break;
+            }
             if (ll_regex_match(std::string(haystack_string), re))
             {
                 return true;
@@ -185,7 +191,13 @@ bool OmnifilterEngine::searchStrings(std::string_view needle_string,
             {
                 re_flags |= boost::regex::icase;
             }
-            boost::regex re(std::string(needle_string), re_flags);
+
+            boost::regex re(std::string(needle_string), re_flags | boost::regex::no_except);
+            if (re.status() != 0)
+            {
+                LL_WARNS_ONCE("Omnifilter") << "Ignoring rule with invalid regular expression: " << needle_string << LL_ENDL;
+                break;
+            }
             if (ll_regex_search(std::string(haystack_string), re))
             {
                 return true;

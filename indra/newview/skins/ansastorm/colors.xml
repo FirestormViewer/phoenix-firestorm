@@ -865,13 +865,13 @@
      value="1 0 0 0.3" />
     <color
      name="MenuBarBgColor"
-     reference="DkGray_86" />
+     reference="DkGray" />
     <color
      name="MenuBarGodBgColor"
      reference="DkGray_86" />
     <color
      name="MenuDefaultBgColor"
-     reference="DkGray_86" />
+     reference="DkGray" />
     <color
      name="MenuItemDisabledColor"
 	 reference="LtGray_50" />
@@ -892,7 +892,7 @@
      reference="Red" />
     <color
      name="MenuPopupBgColor"
-	  reference="DkGray_86" />
+	  reference="DkGray" />
     <color
      name="ModelUploaderLabels"
       value="1 0.6 0 1" />

@@ -35,8 +35,9 @@
 #include "fscorehttputil.h"
 #include "fsassetblacklist.h"
 
-#include <boost/filesystem.hpp>
-
+#include "fsyspath.h"
+// LLDate stores Unix/system time, not leap-second-adjusted UTC time.
+#include "fsfiletime.h"
 #include "llappviewer.h"
 #include "llagent.h"
 #include "llagentui.h"
@@ -58,7 +59,7 @@
 #include "rlvhelper.h"
 // [/RLVa:KB]
 
-const std::string LEGACY_CLIENT_LIST_URL = "http://phoenixviewer.com/app/client_tags/client_list_v2.xml";
+const std::string LEGACY_CLIENT_LIST_URL = "https://phoenixviewer.com/app/client_tags/client_list_v2.xml";
 const LLUUID MAGIC_ID("3c115e51-04f4-523c-9fa6-98aff1034730");
 
 FSData::FSData() :
@@ -69,7 +70,7 @@ FSData::FSData() :
     mHeaders.insert("User-Agent", LLViewerMedia::getInstance()->getCurrentUserAgent());
     mHeaders.insert("viewer-version", LLVersionInfo::getInstance()->getChannelAndVersionFS());
 
-    mBaseURL = gSavedSettings.getBOOL("FSdataQAtest") ? "http://phoenixviewer.com/app/fsdatatest" : "http://phoenixviewer.com/app/fsdata";
+    mBaseURL = gSavedSettings.getBOOL("FSdataQAtest") ? "https://phoenixviewer.com/app/fsdatatest" : "https://phoenixviewer.com/app/fsdata";
     mFSDataURL = mBaseURL + "/" + "data.xml";
 }
 
@@ -225,6 +226,7 @@ void downloadComplete(LLSD const &aData, std::string const &aURL, bool success)
         if (parser->parse(raw, data, content.size()) == LLSDParser::PARSE_FAILURE)
         {
             LL_WARNS("fsdata") << "Error parsing data received from " << aURL << ":" << LL_NEWLINE << content << LL_ENDL;
+            success = false; // Load the saved copy instead of overwriting it
         }
 
         LL_DEBUGS("fsdata") << "data: " << data << LL_ENDL;
@@ -789,41 +791,37 @@ void FSData::saveLLSD(const LLSD& data, const std::string& filename, const LLDat
     }
     file.close();
 
-    const std::time_t new_time = (std::time_t)last_modified.secondsSinceEpoch();
-
-#ifdef LL_WINDOWS
-    boost::filesystem::last_write_time(boost::filesystem::path(ll_convert<std::wstring>(filename)), new_time);
-#else
-    boost::filesystem::last_write_time(boost::filesystem::path(filename), new_time);
-#endif
+    // Share the portable conversion used by local mesh reloading.
+    const auto new_time = fs_file_time_from_time_t(static_cast<std::time_t>(last_modified.secondsSinceEpoch()));
+    std::filesystem::last_write_time(fsyspath(filename), new_time);
 }
 
-S32 FSData::getAgentFlags(const LLUUID& avatar_id) const
+std::optional<S32> FSData::getAgentFlags(const LLUUID& avatar_id) const
 {
     std::map<LLUUID, S32>::const_iterator iter = mTeamAgents.find(avatar_id);
     if (iter == mTeamAgents.end())
     {
-        return -1;
+        return std::nullopt;
     }
     return iter->second;
 }
 
 bool FSData::isSupport(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & SUPPORT));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & SUPPORT));
 }
 
 bool FSData::isDeveloper(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & DEVELOPER));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & DEVELOPER));
 }
 
 bool FSData::isQA(const LLUUID& avatar_id) const
 {
-    S32 flags = getAgentFlags(avatar_id);
-    return (flags != -1 && (flags & QA));
+    auto flags = getAgentFlags(avatar_id);
+    return (flags.has_value() && (flags.value() & QA));
 }
 
 LLSD FSData::allowedLogin() const

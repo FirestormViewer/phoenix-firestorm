@@ -640,6 +640,8 @@ El objeto debe de haber sido borrado o estar fuera de alcance (&apos;out of rang
 	<notification name="UnsupportedHardware">
 		Debes saber que tu ordenador no cumple los requisitos mínimos para la utilización de [APP_NAME]. Puede que experimentes un rendimiento muy bajo. Desafortunadamente, [SUPPORT_SITE] no puede dar asistencia técnica a sistemas con una configuración no admitida.
 
+[MINSPECS]
+
 ¿Ir a [_URL] para más información?
 		<url name="url" option="0">
 			https://wiki.firestormviewer.org/fs_system_requirements
@@ -1467,7 +1469,6 @@ Puedes revisar tu conexión a Internet y volver a intentarlo en unos minutos, pu
 		Tu avatar aparecerá en un momento.
 
 Para caminar, usa las teclas del cursor.
-En cualquier momento, puedes pulsar la tecla F1 para obtener ayuda o para aprender más acerca de [CURRENT_GRID].
 Por favor, elige el avatar masculino o femenino.
 Puedes cambiar más adelante tu elección.
 		<usetemplate name="okcancelbuttons" notext="Mujer" yestext="Varón"/>
@@ -1635,16 +1636,22 @@ Por favor, realiza la descarga desde https://www.firestormviewer.org/choose-your
 	</notification>
 	<notification name="PauseForUpdate">
 		La versión [VERSION] es necesaria para iniciar sesión. 
+Notas de la versión: [URL]
+
 Haz clic en OK para descargar e instalar.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		La versión [VERSION] ha sido descargada y está lista para instalar. 
+Notas de la versión: [URL]
+
 Haz clic en OK para instalar.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		La versión [VERSION] ha sido descargada y está lista para instalar. 
+Notas de la versión: [URL]
+
 ¿Deseas continuar?
 		<usetemplate canceltext="Ahora no" name="yesnocancelbuttons" notext="Saltear" yestext="Instalar"/>
 	</notification>
@@ -3274,7 +3281,7 @@ Los scripts asociados a esta experiencia podrán hacer lo siguiente en las regio
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		Atención: El objeto &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; solicita un acceso pleno a tu cuenta de dólares Linden. Si le autorizas el acceso, podrá retirar fondos de tu cuenta en cualquier momento o vaciarla por completo, cuando lo desee y sin más advertencias.
+		Atención: [WARNINGS]
   
 No autorices el acceso a tu cuenta si no conoces cuál es la razón exacta.
 		<form name="form">
@@ -3360,7 +3367,7 @@ Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Ignorar para ignorar a
 		</form>
 	</notification>
 	<notification name="InviteAdHoc">
-		NAME] te está invitando a un chat en multiconferencia.
+		[NAME] te está invitando a un chat en multiconferencia.
 Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Bloquear para ignorar al que llama.
 		<form name="form">
 			<button name="Accept" text="Aceptar"/>
@@ -3493,7 +3500,7 @@ Por tu seguridad, serán bloqueadas durante unos segundos.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="UploadCostConfirmation">
-		Esta subida te costará [PRECIO] L$. ¿Deseas continuar?
+		Esta subida te costará [PRICE] L$. ¿Deseas continuar?
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Subir"/>
 	</notification>
 	<notification name="ConfirmClearTeleportHistory">
@@ -4888,7 +4895,7 @@ Se desactivarán futuras actualizaciones de este archivo.
 Se desactivarán futuras actualizaciones de este archivo.
 	</notification>
 	<notification name="LocalBitmapsVerifyFail">
-		Se ha intentado añadir un archivo de imagen inválido o ilegible, que no ha podido ser abierto o descodificado.
+		Se ha intentado añadir un archivo de imagen ([FNAME]) inválido o ilegible, que no ha podido ser abierto o descodificado.
 Intento cancelado.
 	</notification>
 	<notification name="PathfindingReturnMultipleItems">
@@ -4898,12 +4905,6 @@ Intento cancelado.
 	<notification name="PathfindingDeleteMultipleItems">
 		Vas a eliminar [NUM_ITEMS] items. ¿Estás seguro/a de que quieres continuar?
 		<usetemplate ignoretext="Estás seguro/a de querer eliminar múltiples items?" name="okcancelignore" notext="No" yestext="Sí"/>
-	</notification>
-	<notification name="LSLColorCopiedToClipboard">
-		La cadena de color LSL ha sido copiada a tu portapapeles. Ahora puedes pegarla en tu script para usarla.
-		<form name="form">
-			<ignore name="ignore" text="Una cadena LSL se ha copiado a mi portapapeles"/>
-		</form>
 	</notification>
 	<notification name="FSBWTooHigh">
 		Recomendamos encarecidamente no configurar el ancho de banda por encima de 1500 kbps. Es improbable que funcione bien y casi seguro no mejorará el rendimiento.

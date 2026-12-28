@@ -63,6 +63,7 @@
 #include "fsexportperms.h"
 
 #include "llfloaterreg.h"
+#include "llgltfmaterial.h"
 #include "llappviewer.h"
 #include "fscommon.h"
 
@@ -106,13 +107,20 @@ void FSFloaterObjectExport::onIdle()
         else if (mWaitTimer.getElapsedTimeF32() > MAX_INVENTORY_WAIT_TIME)
         {
             mWaitTimer.start();
-            for (uuid_vec_t::const_iterator iter = mInventoryRequests.begin(); iter != mInventoryRequests.end(); ++iter)
+            for (uuid_vec_t::iterator iter = mInventoryRequests.begin(); iter != mInventoryRequests.end(); )
             {
                 LLViewerObject* object = gObjectList.findObject((*iter));
+                if (!object)
+                {
+                    LL_WARNS("export") << "Object " << (*iter).asString() << " went away before its inventory arrived." << LL_ENDL;
+                    iter = mInventoryRequests.erase(iter);
+                    continue;
+                }
                 object->dirtyInventory();
                 object->requestInventory();
 
                 LL_DEBUGS("export") << "re-requested inventory of " << (*iter).asString() << LL_ENDL;
+                ++iter;
             }
         }
         break;
@@ -211,6 +219,9 @@ FSFloaterObjectExport::~FSFloaterObjectExport()
     {
         gIdleCallbacks.deleteFunction(FSFloaterObjectExport::onIdle, this);
     }
+
+    // textures still loading would call back into this floater
+    LLLoadedCallbackEntry::cleanUpCallbackList(&mCallbackTextureList);
 
     for (const auto& object_id : mInventoryRequests)
     {
@@ -479,6 +490,10 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
                 if (light_image_param_block)
                 {
                     prim["light_texture"] = light_image_param_block->asLLSD();
+                    if (!exportTexture(light_image_param_block->getLightTexture()))
+                    {
+                        prim["light_texture"]["texture"] = LLUUID::null;
+                    }
                 }
             }
 
@@ -495,42 +510,78 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
         }
 
         U8 texture_count = object->getNumTEs();
+        bool has_materials = false;
         for(U8 i = 0; i < texture_count; ++i)
         {
             LLTextureEntry *checkTE = object->getTE(i);
+            LLSD te_llsd = checkTE->asLLSD();
             LL_DEBUGS("export") << "Checking texture number " << (S32)i
                 << ", ID " << checkTE->getID() << LL_ENDL;
             if (FSCommon::isDefaultTexture(checkTE->getID()))   // <FS:CR> Check against default textures
             {
                 LL_DEBUGS("export") << "...is a default texture." << LL_ENDL;
-                prim["texture"].append(checkTE->asLLSD());
             }
             else if (exportTexture(checkTE->getID()))
             {
                 LL_DEBUGS("export") << "...export check passed." << LL_ENDL;
-                prim["texture"].append(checkTE->asLLSD());
             }
             else
             {
                 LL_DEBUGS("export") << "...export check failed." << LL_ENDL;
-                checkTE->setID(LL_DEFAULT_WOOD_UUID); // TODO: use user option of default texture.
-                prim["texture"].append(checkTE->asLLSD());
+                te_llsd["imageid"] = getReplacementTexture();
             }
+
+            // PBR material overrides carry their own texture UUIDs, check those before exporting too.
+            if (const LLGLTFMaterial* gltf_override = checkTE->getGLTFMaterialOverride())
+            {
+                LLPointer<LLGLTFMaterial> exported_override = new LLGLTFMaterial(*gltf_override);
+                bool override_changed = false;
+                for (LLUUID& override_texture_id : exported_override->mTextureId)
+                {
+                    if (override_texture_id.notNull()
+                        && !FSCommon::isDefaultTexture(override_texture_id)
+                        && override_texture_id != LLGLTFMaterial::GLTF_OVERRIDE_NULL_UUID
+                        && !exportTexture(override_texture_id))
+                    {
+                        LL_DEBUGS("export") << "...material override texture " << override_texture_id << " failed the export check." << LL_ENDL;
+                        override_texture_id.setNull();
+                        override_changed = true;
+                    }
+                }
+                if (override_changed)
+                {
+                    te_llsd["gltf_override"] = exported_override->asJSON();
+                }
+            }
+            prim["texture"].append(te_llsd);
 
             // [FS:CR] Materials support
             if (checkTE->getMaterialParams().notNull())
             {
                 LL_DEBUGS("export") << "found materials. Checking permissions..." << LL_ENDL;
                 LLSD params = checkTE->getMaterialParams().get()->asLLSD();
-                /// *TODO: Feeling lazy so I made it check both. This is incorrect and needs to be expanded
-                /// to retain exportable textures not just failing both when one is non-exportable (or unset).
-                if (exportTexture(params["NormMap"].asUUID()) &&
-                    exportTexture(params["SpecMap"].asUUID()))
+                // Check the normal and specular maps separately
+                for (const char* map_key : { "NormMap", "SpecMap" })
                 {
-                    LL_DEBUGS("export") << "...passed check." << LL_ENDL;
-                    prim["materials"].append(params);
+                    const LLUUID map_id = params[map_key].asUUID();
+                    if (map_id.notNull() && !FSCommon::isDefaultTexture(map_id) && !exportTexture(map_id))
+                    {
+                        LL_DEBUGS("export") << "..." << map_key << " " << map_id << " failed the export check." << LL_ENDL;
+                        params[map_key] = LLUUID::null;
+                    }
                 }
+                prim["materials"].append(params);
+                has_materials = true;
             }
+            else
+            {
+                // Keep one entry per face so the importer applies each material to the face it came from
+                prim["materials"].append(LLSD());
+            }
+        }
+        if (!has_materials)
+        {
+            prim.erase("materials");
         }
 
         if (!object->getPhysicsShapeUnknown())
@@ -606,6 +657,38 @@ void FSFloaterObjectExport::addPrim(LLViewerObject* object, bool root)
     mManifest["prim"][object_id.asString()] = prim;
 }
 
+// static
+// Permission check shared by the export itself (exportTexture())
+bool FSFloaterObjectExport::canExportTexture(const LLUUID& texture_id, std::string& name, std::string& description)
+{
+    bool texture_export = false;
+    if (LLGridManager::getInstance()->isInSecondLife())
+    {
+        LLViewerFetchedTexture* imagep = LLViewerTextureManager::getFetchedTexture(texture_id);
+        if (imagep && imagep->mComment.find("a") != imagep->mComment.end() && LLUUID(imagep->mComment["a"]) == gAgentID)
+        {
+            texture_export = true;
+            LL_DEBUGS("export") << texture_id << " passed texture export comment check." << LL_ENDL;
+        }
+    }
+
+    const bool perms_export = FSExportPermsCheck::canExportAsset(texture_id, &name, &description);
+    return texture_export || perms_export;
+}
+
+// static
+// Texture written instead of the default when one cannot be exported (see Preferences > Firestorm > Build 1)
+LLUUID FSFloaterObjectExport::getReplacementTexture()
+{
+    static LLCachedControl<std::string> default_texture(gSavedSettings, "FSDefaultObjectTexture");
+    LLUUID texture_id;
+    if (!LLUUID::parseUUID(default_texture(), &texture_id) || texture_id.isNull())
+    {
+        texture_id = LL_DEFAULT_WOOD_UUID;
+    }
+    return texture_id;
+}
+
 bool FSFloaterObjectExport::exportTexture(const LLUUID& texture_id)
 {
     if(texture_id.isNull())
@@ -619,42 +702,18 @@ bool FSFloaterObjectExport::exportTexture(const LLUUID& texture_id)
         return mTextureChecked[texture_id];
     }
 
-    if (gAssetStorage->hasLocalAsset(texture_id, LLAssetType::AT_TEXTURE))
+    // The viewer's default textures (plywood and the other library defaults, blank, transparent...)
+    // are available everywhere, so there is no need to save them.
+    if (FSCommon::isDefaultTexture(texture_id))
     {
-        LL_DEBUGS("export") << "Texture " << texture_id.asString() << " is local static." << LL_ENDL;
-        // no need to save the texture data as the viewer already has it in a local file.
+        LL_DEBUGS("export") << "Texture " << texture_id.asString() << " is a default texture." << LL_ENDL;
         mTextureChecked[texture_id] = true;
         return true;
     }
 
-    //TODO: check for local file static texture. The above will only get the static texture in the static db, not individual textures.
-
-    LLViewerFetchedTexture* imagep = LLViewerTextureManager::getFetchedTexture(texture_id);
-    bool texture_export = false;
     std::string name;
     std::string description;
-
-    if (LLGridManager::getInstance()->isInSecondLife())
-    {
-        if (imagep->mComment.find("a") != imagep->mComment.end())
-        {
-            if (LLUUID(imagep->mComment["a"]) == gAgentID)
-            {
-                texture_export = true;
-                LL_DEBUGS("export") << texture_id <<  " pass texture export comment check." << LL_ENDL;
-            }
-        }
-    }
-
-    if (texture_export)
-    {
-        FSExportPermsCheck::canExportAsset(texture_id, &name, &description);
-    }
-    else
-    {
-        texture_export = FSExportPermsCheck::canExportAsset(texture_id, &name, &description);
-    }
-
+    const bool texture_export = canExportTexture(texture_id, name, description);
     mTextureChecked[texture_id] = texture_export;
 
     if (!texture_export)
@@ -814,7 +873,7 @@ void FSFloaterObjectExport::inventoryChanged(LLViewerObject* object, LLInventory
             FSAssetResourceData* data = new FSAssetResourceData;
             data->name = item->getName();
             data->description = item->getDescription();
-            data->user_data = this;
+            data->floater = getDerivedHandle<FSFloaterObjectExport>();
             data->uuid = item->getUUID();
 
             if (item->getAssetUUID().isNull() || item->getType() == LLAssetType::AT_NOTECARD || item->getType() == LLAssetType::AT_LSL_TEXT)
@@ -848,7 +907,13 @@ void FSFloaterObjectExport::inventoryChanged(LLViewerObject* object, LLInventory
 void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType::EType type, void* user_data, S32 status, LLExtStat ext_status)
 {
     FSAssetResourceData* data = (FSAssetResourceData*)user_data;
-    FSFloaterObjectExport* self = (FSFloaterObjectExport*)data->user_data;
+    FSFloaterObjectExport* self = data->floater.get();
+    if (!self)
+    {
+        LL_DEBUGS("export") << "Export floater closed, ignoring asset " << asset_uuid << LL_ENDL;
+        delete data;
+        return;
+    }
     LLUUID item_uuid = data->uuid;
     self->removeRequestedAsset(item_uuid);
 
@@ -884,6 +949,10 @@ void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType
     {
         std::string asset(buffer.begin(), buffer.end());
         auto position = asset.rfind("textures");
+        if (position == std::string::npos)
+        {
+            break;
+        }
         boost::regex pattern("[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}");
         boost::sregex_iterator m1(asset.begin() + position, asset.end(), pattern);
         boost::sregex_iterator m2;
@@ -933,7 +1002,7 @@ void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType
 
                 FSAssetResourceData* anim_data = new FSAssetResourceData;
                 anim_data->name = anim_step->mAnimName;
-                anim_data->user_data = self;
+                anim_data->floater = data->floater;
                 anim_data->uuid = anim_step->mAnimAssetID;
 
                 LL_DEBUGS("export") << "Requesting animation asset " << anim_step->mAnimAssetID.asString() << LL_ENDL;
@@ -956,7 +1025,7 @@ void FSFloaterObjectExport::onLoadComplete(const LLUUID& asset_uuid, LLAssetType
 
                 FSAssetResourceData* sound_data = new FSAssetResourceData;
                 sound_data->name = sound_step->mSoundName;
-                sound_data->user_data = self;
+                sound_data->floater = data->floater;
                 sound_data->uuid = sound_step->mSoundAssetID;
 
                 LL_DEBUGS("export") << "Requesting sound asset " << sound_step->mSoundAssetID.asString() << LL_ENDL;
@@ -997,7 +1066,7 @@ void FSFloaterObjectExport::addObject(const LLViewerObject* prim, const std::str
     mObjects.push_back(std::pair<LLViewerObject*,std::string>((LLViewerObject*)prim, name));
 }
 
-// <FS:CR> *TODO: I know it's really lame to tack this in here, maybe someday it can be integrated properly.
+// Build the list with the same checks as the internal checks.
 void FSFloaterObjectExport::updateTextureInfo()
 {
     mTextures.clear();
@@ -1015,27 +1084,9 @@ void FSFloaterObjectExport::updateTextureInfo()
             if (std::find(mTextures.begin(), mTextures.end(), id) != mTextures.end()) continue;
 
             mTextures.push_back(id);
-            bool exportable = false;
-            LLViewerFetchedTexture* imagep = LLViewerTextureManager::getFetchedTexture(id);
             std::string name;
             std::string description;
-            if (LLGridManager::getInstance()->isInSecondLife())
-            {
-                if (imagep->mComment.find("a") != imagep->mComment.end())
-                {
-                    if (LLUUID(imagep->mComment["a"]) == gAgentID)
-                    {
-                        exportable = true;
-                        LL_DEBUGS("export") << id <<  " passed texture export comment check." << LL_ENDL;
-                    }
-                }
-            }
-            if (exportable)
-                FSExportPermsCheck::canExportAsset(id, &name, &description);
-            else
-                exportable = FSExportPermsCheck::canExportAsset(id, &name, &description);
-
-            if (exportable)
+            if (canExportTexture(id, name, description))
             {
                 //std::string safe_name = gDirUtilp->getScrubbedFileName(name);
                 //std::replace(safe_name.begin(), safe_name.end(), ' ', '_');
@@ -1122,7 +1173,8 @@ void FSFloaterObjectExport::populateObjectList()
     if (mObjectList)
     {
         mObjectList->deleteAllItems();
-        mObjectList->setCommentText(LLTrans::getString("LoadingData"));
+        // Only shown while the list is empty.
+        mObjectList->setCommentText(mSelectionPending ? LLTrans::getString("LoadingData") : getString("nothing_exportable"));
         for (obj_info_t::iterator obj_iter = mObjects.begin(); obj_iter != mObjects.end(); ++obj_iter)
         {
             LLSD element;
@@ -1161,6 +1213,7 @@ void FSFloaterObjectExport::addSelectedObjects()
     mObjects.clear();
     mTextures.clear();
     mTextureNames.clear();
+    mSelectionPending = false;
 
     if (mObjectSelection)
     {
@@ -1173,6 +1226,11 @@ void FSFloaterObjectExport::addSelectedObjects()
             {
                 node = *iter;
                 mTotal++;
+                // Used to differentiate between loading and "cannot export"
+                if (!node->mValid)
+                {
+                    mSelectionPending = true;
+                }
                 if (!node->getObject()->getVolume() || !FSExportPermsCheck::canExportNode(node, false)) continue;
                 mIncluded++;
                 addObject(node->getObject(), node->mName);
@@ -1213,30 +1271,47 @@ S32 FSFloaterObjectExport::getNumExportableTextures() const
 
 void FSFloaterObjectExport::addTexturePreview()
 {
-    S32 num_text = mNumExportableTextures;
+    // Only exportable textures get a preview.
+    id_list_t preview_ids;
+    string_list_t preview_names;
+    for (size_t i = 0; i < mTextures.size() && i < mTextureNames.size(); ++i)
+    {
+        if (!mTextureNames[i].empty())
+        {
+            preview_ids.push_back(mTextures[i]);
+            preview_names.push_back(mTextureNames[i]);
+        }
+    }
+
+    // refresh() runs on every selection update; No need to rerun if there were no changes
+    if (preview_ids == mPreviewTextures && preview_names == mPreviewTextureNames)
+    {
+        return;
+    }
+    mPreviewTextures = preview_ids;
+    mPreviewTextureNames = preview_names;
+
+    mTexturePanel->deleteAllChildren();
+    const S32 num_text = static_cast<S32>(preview_ids.size());
     if (num_text == 0) return;
+
     S32 img_width = 100;
     S32 img_height = img_width + 15;
     S32 panel_height = (num_text / 2 + 1) * (img_height) + 10;
-    // *TODO: It would be better to check against a list of controls
-    mTexturePanel->deleteAllChildren();
     mTexturePanel->reshape(230, panel_height);
-    S32 img_nr = 0;
-    for (S32 i=0; i < mTextures.size(); i++)
+    for (S32 img_nr = 0; img_nr < num_text; img_nr++)
     {
-        if (mTextureNames[i].empty()) continue;
         S32 left = 8 + (img_nr % 2) * (img_width + 13);
         S32 bottom = panel_height - (10 + (img_nr / 2 + 1) * (img_height));
         LLRect r(left, bottom + img_height, left + img_width, bottom);
         LLTextureCtrl::Params p;
         p.rect(r);
         p.layout("topleft");
-        p.name(mTextureNames[i]);
-        p.image_id(mTextures[i]);
-        p.tool_tip(mTextureNames[i]);
+        p.name(preview_names[img_nr]);
+        p.image_id(preview_ids[img_nr]);
+        p.tool_tip(preview_names[img_nr]);
         LLTextureCtrl* texture_block = LLUICtrlFactory::create<LLTextureCtrl>(p);
         mTexturePanel->addChild(texture_block);
-        img_nr++;
     }
 }
 
@@ -1246,7 +1321,7 @@ void FSFloaterObjectExport::addTexturePreview()
 FSFloaterObjectExport::FSExportCacheReadResponder::FSExportCacheReadResponder(const LLUUID& id, LLImageFormatted* image, FSFloaterObjectExport* parent)
 : mFormattedImage(image),
 mID(id),
-mParent(parent)
+mParent(parent->getDerivedHandle<FSFloaterObjectExport>())
 {
     setImage(image);
 }
@@ -1273,11 +1348,16 @@ void FSFloaterObjectExport::FSExportCacheReadResponder::setData(U8* data, S32 da
 
 void FSFloaterObjectExport::FSExportCacheReadResponder::completed(bool success)
 {
+    FSFloaterObjectExport* parent = mParent.get();
+    if (!parent)
+    {
+        return; // closed in the meantime
+    }
+
     if (success && mFormattedImage.notNull() && mImageSize > 0)
     {
         LL_DEBUGS("export") << "SUCCESS getting texture " << mID << LL_ENDL;
-        if (mParent)
-            mParent->saveFormattedImage(mFormattedImage, mID);
+        parent->saveFormattedImage(mFormattedImage, mID);
     }
     else
     {
@@ -1291,6 +1371,6 @@ void FSFloaterObjectExport::FSExportCacheReadResponder::completed(bool success)
         {
             LL_WARNS("export") << "FAILED: NULL texture " << mID << LL_ENDL;
         }
-        mParent->removeRequestedTexture(mID);
+        parent->removeRequestedTexture(mID);
     }
 }

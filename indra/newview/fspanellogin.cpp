@@ -67,6 +67,7 @@
 #include "llmediactrl.h"
 #include "llrootview.h"
 
+#include "llfloaterjoin.h"
 #include "llfloatertos.h"
 #include "lltrans.h"
 #include "llglheaders.h"
@@ -229,7 +230,7 @@ FSPanelLogin::FSPanelLogin(const LLRect &rect,
 
     LLComboBox* favorites_combo = getChild<LLComboBox>("start_location_combo");
     updateLocationSelectorsVisibility(); // separate so that it can be called from preferences
-    favorites_combo->setFocusLostCallback(boost::bind(&FSPanelLogin::onLocationSLURL, this));
+    mStartLocationFocusLostConnection = favorites_combo->setFocusLostCallback(boost::bind(&FSPanelLogin::onLocationSLURL, this));
 
     LLComboBox* server_choice_combo = getChild<LLComboBox>("server_combo");
     server_choice_combo->setCommitCallback(boost::bind(&FSPanelLogin::onSelectServer, this));
@@ -298,6 +299,9 @@ FSPanelLogin::FSPanelLogin(const LLRect &rect,
         onUpdateStartSLURL(start_slurl); // updates grid if needed
     }
 
+    // If the last user doesn't match the grid then change to a user that does match the grid
+    matchUserToGrid(LLGridManager::getInstance()->getGrid());
+
     childSetAction("remove_user_btn", onClickRemove, this);
     childSetAction("connect_btn", onClickConnect, this);
 
@@ -317,7 +321,7 @@ FSPanelLogin::FSPanelLogin(const LLRect &rect,
     LLComboBox* username_combo(getChild<LLComboBox>("username_combo"));
     username_combo->setTextChangedCallback(boost::bind(&FSPanelLogin::onUsernameTextChanged, this));
     username_combo->setCommitCallback(boost::bind(&FSPanelLogin::onSelectUser, this));
-    username_combo->setFocusLostCallback(boost::bind(&FSPanelLogin::onSelectUser, this));
+    mUsernameFocusLostConnection = username_combo->setFocusLostCallback(boost::bind(&FSPanelLogin::onSelectUser, this));
     mPreviousUsername = username_combo->getValue().asString();
 
     childSetAction("password_show_btn", onShowHidePasswordClick, this);
@@ -405,6 +409,16 @@ FSPanelLogin::~FSPanelLogin()
     if (mGridListChangedCallbackConnection.connected())
     {
         mGridListChangedCallbackConnection.disconnect();
+    }
+
+    if (mStartLocationFocusLostConnection.connected())
+    {
+        mStartLocationFocusLostConnection.disconnect();
+    }
+
+    if (mUsernameFocusLostConnection.connected())
+    {
+        mUsernameFocusLostConnection.disconnect();
     }
 
     FSPanelLogin::sInstance = NULL;
@@ -515,6 +529,23 @@ void FSPanelLogin::reshapePanel()
         LLRect rect = sInstance->getRect();
         sInstance->reshape(rect.getWidth(), rect.getHeight());
     }
+}
+
+//static
+void FSPanelLogin::setCredentialFields(const std::string& username, const std::string& password)
+{
+    if (!sInstance)
+        return;
+    sInstance->getChild<LLComboBox>("username_combo")->setLabel(username);
+    sInstance->mUsernameLength = static_cast<unsigned int>(username.length());
+    sInstance->getChild<LLUICtrl>("password_edit")->setValue(password);
+    sInstance->mPasswordLength = static_cast<unsigned int>(password.length());
+    sInstance->mPasswordModified = true;
+    sInstance->updateLoginButtons();
+
+    LLUICtrl* remember_password = sInstance->getChild<LLUICtrl>("remember_check");
+    remember_password->setValue(true);
+    remember_password->setEnabled(true);
 }
 
 // static
@@ -793,6 +824,7 @@ void FSPanelLogin::onUpdateStartSLURL(const LLSLURL& new_start_slurl)
 
                 updateServer(); // to change the links and splash screen
             }
+            sInstance->matchUserToGrid(slurl_grid);
             if ( new_start_slurl.getLocationString().length() )
             {
                 location_combo->setTextEntry(new_start_slurl.getLocationString());
@@ -1018,6 +1050,18 @@ void FSPanelLogin::onClickConnect(void *)
         std::string password = sInstance->getChild<LLUICtrl>("password_edit")->getValue().asString();
         gSavedSettings.setString("UserLoginInfo", credentialName());
 
+        // Remember the last user of each grid, for userOfGrid().
+        if (!username.empty())
+        {
+            LLSD last_users = gSavedSettings.getLLSD("FSLastUserPerGrid");
+            if (!last_users.isMap())
+            {
+                last_users = LLSD::emptyMap();
+            }
+            last_users[LLGridManager::getInstance()->getGrid()] = credentialName();
+            gSavedSettings.setLLSD("FSLastUserPerGrid", last_users);
+        }
+
         if(username.empty())
         {
             // user must type in something into the username field
@@ -1064,21 +1108,24 @@ void FSPanelLogin::onClickConnect(void *)
 // static
 void FSPanelLogin::onClickNewAccount(void*)
 {
-    if (sInstance)
-    {
 #ifdef OPENSIM
-        LLSD grid_info;
-        LLGridManager::getInstance()->getGridData(grid_info);
+    LLSD grid_info;
+    LLGridManager::getInstance()->getGridData(grid_info);
 
-        if (LLGridManager::getInstance()->isInOpenSim() && grid_info.has(GRID_REGISTER_NEW_ACCOUNT))
+    if (LLGridManager::getInstance()->isInOpenSim())
+    {
+        if (grid_info.has(GRID_REGISTER_NEW_ACCOUNT))
+        {
             LLWeb::loadURLInternal(grid_info[GRID_REGISTER_NEW_ACCOUNT]);
-        else
-#endif // OPENSIM
-            // <FS:PP> Load Firestorm's registration page from within the viewer itself
-            // LLWeb::loadURLExternal(LLTrans::getString("create_account_url"));
-            LLWeb::loadURLInternal(LLTrans::getString("create_account_url"));
-            // </FS:PP>
+        }
     }
+    else
+#endif // OPENSIM
+        // <FS:PP> Load Firestorm's registration page from within the viewer itself
+        // LLWeb::loadURLExternal(LLTrans::getString("create_account_url"));
+        LLWeb::loadURLInternal(LLTrans::getString("create_account_url"));
+        // LLFloaterReg::showInstance("join"); // New LL account creation floater, not used by FS for now
+        // </FS:PP>
 }
 
 
@@ -1267,6 +1314,7 @@ void FSPanelLogin::onSelectServer()
         break;
     }
 
+    matchUserToGrid(LLGridManager::getInstance()->getGrid());
     updateServer();
 }
 
@@ -1570,6 +1618,131 @@ std::string FSPanelLogin::credentialName()
     LLStringUtil::trim(username);
 
     return username + "@" + LLGridManager::getInstance()->getGrid();
+}
+
+// Makes the login fields show a user that belongs to the given grid.
+//
+// The login screen has a grid selector and a user field. The user field should ideally show a saved
+// user of the selected grid. If there's a mismatch, and the user field shows a user of a different
+// grid than what's in the grid selector, then that's a problem. On Login we would go to the selected
+// grid, but try to login using the name of a user from a different grid. That user probably doesn't
+// exist on the selected grid, so the login fails.
+//
+// This function eliminates the mismatch. If the user field contains a different grid than the given grid
+// then we change it to one of the saved users that belongs to the given grid. If the grid has no saved
+// users then we clear the user and password fields.
+//
+// We call this function in three cases:
+// - When the user selects a grid in the grid selector.
+// - When a SLURL chooses the grid, for example a hop:// link. LLStartUp::setStartSLURL() switches
+//   the grid before it calls onUpdateStartSLURL(), so the login fields might still show the
+//   previous grid and its user.
+// - When the login screen opens. The saved grid might be different from the grid of the last user.
+//   This happens after a hop:// link switched the grid, and then the viewer quit without a login.
+//
+// We need to handle another problem, that could throw away our efforts. At startup, LLStartUp fills
+// the login fields with the last user out of all the grids. That happens *after* this function runs.
+// If we did nothing then that would undo our work. So we set sCredentialSet, so that LLStartUp
+// won't replace the user that we selected.
+//
+// Note that we can't use areCredentialFieldsDirty() to check if the user edited the fields, because
+// the fields also count as dirty after the code selects a user.
+void FSPanelLogin::matchUserToGrid(const std::string& grid)
+{
+    LLComboBox* username_combo = getChild<LLComboBox>("username_combo");
+    const LLSD selected_user = username_combo->getSelectedValue();
+
+    // If the user typed a name that isn't a saved user, or typed a password, then keep them.
+    // We don't want to override the user's choice.
+    const bool typed_name = selected_user.isUndefined()
+        && !username_combo->getValue().asString().empty();
+    const bool edited_by_user = mInitialized && (typed_name || mPasswordModified);
+
+    std::string user = selected_user.asString();
+    if (!mInitialized && user.empty())
+    {
+        // We're still in startup, and there's no currently selected saved user. LLStartUp will show
+        // this user later, so use it instead.
+        user = gSavedSettings.getString("UserLoginInfo");
+    }
+
+    if (!edited_by_user && gridOfCredential(user) != grid)
+    {
+        // The current user doesn't match 'grid', so switch to a different user
+        const std::string grid_user = userOfGrid(grid);
+        if (!grid_user.empty() && username_combo->selectByValue(grid_user))
+        {
+            LL_INFOS("AppInit") << "Selecting the user " << grid_user << " of the grid " << grid
+                                << ", instead of " << user << LL_ENDL;
+            setFields(gSecAPIHandler->loadCredential(grid_user));
+            getChild<LLButton>("remove_user_btn")->setEnabled(true);
+        }
+        else
+        {
+            LL_INFOS("AppInit") << "The grid " << grid
+                                << " has no saved users, so clearing the login fields" << LL_ENDL;
+            username_combo->clear();
+            getChild<LLLineEditor>("password_edit")->clear();
+            mPasswordLength = 0;
+            mPreviousUsername.clear();
+            getChild<LLButton>("remove_user_btn")->setEnabled(false);
+        }
+        mPasswordModified = false;
+        mUsernameLength = username_combo->getValue().asString().length();
+        updateLoginButtons();
+        sCredentialSet = true;
+    }
+
+    if (getChild<LLComboBox>("server_combo")->getSelectedValue().asString() != grid)
+    {
+        updateServer();
+    }
+}
+
+// Returns one of the grid's saved users.
+// We return the last user that logged in to the grid, if it's still saved. Otherwise we return the
+// first user we find (or an empty string if the grid has no saved users).
+std::string FSPanelLogin::userOfGrid(const std::string& grid)
+{
+    const LLSD last_users = gSavedSettings.getLLSD("FSLastUserPerGrid");
+    const std::string last_user = last_users[grid].asString();
+
+    std::string first_user;
+    for (std::string name : gSecAPIHandler->listCredentials())
+    {
+        LLStringUtil::trim(name);
+        if (gridOfCredential(name) == grid)
+        {
+            if (name == last_user)
+            {
+                // This is the ideal user, so return it
+                return name;
+            }
+            if (first_user.empty())
+            {
+                // This is not the ideal user, but we'll use it as a fallback if we don't find the ideal user
+                first_user = name;
+            }
+        }
+    }
+
+    // Use the fallback (or an empty string if we didn't even find a fallback)
+    return first_user;
+}
+
+// Returns the grid of one of the saved credentials, as the grid's key in the grid list.
+// E.g. for "First Last@grid.example.com:8002" it usually returns "grid.example.com:8002".
+// Returns an empty string if the grid isn't known.
+std::string FSPanelLogin::gridOfCredential(const std::string& credential_name)
+{
+    size_t arobase = credential_name.find('@');
+    if (arobase == std::string::npos)
+    {
+        return std::string();
+    }
+    std::string grid = credential_name.substr(arobase + 1);
+    LLStringUtil::trim(grid);
+    return grid.empty() ? grid : LLGridManager::getInstance()->getGrid(grid);
 }
 
 

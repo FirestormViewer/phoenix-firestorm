@@ -32,17 +32,6 @@
 //-----------------------------------------------------------------------------
 #include "llmotion.h"
 
-/// <summary>
-/// Describes the kind of pose-change.
-/// Useful for undoing complex changes.
-/// </summary>
-typedef enum E_PoserChangeType
-{
-    POSER_CHANGE_DEFAULT = 0, // a simple change to pos/rot/scale
-    POSER_CHANGE_CHILDMOVE = 1, // position change of a child by rotating its 2 antecedent joints
-    POSER_CHANGE_ROTATION = 2, // a rotation change
-} E_PoserChangeType;
-
 //-----------------------------------------------------------------------------
 // class FSJointPose
 //-----------------------------------------------------------------------------
@@ -79,18 +68,6 @@ class FSJointPose
     void setPublicPosition(const LLVector3& pos);
 
     /// <summary>
-    /// Undoes the last position set, if any.
-    /// </summary>
-    /// <returns>A value indicating what kind of change was undone (important for undo).</returns>
-    E_PoserChangeType undoLastChange();
-
-    /// <summary>
-    /// Undoes the last position set, if any.
-    /// </summary>
-    /// <returns>A value indicating what kind of change was redone.</returns>
-    E_PoserChangeType redoLastChange();
-
-    /// <summary>
     /// Resets the joint to its conditions when posing started.
     /// </summary>
     void resetJoint();
@@ -105,7 +82,6 @@ class FSJointPose
     /// </summary>
     /// <param name="zeroBase">Whether to zero the base rotation on setting the supplied rotation.</param>
     /// <param name="zeroBaseAsUser">Whether to indicate base was zeroed by action of the user; used for BVH export.</param>
-    /// <param name="changeType">The type change, hinting at the kind of undo action expected.</param>
     /// <param name="rot">The change in rotation to apply.</param>
     /// <remarks>
     /// 'Public rotation' is the amount of rotation the user has added to the initial state.
@@ -114,7 +90,7 @@ class FSJointPose
     /// If zeroBase is true, we treat rotations as if in BVH mode: user work.
     /// If zeroBase is false, we treat as NOT BVH: some existing pose and user work.
     /// </remarks>
-    void setPublicRotation(bool zeroBase, bool zeroBaseAsUser, E_PoserChangeType changeType, const LLQuaternion& rot);
+    void setPublicRotation(bool zeroBase, bool zeroBaseAsUser, const LLQuaternion& rot);
 
     /// <summary>
     /// Reflects the base and delta rotation of the represented joint left-right.
@@ -137,18 +113,6 @@ class FSJointPose
     /// </summary>
     /// <returns>True if the represented joint is zero, otherwise false.</returns>
     bool isBaseRotationZero() const;
-
-    /// <summary>
-    /// Gets whether an undo of this joint may be performed.
-    /// </summary>
-    /// <returns>true if the joint may have a undo applied, otherwise false.</returns>
-    bool canPerformUndo() const;
-
-    /// <summary>
-    /// Gets whether a redo of this joint may be performed.
-    /// </summary>
-    /// <returns>true if the joint may have a redo applied, otherwise false.</returns>
-    bool canPerformRedo() const { return mUndoneJointStatesIndex > 0; }
 
     /// <summary>
     /// Gets the 'public' scale of the joint.
@@ -223,11 +187,6 @@ class FSJointPose
     void setJointPriority(LLJoint::JointPriority priority);
 
     /// <summary>
-    /// Clears the undo/redo deque.
-    /// </summary>
-    void purgeUndoQueue();
-
-    /// <summary>
     /// Gets whether the user has specified the base rotation of a joint to be zero.
     /// </summary>
     /// <returns>True if the user performed some action to specify zero rotation as the base, otherwise false.</returns>
@@ -244,6 +203,33 @@ class FSJointPose
     /// </summary>
     /// <param name="newState">The new state for the world-rotation lock.</param>
     void setWorldRotationLockState(bool newState);
+
+    /// <summary>
+    /// Gets whether the position of this joint is pinned: held at a place in the world as its parent joints change.
+    /// </summary>
+    /// <returns>True if the joint is pinned, otherwise false.</returns>
+    bool getPinned() const { return mPinned; }
+
+    /// <summary>
+    /// Gets the position this joint is pinned to, relative to the avatar's root joint.
+    /// </summary>
+    LLVector3 getPinPosition() const { return mPinPosition; }
+
+    /// <summary>
+    /// Pins the joint to the supplied position.
+    /// </summary>
+    /// <param name="position">The position to hold the joint at, relative to the avatar's root joint.</param>
+    void setPin(const LLVector3& position);
+
+    /// <summary>
+    /// Moves an existing pin to the supplied position, without changing its other properties.
+    /// </summary>
+    void movePin(const LLVector3& position) { mPinPosition = position; }
+
+    /// <summary>
+    /// Removes the pin from the joint, if any.
+    /// </summary>
+    void clearPin() { mPinned = false; }
 
     /// <summary>
     /// Gets whether the rotation of a joint has been mirrored.
@@ -283,6 +269,18 @@ class FSJointPose
     /// </summary>
     /// <returns>The joint number, derived from LLjoint.</returns>
     S32 getJointNumber() const { return mJointNumber; }
+
+    class FSJointState;
+
+    /// <summary>
+    /// Gets the whole of the current state, for undo history.
+    /// </summary>
+    const FSJointState& getState() const { return mCurrentState; }
+
+    /// <summary>
+    /// Returns the joint to an earlier state, keeping its current world-rotation lock.
+    /// </summary>
+    void restoreState(const FSJointState& state);
 
     class FSJointState
     {
@@ -333,7 +331,6 @@ class FSJointPose
             mUserSpecifiedBaseZero   = false;
             mRotationIsWorldLocked   = false;
             mJointRotationIsMirrored = false;
-            mPoserChangeType         = POSER_CHANGE_DEFAULT;
             mBaseRotation.set(mStartingRotation);
             mRotation.set(LLQuaternion::DEFAULT);
             mPosition.setZero();
@@ -415,6 +412,30 @@ class FSJointPose
 
         void setPriority(LLJoint::JointPriority priority) { mBasePriority = priority; }
 
+        /// <summary>
+        /// Whether this describes the same pose as another state. The world-rotation lock is a setting, not part of the pose.
+        /// </summary>
+        bool isSamePoseAs(const FSJointState& other) const
+        {
+            constexpr F32 TOLERANCE = 1e-6f;
+            auto sameVector = [](const LLVector3& a, const LLVector3& b)
+            {
+                return llabs(a.mV[VX] - b.mV[VX]) < TOLERANCE && llabs(a.mV[VY] - b.mV[VY]) < TOLERANCE &&
+                       llabs(a.mV[VZ] - b.mV[VZ]) < TOLERANCE;
+            };
+            auto sameRotation = [](const LLQuaternion& a, const LLQuaternion& b)
+            {
+                return llabs(a.mQ[VX] - b.mQ[VX]) < TOLERANCE && llabs(a.mQ[VY] - b.mQ[VY]) < TOLERANCE &&
+                       llabs(a.mQ[VZ] - b.mQ[VZ]) < TOLERANCE && llabs(a.mQ[VW] - b.mQ[VW]) < TOLERANCE;
+            };
+
+            return sameRotation(mRotation, other.mRotation) && sameRotation(mBaseRotation, other.mBaseRotation) &&
+                   sameVector(mPosition, other.mPosition) && sameVector(mBasePosition, other.mBasePosition) &&
+                   sameVector(mScale, other.mScale) && sameVector(mBaseScale, other.mBaseScale) &&
+                   mBasePriority == other.mBasePriority && mUserSpecifiedBaseZero == other.mUserSpecifiedBaseZero &&
+                   mJointRotationIsMirrored == other.mJointRotationIsMirrored;
+        }
+
       private:
         FSJointState(FSJointState* state)
         {
@@ -431,7 +452,6 @@ class FSJointPose
             mRotationIsWorldLocked   = state->mRotationIsWorldLocked;
             mBasePriority            = state->mBasePriority;
             mJointRotationIsMirrored = state->mJointRotationIsMirrored;
-            mPoserChangeType = state->mPoserChangeType;
         }
 
       public:
@@ -439,7 +459,6 @@ class FSJointPose
         LLVector3         mPosition;
         LLVector3         mScale;
         bool              mRotationIsWorldLocked = false;
-        E_PoserChangeType mPoserChangeType       = POSER_CHANGE_DEFAULT;
 
         /// <summary>
         /// Whether the joint has been mirrored.
@@ -485,15 +504,16 @@ class FSJointPose
     /// </summary>
     bool mModifiedThisSession{ false };
 
-    std::deque<FSJointState>              mLastSetJointStates;
-    size_t                                mUndoneJointStatesIndex      = 0;
-    std::chrono::system_clock::time_point mTimeLastUpdatedCurrentState = std::chrono::system_clock::now();
+    /// <summary>
+    /// Whether the position of this joint is held at mPinPosition.
+    /// </summary>
+    /// <remarks>
+    /// This is not part of FSJointState, so undo and redo never add or remove a pin; they only move one which exists.
+    /// </remarks>
+    bool      mPinned{ false };
+    LLVector3 mPinPosition; // relative to the avatar's root joint, so the pin travels with the avatar
 
     FSJointState mCurrentState;
-
-    void addStateToUndo(const FSJointState& stateToAddToUndo);
-    FSJointState undoLastStateChange(const FSJointState& currentState);
-    FSJointState redoLastStateChange(const FSJointState& currentState);
 };
 
 #endif // FS_JOINTPPOSE_H

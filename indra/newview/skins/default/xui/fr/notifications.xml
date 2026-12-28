@@ -184,6 +184,9 @@ L&apos;initialisation de Marketplace a échoué en raison d&apos;une erreur syst
 &apos;[ERROR_CODE]&apos;
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
+	<notification name="CannotPasteFolderIntoSelf">
+		Vous ne pouvez pas coller un dossier dans lui-même ni dans l'un de ses sous-dossiers.
+	</notification>
 	<notification name="InvalidKeystroke">
 Une entrée de touche non valide a été saisie.
 [REASON].
@@ -362,6 +365,35 @@ Si vous ne voulez plus que ce rôle dispose de ces pouvoirs, désactivez-les imm
 		Vous allez bannir [COUNT] membres du groupe.
 		<usetemplate ignoretext="Confirmer le bannissement de plusieurs membres du groupe" name="okcancelignore" notext="Annuler" yestext="Bannir"/>
 	</notification>
+	<notification name="FSBanFromAllGroups">
+Vous êtes sur le point de bannir [AVATAR_NAME] des [COUNT] groupes que vous pouvez gérer dans :
+
+[GROUPS]
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Bannir"/>
+	</notification>
+	<notification name="FSUnbanFromAllGroups">
+Vous êtes sur le point de lever le bannissement de [AVATAR_NAME] des [COUNT] groupes dont vous pouvez gérer les bannissements dans :
+
+[GROUPS]
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Débloquer"/>
+	</notification>
+	<notification name="FSBanFromAllGroupsStarted">
+		Mettre à jour les bannissements de groupe pour [AVATAR_NAME] dans [COUNT] groupes, un groupe à la fois. Un rapport suivra lorsque ce sera terminé..
+	</notification>
+	<notification name="FSBanFromAllGroupsReport">
+[AVATAR_NAME] a été banni dans [DONE] de [COUNT] groups.
+
+Banni dans : [SUCCEEDED]
+
+Échec dans : [FAILED]
+	</notification>
+	<notification name="FSUnbanFromAllGroupsReport">
+Le bannissement de [AVATAR_NAME] a été levé dans [DONE] de [COUNT] groupes.
+
+Repris dans : [SUCCEEDED]
+
+Échec dans : [FAILED]
+	</notification>
 	<notification name="GroupBanUserOnBanlist">
 		Il est possible qu’une invitation n’ait pas été envoyée à certains résidents, car ils sont bannis du groupe.
 	</notification>
@@ -388,7 +420,7 @@ Vous n&apos;avez pas suffisamment de L$ pour rejoindre ce groupe.
 		La création de ce groupe coûtera L$[COST].
 Les groupes doivent comporter plus d&apos;un membre, sinon ils sont supprimés.
 Veuillez inviter des membres d&apos;ici 48 heures.
-		<usetemplate canceltext="Annuler" name="okcancelbuttons" notext="Annuler" yestext="Créer un groupe pour 100 L$"/>
+		<usetemplate canceltext="Annuler" name="okcancelbuttons" notext="Annuler" yestext="Créer un groupe pour [COST] L$"/>
 	</notification>
 	<notification name="JoinGroupInaccessible">
 		Vous n&apos;avez pas accès à ce groupe.
@@ -662,6 +694,10 @@ Voulez-vous arrêter le client et le relancer manuellement afin d'appliquer cett
 		Enregistrer les changements ?
 		<usetemplate canceltext="Annuler" name="yesnocancelbuttons" notext="Ne pas enregistrer" yestext="Enregistrer"/>
 	</notification>
+	<notification name="SaveScriptChanges">
+		Enregistrer les modifications dans [NAME]?
+		<usetemplate canceltext="Annuler" name="yesnocancelbuttons" notext="Ne pas enregistrer" yestext="Enregistrer"/>
+	</notification>
 	<notification name="DeleteNotecard">
 		Supprimer la note ?
 		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="OK"/>
@@ -723,6 +759,8 @@ L&apos;objet est peut-être inaccessible ou a peut-être été supprimé.
 	</notification>
 	<notification name="UnsupportedHardware">
 		Votre ordinateur ne satisfait pas la configuration système requise pour [APP_NAME]. Les performances risquent d&apos;être médiocres. Malheureusement, la section [SUPPORT_SITE] n&apos;offre aucune aide pour les problèmes de configuration système.
+
+[MINSPECS]
 
 Consulter [_URL] pour en savoir plus ?
 		<url name="url" option="0">
@@ -924,13 +962,13 @@ Solution de contournement : cliquez avec le bouton droit sur l'application [APP_
 [FILE]
 	</notification>
 	<notification name="SoundFileInvalidTooLong">
-		Le fichier audio est trop long (10 secondes maximum) :
+		Le fichier audio est trop long ([MAX_LENGTH] secondes maximum) :
 [FILE]
 	</notification>
 	<notification name="ProblemWithFile">
 		Problème avec le fichier [FILE] :
 
-[ERROR]
+[REASON]
 	</notification>
 	<notification name="CannotOpenTemporarySoundFile">
 		Impossible d&apos;ouvrir le fichier son compressé temporaire : [FILE]
@@ -962,7 +1000,7 @@ Solution de contournement : cliquez avec le bouton droit sur l'application [APP_
 Veuillez réessayer ultérieurement.
 	</notification>
 	<notification name="CannotUploadSnapshotEmailTooBig">
-		Impossible de transférer l'image [FICHIER] pour la raison suivante : [MOTIF].
+		Impossible de transférer l'image [FILE] pour la raison suivante : [REASON].
 
 Le fichier est peut-être trop lourd, essayez de réduire la résolution, la qualité ou réessayez plus tard.
 	</notification>
@@ -1610,7 +1648,6 @@ Vous pouvez soit vérifier votre connexion Internet et réessayer dans quelques 
 		Votre personnage va apparaître dans un moment.
 
 Pour marcher, utilisez les flèches de direction.
-Appuyez sur F1 pour obtenir de l&apos;aide ou en savoir plus sur [CURRENT_GRID].
 Choisissez un avatar homme ou femme.
 Vous pourrez revenir sur votre décision plus tard.
 		<usetemplate name="okcancelbuttons" notext="Femme" yestext="Homme"/>
@@ -2305,6 +2342,9 @@ Souhaitez-vous continuer ?
 		Impossible de modifier vos préférences afin d&apos;afficher le contenu [PREFERRED_MATURITY] à l&apos;heure actuelle. Le paramètre [ACTUAL_MATURITY] a été rétabli. Vous pouvez réessayer de modifier vos préférences en accédant à Moi &gt; Préférences &gt; Général, à partir de la barre de menus.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
+	<notification name="RegionTPAccessBlocked_NotifyAdultsOnly">
+		La région que vous essayez de visiter est classée [REGIONMATURITY_CAP], qui n'est pas disponible pour votre type de compte.
+	</notification>
 	<notification name="LandClaimAccessBlocked">
 		Le niveau de contenu du terrain que vous essayez de revendiquer dépasse celui défini dans vos préférences actuelles. Vous pouvez modifier vos préférences en accédant à Moi &gt; Préférences &gt; Général.
 		<usetemplate name="okbutton" yestext="OK"/>
@@ -2905,6 +2945,15 @@ URL : [AUDIOURL]
 			<button name="WhitelistDomain" text="Whitelister"/>
 		</form>
 	</notification>
+	<notification name="ExternalEditorServerStarted">
+		Le serveur de l'éditeur externe a démarré sur le port [PORT].
+	</notification>
+	<notification name="ExternalEditorServerFailed">
+		Échec du démarrage du serveur de l'éditeur externe sur le port [PORT].
+	</notification>
+	<notification name="ExternalEditorServerStopped">
+		Le serveur de l'éditeur externe s'est arrêté.
+	</notification>
 	<notification name="Cancelled">
 		Annulé
 	</notification>
@@ -3170,7 +3219,7 @@ Les objets non transférables donnés au groupe ont été supprimés.
 	</notification>
 	<notification name="NotSafe">
 		Les dégâts sont autorisés sur ce terrain.
-Vous pouvez être blessé ici. Si vous décédez, vous serez téléporté à votre domicile.
+Vous pouvez être blessé ici. Si vous mourez, vous pourrez être téléporté vers votre lieu de résidence, le centre de téléportation de votre région ou le point d'atterrissage de votre parcelle.
 	</notification>
 	<notification name="NoFly">
 		Le vol est interdit dans cette zone.
@@ -5262,8 +5311,11 @@ Ils peuvent utiliser http://opensimulator.org/wiki/inventory pour résoudre les 
 		<usetemplate canceltext="Annuler" name="yesnocancelbuttons" notext="Mode courant" yestext="Tous les modes"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		Cela supprimera les transcriptions de toutes les conversations précédentes. La liste des conversations passées ne sera pas affectée. Tous les fichiers avec les suffixes .txt et txt.backup dans le dossier [FOLDER] seront supprimés.
+		Cette opération supprime les fichiers de transcription locaux et l'historique téléchargé du service de chat. Les enregistrements distants sont conservés, mais les lignes du service situées au niveau ou en dessous de la limite de suppression enregistrée restent masquées localement. La liste des conversations passées n'est pas affectée.
 		<usetemplate ignoretext="Confirmer avant la suppression des transcriptions" name="okcancelignore" notext="Annuler" yestext="OK"/>
+	</notification>
+	<notification name="ChatServiceHistoryDeleteFailed">
+		Certains éléments de l'historique local n'ont pas pu être supprimés en toute sécurité. L'historique reste masqué jusqu'à ce que la suppression des transcriptions aboutisse.
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Impossible de déplacer les fichiers. Chemin précédent rétabli.
@@ -5288,12 +5340,6 @@ la possibilité d'ajouter un mode de paiement à la caisse.
 		<form name="form">
 			<button name="Continue" text="Continuer"/>
 			<button name="Cancel" text="Annuler"/>
-		</form>
-	</notification>
-	<notification name="LSLColorCopiedToClipboard">
-		La chaîne de couleur LSL a été copiée dans votre presse-papiers. Vous pouvez maintenant la coller dans votre script pour l'utiliser.
-		<form name="form">
-			<ignore name="ignore" text="Une chaîne de couleurs LSL a été copiée dans le presse-papiers."/>
 		</form>
 	</notification>
 	<notification name="FSBWTooHigh">
@@ -5503,7 +5549,7 @@ la région &quot;[REGION]&quot; ?
 En raison de la charge du serveur, cette modification en masse peut prendre un certain temps avant de prendre effet et peut entraîner des problèmes temporaires pour certains amis qui voient votre statut en ligne.
 		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="OK"/>
 	</notification>
-	<notification name="GlobalOnlineStatusToggle">
+	<notification name="GlobalOnlineStatusToggleInfo">
 		En raison de la charge du serveur, le basculement massif de la visibilité du statut en ligne peut prendre un certain temps avant d'être effectif. Veuillez être patient.
 		<usetemplate ignoretext="Informez-moi que le changement de visibilité du statut en ligne peut prendre un certain temps." name="okignore" yestext="OK"/>
 	</notification>
@@ -5942,5 +5988,103 @@ Cela supprime uniquement le dossier et ses liens favoris. Les éléments origina
 		Impossible de créer le dossier d'éléments portables favoris "[FOLDER_NAME]".
 Les noms de dossier ne doivent pas contenir / ou \.
 			<usetemplate name="okbutton" yestext="OK"/>
+	</notification>
+	<notification name="FSCameraLinkTeleport">
+Cette vue de caméra se trouve à &lt;nolink&gt;[REGION]&lt;/nolink&gt;. Vous voulez vous téléporter et afficher la vue à votre arrivée ?
+	<usetemplate name="okcancelbuttons" notext="Cancel" yestext="Teleport"/>
+	</notification>
+	<notification name="FSCameraLinkCopied">
+Le lien vers la caméra pour &lt;nolink&gt;[REGION]&lt;/nolink&gt; a été copié dans le presse-papiers.
+	</notification>
+	<notification name="FSCameraLinkInvalid">
+Ce lien vers la caméra n'est pas valide : sa région, sa position, son point de mise au point ou son champ de vision sont manquants ou hors limites.
+	</notification>
+	<notification name="FSCameraLinkNoRegion">
+Impossible d'établir une connexion avec la caméra : la caméra ne se trouve pas dans une région.
+	</notification>
+	<notification name="FSCameraLinkRlvCamera">
+Impossible de suivre le lien de la caméra : votre caméra est soumise à des restrictions imposées par RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvDistance">
+Impossible de suivre le lien de la caméra : la vue se trouve au-delà de la portée autorisée par RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvTeleport">
+Impossible de suivre le lien de la caméra : les téléportations sont limitées par RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvLocation">
+Impossible de créer un lien vers la caméra : les noms des zones sont masqués par RLVa.
+	</notification>
+	<notification name="FSCameraLinkGaveUp">
+La vue de la caméra dans &lt;nolink&gt;[REGION]&lt;/nolink&gt; a été interrompue : vous n'êtes pas arrivé dans cette région dans la minute qui a suivi.
+	</notification>
+	<notification name="FSCameraLinkTargetGone">
+La cible suivie a disparu ; la caméra est revenue au point de suivi initial.
+	</notification>
+	<notification name="FSCameraLinkTargetLost">
+La cible suivie a été perdue, la caméra est restée en place. Appuyez sur la touche Échap pour revenir.
+	</notification>
+	<notification name="FSCameraLinkNoTarget">
+Rien à suivre : cliquez d'abord sur l'objet ou l'avatar en maintenant la touche Alt enfoncée (ou sélectionnez un objet), puis enregistrez la vue de la caméra.
+	</notification>
+	<notification name="FSCameraLinkTargetTooFar">
+La cible est trop éloignée de la caméra. Commencez par rapprocher la caméra de celle-ci.
+	</notification>
+	<notification name="FSCameraTourInterfaceHidden">
+L'interface est masquée pendant la lecture de la visite guidée. La touche Échap permet d'arrêter la visite et de faire réapparaître l'interface utilisateur.
+	</notification>
+	<notification name="FSCameraTourNoneInReach">
+Ce circuit ne peut pas être suivi à partir d'ici : ses étapes nécessitent une téléportation ou se trouvent au-delà de la portée autorisée par RLVa pour votre caméra. Rapprochez-vous de son point de départ.
+	</notification>
+	<notification name="FSCameraTourCopied">
+Le parcours de caméra « [NAME] » a été copié dans le presse-papiers (étapes : [COUNT]).
+	</notification>
+	<notification name="FSCameraTourPasted">
+Le parcours de caméra « [NAME] » a été ajouté à partir du presse-papiers (étapes : [COUNT]).
+	</notification>
+	<notification name="FSCameraLinksCopied">
+Les liens vers les caméras ont été copiés dans le presse-papiers.
+	</notification>
+	<notification label="Camera Tour" name="FSCameraTourName">
+Nom de la visite guidée par caméra :
+		<form name="form">
+			<button name="Cancel" text="Annuler"/>
+		</form>
+	</notification>
+	<notification label="Camera Tour" name="FSCameraTourStopName">
+Nom de l'étape du circuit :
+		<form name="form">
+			<button name="Cancel" text="Annuler"/>
+		</form>
+	</notification>
+	<notification name="FSCameraTourDelete">
+Souhaitez-vous supprimer le parcours virtuel « [NAME] » ? Ses signets seront conservés dans votre liste de signets.
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
+	</notification>
+	<notification name="FSCameraBookmarkPasteNone">
+Le presse-papiers ne contient aucun lien de caméra valide à ajouter.
+	</notification>
+	<notification name="FSCameraBookmarkAlreadySaved">
+Cette vue de la caméra est déjà enregistrée dans les signets.
+	</notification>
+	<notification name="FSCameraBookmarksPasted">
+Signets de caméra ajoutés à partir du presse-papiers : [ADDED]. Déjà enregistrés : [SKIPPED]. Non valides : [INVALID].
+	</notification>
+	<notification label="Camera Bookmark" name="FSCameraBookmarkName">
+Nom du signet de la caméra :
+		<form name="form">
+			<button name="Cancel" text="Annuler"/>
+		</form>
+	</notification>
+	<notification name="FSCameraBookmarkDelete">
+Souhaitez-vous supprimer le signet de caméra « [NAME] » ?
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
+	</notification>
+	<notification name="FSCameraBookmarksDelete">
+Souhaitez-vous supprimer les [COUNT] signets de caméra sélectionnés ?
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
+	</notification>
+	<notification name="FSCameraBookmarkUpdate">
+Définir le signet de caméra « [NAME] » sur la vue actuelle de la caméra ? L'ancienne vue est remplacée.
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Remplacer"/>
 	</notification>
 </notifications>

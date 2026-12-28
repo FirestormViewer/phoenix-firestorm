@@ -40,6 +40,7 @@ class LLParcelSelection;
 class LLObjectSelection;
 class LLSelectNode;
 class LLViewerObject;
+class LLVector3;
 
 // [RLVa:KB] - Checked: RLVa-2.0.0
 void set_use_wireframe(bool useWireframe);
@@ -87,7 +88,11 @@ void handle_script_info();
 //bool handle_zoom_to_object(const LLUUID& object_id);
 bool handle_zoom_to_object(const LLUUID& object_id, const std::optional<LLVector3d>& object_pos = std::nullopt);
 // </FS:Ansariel> Option to try via exact position
-void handle_object_return();
+bool save_object_back_to_contents(LLViewerObject* object, const LLUUID& source_task_id);
+// <FS:Trish> Return Separately
+//void handle_object_return();
+void handle_object_return(bool separate = false);
+// </FS:Trish>
 void handle_object_delete();
 void handle_object_edit();
 void handle_object_edit_gltf_material();
@@ -124,7 +129,9 @@ bool for_sale_selection(LLSelectNode* nodep);
 void handle_toggle_flycam();
 
 void handle_object_sit_or_stand();
+void handle_object_sit(LLViewerObject* object, const LLVector3& offset);
 void handle_object_sit(const LLUUID& object_id);
+LLViewerObject* find_nearby_seat();
 void handle_give_money_dialog();
 bool enable_pay_object();
 bool enable_buy_object();

@@ -55,6 +55,8 @@
 		</menu>
 		<menu_item_check label="Steuerung" name="Movement Controls"/>
 		<menu_item_check label="Kamerasteuerung" name="Camera Controls"/>
+		<menu_item_call label="Kamera-Link kopieren" name="Copy Camera Link"/>
+		<menu_item_call label="Kamera-Lesezeichen" name="Camera Bookmarks"/>
 		<menu label="Avatar-Befinden" name="avhealth">
 			<menu_item_call label="Avatar-Animationen stoppen" name="Stop Animating My Avatar"/>
 			<menu_item_call label="Avatar-Animationen stoppen &amp; Skripten Rechte entziehen" name="Stop Animating My Avatar With Revoke"/>
@@ -157,9 +159,11 @@
 			<menu_item_check label="Sonnenuntergang" name="Sunset"/>
 			<menu_item_check label="Mitternacht" name="Midnight"/>
 			<menu_item_check label="Gemeinsame Umgebung verwenden" name="Use Shared Environment"/>
+			<menu_item_check label="Zur gemeinsamen Umgebung nach Teleport wechseln" name="Switch to Shared after teleport"/>
 			<menu_item_call label="Meine Umgebungen..." name="my_environs"/>
 			<menu_item_call label="Persönliche Beleuchtung..." name="adjustment_tool"/>
 			<menu_item_check label="Wolken pausieren" name="pause_clouds"/>
+			<menu_item_check label="Sound stummschalten/Stummschaltung aufheben" name="toggle_sound"/>
 			<menu label="Mehrfach-Import" name="WL Bulk Import">
 				<menu_item_call label="Tage..." name="WL Bulk Import Days"/>
 				<menu_item_call label="Himmel..." name="WL Bulk Import Skies"/>
@@ -220,12 +224,15 @@
 		<menu label="Skripte" name="Scripts">
 			<menu_item_call label="Skriptwarnungen/Fehler anzeigen" name="Script Debug"/>
 			<menu_item_call label="Skript-Info (Counter)" name="Script Info"/>
-			<menu_item_call label="Skripte rekompilieren (Mono)" name="Mono"/>
-			<menu_item_call label="Skripte rekompilieren (LSL)" name="LSL"/>
+			<menu_item_call label="LSL-Skripte rekompilieren (Mono)" name="Mono"/>
+			<menu_item_call label="LSL-Skripte rekompilieren (Altsystem LSL)" name="LSL"/>
+			<menu_item_call label="LSL Skripte rekompilieren (LSL auf Lua)" name="LSL on Luau"/>
+			<menu_item_call label="Lua-Skripte rekompilieren" name="Lua"/>
 			<menu_item_call label="Skripte zurücksetzen" name="Reset Scripts"/>
 			<menu_item_call label="Skripte auf ausführen einstellen" name="Set Scripts to Running"/>
 			<menu_item_call label="Skripte auf nicht ausführen einstellen" name="Set Scripts to Not Running"/>
 			<menu_item_call label="Skripte in Auswahl löschen" name="Remove Scripts From Selection"/>
+			<menu_item_check label="Skript-Editor-Server" name="Script Editor Server"/>
 		</menu>
 		<menu label="Pathfinding" name="Pathfinding">
 			<menu_item_call label="Regionsobjekte" name="pathfinding_linksets_menu_item"/>
@@ -296,7 +303,6 @@
 		<menu_item_call label="Firestorm Support-Gruppe beitreten" name="firestorm_support_group"/>
 		<menu_item_call label="Stundenplan Firestorm-Klassen" name="Firestorm Classes Schedule"/>
 		<menu_item_call label="Firestorm-Eventkalender" name="Firestorm Events Calendar"/>
-		<menu_item_check label="Anweisungen..." name="How To"/>
 		<menu_item_call label="[CURRENT_GRID]-Hilfe" name="current_grid_help"/>
 		<menu_item_call label="Über [CURRENT_GRID]" name="current_grid_about"/>
 		<menu_item_call label="Whitelist-Unterstützung" name="whitelist_folders"/>
@@ -325,6 +331,7 @@
 		<menu_item_check label="Tippen bei umgeleiteten Chat anzeigen" name="Show Redirected Chat Typing"/>
 		<menu_item_check label="Langen, umgeleiteten Chat aufteilen" name="Split Long Redirected Chat"/>
 		<menu_item_check label="Temporäre Anhänge erlauben" name="Allow Temporary Attachments"/>
+		<menu_item_check label="Durch @touchthis Objekte klicken" name="Click Through TouchThis Objects"/>
 		<menu_item_check label="Übergabe an #RLV-Ordner verbieten" name="Forbid Give to #RLV"/>
 		<menu_item_check label="Anziehen ersetzt nicht-gesperrte Kleidung" name="Wear Replaces Unlocked"/>
 		<menu_item_check label="Konsole" name="Console"/>
@@ -468,6 +475,7 @@
 			<menu_item_check label="Matrizen anzeigen" name="Show Matrices"/>
 			<menu_item_check label="Farbe unter Cursor anzeigen" name="Show Color Under Cursor"/>
 			<menu_item_check label="Speicher anzeigen" name="Show Memory"/>
+			<menu_item_check label="Status des Spiel-Controllers anzeigen" name="Show Game Controller State"/>
 			<menu_item_check label="Aktualisierungen an Objekten anzeigen" name="Show Updates"/>
 		</menu>
 		<menu label="Profiling/Telemetrie" name="Enable / Disable telemetry capture">
@@ -568,6 +576,7 @@
 			<menu_item_check label="Angehängte Partikel rendern" name="Render Attached Particles"/>
 			<menu_item_check label="Animierte Avatar-System-Kleidung rendern" name="Render Avatar Cloth"/>
 			<menu_item_check label="Sammeln von Vertex Buffern für Schrift aktivieren" name="Collect Font Vertex Buffers"/>
+			<menu_item_check label="Sammeln von Vertex Buffern für UI-Texturen aktivieren" name="Collect UI Image Vertex Buffers"/>
 			<menu_item_check label="Shader-Cache aktivieren" name="Enable Shader Cache"/>
 			<menu_item_call label="Shader-Cache bereinigen" name="Shader Cache Clear"/>
 		</menu>

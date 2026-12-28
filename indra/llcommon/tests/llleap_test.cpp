@@ -15,7 +15,9 @@
 #include "llleap.h"
 // STL headers
 // std headers
+#include <chrono>
 #include <functional>
+#include <thread>
 // external library headers
 // other Linden headers
 #include "../test/lltut.h"
@@ -29,8 +31,6 @@
 #include "StringVec.h"
 
 #if defined(LL_WINDOWS)
-#define sleep(secs) _sleep((secs) * 1000)
-
 // WOLF-300: It appears that driving a megabyte of data through an LLLeap pipe
 // causes Windows abdominal pain such that it later fails code-signing in some
 // mysterious way. Entirely suppressing these LLLeap tests pushes the failure
@@ -47,8 +47,8 @@ typedef std::vector<std::weak_ptr<LLLeap>> LLLeapVector;
 
 void waitfor(const LLLeapVector& instances, int timeout=60)
 {
-    int i;
-    for (i = 0; i < timeout; ++i)
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout);
+    for (;;)
     {
         // Every iteration, test whether any of the passed LLLeap instances
         // still exist (are still running).
@@ -65,20 +65,17 @@ void waitfor(const LLLeapVector& instances, int timeout=60)
         // still running, we're done.
         if (! found)
         {
-/*==========================================================================*|
-            std::cout << instances.size() << " LLLeap instances terminated in "
-                      << i << " seconds, proceeding" << std::endl;
-|*==========================================================================*/
             return;
         }
-        // Found an instance that's still running. Wait and pump LLProcess.
-        sleep(1);
+        tut::ensure(STRINGIZE("at least 1 of " << instances.size()
+                              << " LLLeap instances timed out ("
+                              << timeout << " seconds) without terminating"),
+                    std::chrono::steady_clock::now() < deadline);
+        // Keep async pipe transfers moving even when the OS pipe buffer is
+        // small. Measure the deadline independently of the polling interval.
         LLEventPumps::instance().obtain("mainloop").post(LLSD());
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    tut::ensure(STRINGIZE("at least 1 of " << instances.size()
-                          << " LLLeap instances timed out ("
-                          << timeout << " seconds) without terminating"),
-                i < timeout);
 }
 
 void waitfor(LLLeap* instance, int timeout=60)
@@ -190,7 +187,7 @@ namespace tut
             // computation, so I don't mind calling it twice.) Then take the
             // basename.
             reader_module(LLProcess::basename(
-                              reader.getName().substr(0, reader.getName().length()-3))),
+                              reader.getPath().string().substr(0, reader.getPath().string().length()-3))),
             PYTHON(LLStringUtil::getenv("PYTHON"))
         {
             ensure("Set PYTHON to interpreter pathname", !PYTHON.empty());
@@ -212,9 +209,9 @@ namespace tut
                                 "time.sleep(1)\n");
         LLLeapVector instances;
         instances.push_back(LLLeap::create(get_test_name(),
-                                           StringVec{PYTHON, script.getName()})->getWeak());
+                                           StringVec{PYTHON, script.getPath().string()})->getWeak());
         instances.push_back(LLLeap::create(get_test_name(),
-                                           StringVec{PYTHON, script.getName()})->getWeak());
+                                           StringVec{PYTHON, script.getPath().string()})->getWeak());
         // In this case we're simply establishing that two LLLeap instances
         // can coexist without throwing exceptions or bombing in any other
         // way. Wait for them to terminate.
@@ -229,7 +226,7 @@ namespace tut
                                 "import sys\n"
                                 "sys.stderr.write('''Hello from Python!\n"
                                 "note partial line''')\n");
-        StringVec vcommand{ PYTHON, script.getName() };
+        StringVec vcommand{ PYTHON, script.getPath().string() };
         CaptureLog log(LLError::LEVEL_INFO);
         waitfor(LLLeap::create(get_test_name(), vcommand));
         log.messageWith("Hello from Python!");
@@ -244,7 +241,7 @@ namespace tut
                                 "print('Hello from Python!')\n");
         CaptureLog log(LLError::LEVEL_WARN);
         waitfor(LLLeap::create(get_test_name(),
-                               StringVec{PYTHON, script.getName()}));
+                               StringVec{PYTHON, script.getPath().string()}));
         ensure_contains("error log line",
                         log.messageWith("invalid protocol"), "Hello from Python!");
     }
@@ -259,7 +256,7 @@ namespace tut
                                 "sys.stdout.write('Hello from Python!')\n");
         CaptureLog log(LLError::LEVEL_WARN);
         waitfor(LLLeap::create(get_test_name(),
-                               StringVec{PYTHON, script.getName()}));
+                               StringVec{PYTHON, script.getPath().string()}));
         ensure_contains("error log line",
                         log.messageWith("Discarding"), "Hello from Python!");
     }
@@ -273,7 +270,7 @@ namespace tut
                                 "sys.stdout.write('5a2:something')\n");
         CaptureLog log(LLError::LEVEL_WARN);
         waitfor(LLLeap::create(get_test_name(),
-                               StringVec{PYTHON, script.getName()}));
+                               StringVec{PYTHON, script.getPath().string()}));
         ensure_contains("error log line",
                         log.messageWith("invalid protocol"), "5a2:");
     }
@@ -298,13 +295,19 @@ namespace tut
         std::string BADPYTHON(PYTHON.substr(0, PYTHON.length()-1) + "x");
         CaptureLog log;
         std::string threw = catch_what<LLLeap::Error>([&BADPYTHON](){
-                LLLeap::create("bad exe", BADPYTHON);
+                // <FS:Beq> The string overload takes a command line: quote paths with spaces.
+                // LLLeap::create("bad exe", BADPYTHON);
+                LLLeap::create("bad exe", "\"" + BADPYTHON + "\"");
+                // </FS:Beq>
             });
         ensure_contains("LLLeap::create() didn't throw", threw, "failed");
         log.messageWith("failed");
         log.messageWith(BADPYTHON);
         // try the suppress-exception variant
-        ensure("bad launch returned non-NULL", ! LLLeap::create("bad exe", BADPYTHON, false));
+        // <FS:Beq> Preserve the full executable path in the non-throwing case too.
+        // ensure("bad launch returned non-NULL", ! LLLeap::create("bad exe", BADPYTHON, false));
+        ensure("bad launch returned non-NULL", ! LLLeap::create("bad exe", "\"" + BADPYTHON + "\"", false));
+        // </FS:Beq>
     }
 
     // Generic self-contained listener: derive from this and override its
@@ -386,7 +389,7 @@ namespace tut
                                 "            else 'bad: ' + str(resp)\n"
                                 "send(pump='" << result.getName() << "', data=result)\n";});
         waitfor(LLLeap::create(get_test_name(),
-                               StringVec{PYTHON, script.getName()}));
+                               StringVec{PYTHON, script.getPath().string()}));
         result.ensure();
     }
 
@@ -445,7 +448,7 @@ namespace tut
                                 "        result = 'expected reqid=%s in %s' % (i, resp)\n"
                                 "        break\n"
                                 "send(pump='" << result.getName() << "', data=result)\n";});
-        waitfor(LLLeap::create(get_test_name(), StringVec{PYTHON, script.getName()}),
+        waitfor(LLLeap::create(get_test_name(), StringVec{PYTHON, script.getPath().string()}),
                 300);               // needs more realtime than most tests
         result.ensure();
     }
@@ -512,7 +515,7 @@ namespace tut
                                 "             (start, large[start:end], echoed[start:end]))\n"
                                 "sys.exit(1)\n";});
         waitfor(LLLeap::create(test_name,
-                               StringVec{PYTHON, script.getName(), stringize(size)}),
+                               StringVec{PYTHON, script.getPath().string(), stringize(size)}),
                 180);               // try a longer timeout
         result.ensure();
     }
@@ -657,4 +660,22 @@ namespace tut
         set_test_name("very large message");
         test_or_split(PYTHON, reader_module, get_test_name(), BUFFERED_LENGTH);
     }
+    // <FS:Beq> Exercise successful command-line parsing with quoted paths and arguments.
+    template<> template<>
+    void object::test<11>()
+    {
+        set_test_name("quoted command line");
+        NamedTempFile script("leap script with spaces ",
+                             "import sys\n"
+                             "print('quoted argument: ' + sys.argv[1], file=sys.stderr)\n",
+                             ".py");
+        // generic_string() avoids interpreting Windows path separators as escapes.
+        const std::string python = std::filesystem::path(PYTHON).generic_string();
+        const std::string command = "\"" + python + "\" \"" +
+                                    script.getPath().generic_string() + "\" \"argument with spaces\"";
+        CaptureLog log(LLError::LEVEL_INFO);
+        waitfor(LLLeap::create(get_test_name(), command));
+        log.messageWith("quoted argument: argument with spaces");
+    }
+    // </FS:Beq>
 } // namespace tut

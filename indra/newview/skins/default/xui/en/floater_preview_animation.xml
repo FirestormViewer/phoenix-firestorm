@@ -3,16 +3,22 @@
 <!-- <FS:Zi> This floater's height changes at runtime when display of advanced info changes:
 
     collapsed:
-    floater height = basic_info_panel.top + basic_info_panel.height      25 + 60
+    floater height = basic_info_panel.top + basic_info_panel.height      25 + 110
 
     expanded:
-    floater height = basic_info_panel.top + basic_info_panel.height + advanced_info_panel.height  25 + 60 + 56
+    floater height = basic_info_panel.top + basic_info_panel.height + advanced_info_panel.height  25 + 110 + 56
 
 -->
 
+<!-- <FS:AR> [FIRE-33029] Taller to fit the playback controls. Previous values:
+    floater height = basic_info_panel.top + basic_info_panel.height      25 + 60
+    floater height = basic_info_panel.top + basic_info_panel.height + advanced_info_panel.height  25 + 60 + 56
+    floater height="141"
+    basic_info_panel height="60"
+</FS:AR> [FIRE-33029] -->
 <floater
  legacy_header_height="18"
- height="141"
+ height="191"
  layout="topleft"
  name="preview_anim"
  help_topic="fs_animation_inventory_preview"
@@ -23,11 +29,17 @@
      name="Title">
         Animation: [NAME]
     </floater.string>
+    <!-- <FS:AR> [FIRE-33029] Animation preview playback controls -->
+    <floater.string
+     name="PlaybackTime">
+        [TIME] / [DURATION]s
+    </floater.string>
+    <!-- </FS:AR> [FIRE-33029] -->
 
     <!-- <FS:Zi> panel that holds the basic animation info and gives size hints to the code -->
     <panel
      follows="left|top|right"
-     height="60"
+     height="110"
      layout="topleft"
      left="0"
      name="basic_info_panel"
@@ -103,6 +115,121 @@
        <button.commit_callback
         function="PreviewAnim.Expand" />
     </button>
+
+    <!-- <FS:AR> [FIRE-33029] Animation preview playback controls, only usable while playing locally -->
+    <button
+     enabled="false"
+     follows="left|top"
+     height="20"
+     image_overlay="Play_Off"
+     layout="topleft"
+     left="8"
+     name="btn_play_pause"
+     tool_tip="Play or pause the local animation"
+     top_pad="6"
+     width="28">
+       <button.commit_callback
+        function="PreviewAnim.PlayPause" />
+    </button>
+    <button
+     enabled="false"
+     follows="left|top"
+     height="20"
+     image_overlay="Refresh_Off"
+     layout="topleft"
+     left_pad="3"
+     name="btn_loop"
+     toggle="true"
+     tool_tip="Repeat the loop, or turn off to play through to the end"
+     top_delta="0"
+     width="28">
+       <button.commit_callback
+        function="PreviewAnim.Loop" />
+    </button>
+    <slider_bar
+     enabled="false"
+     follows="left|top"
+     height="20"
+     increment="0.01"
+     initial_value="0"
+     layout="topleft"
+     left_pad="5"
+     max_val="1"
+     min_val="0"
+     name="playback_slider"
+     tool_tip="Drag to move through the animation"
+     top_delta="0"
+     width="139">
+       <slider_bar.commit_callback
+        function="PreviewAnim.Scrub" />
+    </slider_bar>
+    <text
+     type="string"
+     follows="left|top"
+     font="SansSerifSmall"
+     halign="right"
+     height="14"
+     layout="topleft"
+     left_pad="5"
+     name="playback_time"
+     top_delta="4"
+     width="96" />
+    <text
+     type="string"
+     follows="left|top"
+     font="SansSerif"
+     height="16"
+     layout="topleft"
+     left="10"
+     name="speed_label"
+     top_pad="12"
+     width="50">
+        Speed:
+    </text>
+    <button
+     enabled="false"
+     follows="left|top"
+     height="20"
+     label="-"
+     layout="topleft"
+     left_pad="5"
+     name="btn_slower"
+     tool_tip="Play slower"
+     top_delta="-2"
+     width="28">
+       <button.commit_callback
+        function="PreviewAnim.Speed"
+        parameter="slower" />
+    </button>
+    <text
+     type="string"
+     follows="left|top"
+     font="SansSerif"
+     halign="center"
+     height="16"
+     layout="topleft"
+     left_pad="5"
+     name="speed_value"
+     top_delta="2"
+     width="48">
+        1.00x
+    </text>
+    <button
+     enabled="false"
+     follows="left|top"
+     height="20"
+     label="+"
+     layout="topleft"
+     left_pad="5"
+     name="btn_faster"
+     tool_tip="Play faster"
+     top_delta="-2"
+     width="28">
+       <button.commit_callback
+        function="PreviewAnim.Speed"
+        parameter="faster" />
+    </button>
+    <!-- </FS:AR> [FIRE-33029] -->
 </panel>
 
 <!-- <FS:Zi> panel that holds the (optional) advanced animation info and gives size hints to the code -->

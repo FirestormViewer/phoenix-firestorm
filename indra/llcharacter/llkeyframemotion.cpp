@@ -43,8 +43,6 @@
 #include "message.h"
 #include "llfilesystem.h"
 
-#include "nd/ndexceptions.h" // <FS:ND/> For nd::exceptions::xran
-
 //-----------------------------------------------------------------------------
 // Static Definitions
 //-----------------------------------------------------------------------------
@@ -591,7 +589,7 @@ LLMotion::LLMotionInitStatus LLKeyframeMotion::onInitialize(LLCharacter *charact
         }
         else
         {
-            LL_WARNS() << "Failed to allocate buffer: " << anim_file_size << mID << LL_ENDL;
+            LL_WARNS() << "Failed to allocate buffer: " << anim_file_size << " " << mID << LL_ENDL;
         }
         delete anim_file;
         anim_file = NULL;
@@ -676,6 +674,7 @@ bool LLKeyframeMotion::onActivate()
     }
 
     mLastLoopedTime = 0.f;
+    mPlaybackTail = false; // <FS:AR/> [FIRE-33029] Animation preview playback controls
 
     return true;
 }
@@ -700,7 +699,10 @@ bool LLKeyframeMotion::onUpdate(F32 time, U8* joint_mask)
         {
             mLastLoopedTime = llmin(mJointMotionList->mDuration, mLastLoopedTime + time - mLastUpdateTime);
         }
-        else if (time > mJointMotionList->mLoopOutPoint)
+        // <FS:AR> [FIRE-33029] Animation preview playback controls
+        //else if (time > mJointMotionList->mLoopOutPoint)
+        else if (time > mJointMotionList->mLoopOutPoint && !mPlaybackTail)
+        // </FS:AR> [FIRE-33029]
         {
             if ((mJointMotionList->mLoopOutPoint - mJointMotionList->mLoopInPoint) == 0.f)
             {
@@ -819,6 +821,14 @@ void LLKeyframeMotion::setStopTime(F32 time)
         }
         mStopTimestamp = llmax(time,
             (time - loop_fraction_time) + (mJointMotionList->mDuration - mJointMotionList->mLoopInPoint) - getEaseOutDuration());
+
+        // <FS:AR> [FIRE-33029] Animation preview playback controls
+        // stopped while showing the part after loop out, so there is no loop cycle left to finish
+        if (mLastLoopedTime > mJointMotionList->mLoopOutPoint)
+        {
+            mStopTimestamp = llmax(time, mActivationTimestamp + mJointMotionList->mDuration - getEaseOutDuration());
+        }
+        // </FS:AR> [FIRE-33029]
     }
 }
 
@@ -2476,7 +2486,7 @@ void LLKeyframeMotion::onLoadComplete(const LLUUID& asset_uuid,
 
             // <FS:ND> Handle invalid files that cannot be properly loaded
             }
-            catch( nd::exceptions::xran &ex )
+            catch (const std::exception& ex)
             {
                 // Maybe delete the file from the VFS here? It's corrupt, deleting it should be harmless?
 

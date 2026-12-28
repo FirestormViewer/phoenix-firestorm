@@ -304,6 +304,16 @@ bool LLDragHandle::handleMouseUp(S32 x, S32 y, MASK mask)
 }
 
 
+// <FS:Trish> Pinned floater flashing hint
+void LLDragHandle::onMouseCaptureLost()
+{
+    if (LLFloater* parent = dynamic_cast<LLFloater*>(getParent()))
+    {
+        parent->showPinnedHint(false);
+    }
+}
+// </FS:Trish>
+
 bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
 {
     bool    handled = false;
@@ -336,6 +346,19 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
                 return false;
             }
         }
+
+        // <FS:Trish> Pinned floater hint
+        if (parent && parent->isPinned() && !parent->isMinimized())
+        {
+            const S32 HINT_DIFF = 4; // a click with a slightly shaky hand is not a drag
+            if (llabs(delta_x) > HINT_DIFF || llabs(delta_y) > HINT_DIFF)
+            {
+                parent->showPinnedHint(true);
+            }
+            getWindow()->setCursor(UI_CURSOR_ARROW);
+            return true;
+        }
+        // </FS:Trish>
 
         LLRect original_rect = getParent()->getRect();
         LLRect translated_rect = getParent()->getRect();

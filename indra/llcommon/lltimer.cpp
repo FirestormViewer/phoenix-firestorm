@@ -37,15 +37,10 @@
 #   include "llwin32headers.h"
 #elif LL_LINUX || LL_DARWIN
 #   include <errno.h>
-#   include <sys/time.h>
+#   include <time.h>
 #else
 #   error "architecture not supported"
 #endif
-
-//
-// Locally used constants
-//
-const U64 SEC_TO_MICROSEC_U64 = 1000000;
 
 //---------------------------------------------------------------------------
 // Globals and statics
@@ -234,7 +229,6 @@ F64 calc_clock_frequency()
 
 
 #if LL_LINUX || LL_DARWIN
-// Both Linux and Mac use gettimeofday for accurate time
 F64 calc_clock_frequency()
 {
     return 1000000.0; // microseconds, so 1 MHz.
@@ -242,25 +236,29 @@ F64 calc_clock_frequency()
 
 U64 get_clock_count()
 {
-    // Linux clocks are in microseconds
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    return tv.tv_sec*SEC_TO_MICROSEC_U64 + tv.tv_usec;
+    // Count time spent suspended, as before, while ignoring wall-clock steps.
+#if LL_DARWIN
+    constexpr clockid_t clock_id = CLOCK_MONOTONIC_RAW;
+#else
+    constexpr clockid_t clock_id = CLOCK_BOOTTIME;
+#endif
+    timespec now;
+    const int result = clock_gettime(clock_id, &now);
+    llassert_always(result == 0);
+    return U64(now.tv_sec) * USEC_PER_SEC + now.tv_nsec / 1000;
 }
 #endif
 
 
 TimerInfo::TimerInfo()
-:   mClockFrequency(0.0),
-    mTotalTimeClockCount(0),
-    mLastTotalTimeClockCount(0)
-{}
+{
+    update();
+}
 
 void TimerInfo::update()
 {
     mClockFrequency = calc_clock_frequency();
     mClockFrequencyInv = 1.0/mClockFrequency;
-    mClocksToMicroseconds = mClockFrequencyInv;
 }
 
 TimerInfo& get_timer_info()
@@ -271,47 +269,14 @@ TimerInfo& get_timer_info()
 
 ///////////////////////////////////////////////////////////////////////////////
 
-// returns a U64 number that represents the number of
-// microseconds since the Unix epoch - Jan 1, 1970
+// Returns monotonic microseconds anchored to the Unix epoch on first use.
 U64MicrosecondsImplicit totalTime()
 {
-    U64 current_clock_count = get_clock_count();
-    if (!get_timer_info().mTotalTimeClockCount || get_timer_info().mClocksToMicroseconds.value() == 0)
-    {
-        get_timer_info().update();
-        get_timer_info().mTotalTimeClockCount = current_clock_count;
-
-#if LL_WINDOWS
-        // Sync us up with local time (even though we PROBABLY don't need to, this is how it was implemented)
-        // Unix platforms use gettimeofday so they are synced, although this probably isn't a good assumption to
-        // make in the future.
-
-        get_timer_info().mTotalTimeClockCount = (U64)(time(NULL) * get_timer_info().mClockFrequency);
-#endif
-
-        // Update the last clock count
-        get_timer_info().mLastTotalTimeClockCount = current_clock_count;
-    }
-    else
-    {
-        if (current_clock_count >= get_timer_info().mLastTotalTimeClockCount)
-        {
-            // No wrapping, we're all okay.
-            get_timer_info().mTotalTimeClockCount += current_clock_count - get_timer_info().mLastTotalTimeClockCount;
-        }
-        else
-        {
-            // We've wrapped.  Compensate correctly
-            get_timer_info().mTotalTimeClockCount += (0xFFFFFFFFFFFFFFFFULL - get_timer_info().mLastTotalTimeClockCount) + current_clock_count;
-        }
-
-        // Update the last clock count
-        get_timer_info().mLastTotalTimeClockCount = current_clock_count;
-    }
-
-    // Return the total clock tick count in microseconds.
-    U64Microseconds time(get_timer_info().mTotalTimeClockCount*get_timer_info().mClocksToMicroseconds);
-    return time;
+    // Anchor once so elapsed measurements ignore wall-clock adjustments.
+    static const auto epoch_offset = std::chrono::system_clock::now().time_since_epoch()
+                                  - std::chrono::steady_clock::now().time_since_epoch();
+    const auto elapsed = epoch_offset + std::chrono::steady_clock::now().time_since_epoch();
+    return U64Microseconds(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
 }
 
 
@@ -319,11 +284,6 @@ U64MicrosecondsImplicit totalTime()
 
 LLTimer::LLTimer()
 {
-    if (!get_timer_info().mClockFrequency)
-    {
-        get_timer_info().update();
-    }
-
     mStarted = true;
     reset();
 }
@@ -346,9 +306,9 @@ void LLTimer::cleanupClass()
 // static
 U64MicrosecondsImplicit LLTimer::getTotalTime()
 {
-    // simply call into the implementation function.
-    U64MicrosecondsImplicit total_time = totalTime();
-    return total_time;
+    // Unix timestamps must follow system-clock corrections and suspend/resume.
+    return U64Microseconds(std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
 }
 
 // static

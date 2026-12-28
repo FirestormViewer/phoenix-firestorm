@@ -41,6 +41,9 @@
  <line_editor default_text="Wpisz klucz Azure i kliknij na &quot;Weryfikuj&quot;" name="azure_api_key" />
  <line_editor default_text="Może być pusty dla usług globalnych" name="azure_api_region" />
  <button label="Weryfikuj" name="verify_azure_api_key_btn" />
+ <text name="google_api_key_label">
+  [https://docs.cloud.google.com/translate/docs/authentication#api-keys Klucz Google]:
+ </text>
  <line_editor default_text="Wpisz klucz Google API i kliknij na &quot;Weryfikuj&quot;" name="google_api_key" />
  <button label="Weryfikuj" name="verify_google_api_key_btn" />
  <text name="google_links_text">

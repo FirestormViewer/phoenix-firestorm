@@ -2,7 +2,7 @@
 <panel
  border="true"
  follows="all"
- height="480"
+ height="514"
  layout="topleft"
  left="1"
  top="1"
@@ -109,17 +109,17 @@
      width="250" />
 
     <button
-     top="40"
+     bottom="-20"
      enabled="true"
-     follows="left|top"
+     follows="left|bottom"
      halign="center"
      height="25"
      label="Reset All Settings"
      label_selected="Reset All Settings..."
+     layout="topleft"
      left="30"
      mouse_opaque="true"
      name="clear_settings"
-     scale_image="true"
      width="250" >
         <button.commit_callback
          function="Pref.ClearSettings" />

@@ -740,6 +740,9 @@ Se você acredita que isso é um erro, entre em contato com support@secondlife.c
 	<string name="BUTTON_HELP">
 		Mostrar ajuda
 	</string>
+	<string name="BUTTON_PIN">
+		Fixar posição e tamanho
+	</string>
 	<string name="BUTTON_SNOOZE">
 		Adiar temporariamente
 	</string>
@@ -1232,6 +1235,9 @@ https://www.firestormviewer.org/support para obter ajuda com este problema.
 	<string name="ScriptQuestionCautionChatDenied">
 		"[OBJECTNAME]", um objeto de "[OWNERNAME]", em [REGIONNAME] [REGIONPOS], teve permissão negada para: [PERMISSIONS].
 	</string>
+	<string name="ScriptTakeMoneyCaution">
+		O objeto “&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;” deseja acesso à sua conta Linden Dollar. Se você permitir, ele poderá sacar dinheiro da conta a qualquer momento ou esvaziá-la completamente sem qualquer aviso prévio.
+	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		Se você permitir acesso à sua conta, também estará permitindo que o objeto:
 	</string>
@@ -1280,6 +1286,9 @@ https://www.firestormviewer.org/support para obter ajuda com este problema.
 	</string>
 	<string name="ChangeEnvSettings">
 		Alterar as configurações do ambiente
+	</string>
+	<string name="UseGameControlInputs">
+		Usar entradas do controle de jogo.
 	</string>
 	<string name="SnapshotSavedToDisk">Captura salva: [FILENAME]</string>
 	<string name="NotConnected">
@@ -1662,7 +1671,25 @@ https://www.firestormviewer.org/support para obter ajuda com este problema.
 		Pressione ESC para sair do Mouselook
 	</string>
 	<string name="InventoryNoMatchingItems">
-		Não encontrou o que procura? Tente [secondlife:///app/search/all/[SEARCH_TERM] Buscar].
+		Nenhum item correspondente.
+	</string>
+	<string name="CompressingInventoryCache">
+		Compactando o cache do inventário...
+	</string>
+	<string name="ShutdownCleanup">
+		Liberando recursos...
+	</string>
+	<string name="ReorderClothingTooltip">
+		Arraste para reordenar as camadas ou use as setas
+	</string>
+	<string name="Validator_ShouldBeNewLineOrASCIINoPipe">
+		O caractere [CH] na posição [NR] deve ser ASCII imprimível (exceto barra vertical) ou quebra de linha
+	</string>
+	<string name="ExternalEditorFailedToStart">
+		Falha ao iniciar o servidor WebSocket. Verifique se a configuração ExternalWebsocketSyncEnable está ativada.
+	</string>
+	<string name="VSCodeLaunchFailed">
+		Falha ao iniciar o VS Code. Verifique se o comando &apos;code&apos; está disponível no PATH.
 	</string>
 	<string name="InventoryNoMatchingRecentItems">
 		Não encontrou o que procura? [secondlife:///app/inventory/filters Mostrar filtros].
@@ -5581,6 +5608,9 @@ Coloque o caminho do editor entre aspas
 	<string name="Command_FaceNearest_Label">
 		Olhar para avatar próximo
 	</string>
+	<string name="Command_CameraBookmarks_Label">
+		Marcadores de câmera
+	</string>
 	<string name="Command_360_Capture_Tooltip">
 		360° Tire uma foto equirretangular
 	</string>
@@ -5619,9 +5649,6 @@ Coloque o caminho do editor entre aspas
 	</string>
 	<string name="Command_Grid_Status_Tooltip">
 		Ver o status atual da grade
-	</string>
-	<string name="Command_HowTo_Tooltip">
-		Como executo tarefas comuns?
 	</string>
 	<string name="Command_Inventory_Tooltip">
 		Mostrar propriedade e uso (Ctrl+I)
@@ -5755,6 +5782,9 @@ Coloque o caminho do editor entre aspas
 	</string>
 	<string name="Command_FaceNearest_Tooltip">
 		Gire para o avatar na distância mais próxima dentro de 20m
+	</string>
+	<string name="Command_CameraBookmarks_Tooltip">
+		Salvar visões da câmera e voltar a elas, ou reproduzi-las como uma tour
 	</string>
 	<string name="Command_Group_Titles_Tooltip">
 		Alterar o título do grupo atual
@@ -6149,6 +6179,33 @@ Seção de suporte do site Secondlife.com e relate o problema.
 	</string>
 	<string name="FSCameraPositionCopied">
 		A posição da câmera [POS] foi copiada para a área de transferência.
+	</string>
+	<string name="FSCmdLineCamBookmarkUsage">
+		Marcadores de câmera (uso: cmd add [name], cmd follow [name], cmd followturn [name], cmd go [name], cmd print [name], cmd tour [name], cmd stop, cmd list). Print diz o link da visão atual, ou de um marcador, no chat próximo. Follow mantém a câmera relativa ao que ela acompanha: um foco com Alt+clique, o objeto selecionado ou o seu avatar; followturn também gira com ele. A palavra do comando é a configuração FSCmdLineCamBookmark.
+	</string>
+	<string name="FSCmdLineCamBookmarkAdded">
+		Marcador de câmera '[NAME]' adicionado: [LINK]
+	</string>
+	<string name="FSCmdLineCamBookmarkGo">
+		Indo para o marcador de câmera '[NAME]'.
+	</string>
+	<string name="FSCmdLineCamBookmarkNotFound">
+		Nenhum marcador de câmera corresponde a '[NAME]'.
+	</string>
+	<string name="FSCmdLineCamBookmarkRlvLocation">
+		Não é possível publicar o link da câmera: os nomes das regiões estão ocultos pelo RLVa.
+	</string>
+	<string name="FSCmdLineCamTourNotFound">
+		Nenhuma tour de câmera corresponde a '[NAME]'.
+	</string>
+	<string name="FSCmdLineCamTourPlaying">
+		Reproduzindo a tour de câmera '[NAME]'. Pressione ESC para encerrar.
+	</string>
+	<string name="FSCmdLineCamTourStopped">
+		Tour de câmera interrompida.
+	</string>
+	<string name="FSCmdLineCamBookmarkList">
+		Marcadores de câmera: [BOOKMARKS]. Tours de câmera: [TOURS].
 	</string>
 	<string name="FSCmdLineDrawDistanceSet">
 		A distância de desenho foi definida como [DISTANCE]m.
@@ -6671,6 +6728,12 @@ Sua posição atual: [AVATAR_POS]
 	<string name="FSUrlEntryWearLabel">
 		Arrastar pastas do inventário
 	</string>
+	<string name="FSUrlEntryCameraLabel">
+		Visão da câmera em
+	</string>
+	<string name="TooltipFSUrlEntryCamera">
+		Clique para mover a câmera para esta visão
+	</string>
 	<string name="TexturePickerOutfitHeader">
 		Foto do visual
 	</string>
@@ -6737,5 +6800,8 @@ Sua posição atual: [AVATAR_POS]
 	</string>
 	<string name="FSAvatarAlignToggleFull">
 		Completo
+	</string>
+	<string name="FSMacOSNewViewerInstance">
+		Nova instância do viewer
 	</string>
 </strings>

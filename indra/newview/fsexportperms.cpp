@@ -42,18 +42,20 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
         LL_WARNS("export") << "No node, bailing!" << LL_ENDL;
         return false;
     }
-    bool exportable = false;
+    bool exportable{ false };
 
+    LLGridManager*  grid_manager = LLGridManager::getInstance();
     LLViewerObject* object = node->getObject();
-    if (LLGridManager::getInstance()->isInSecondLife())
+    if (grid_manager->isInSecondLife())
     {
         LLUUID creator(node->mPermissions->getCreator());
         exportable = (object->permYouOwner() && gAgentID == creator);
         if (!exportable)
         {
-            // Megaprim check
-            F32 max_object_size = LLWorld::getInstance()->getRegionMaxPrimScale();
-            LLVector3 vec = object->getScale();
+            // Megaprim check - either your own or the ones created by Zwagoth Klaar
+            // that have been released in 2008 with full perms, effectively considered in the public domain.
+            const F32 max_object_size = LLWorld::getInstance()->getRegionMaxPrimScale();
+            const LLVector3& vec = object->getScale();
             if (vec.mV[VX] > max_object_size || vec.mV[VY] > max_object_size || vec.mV[VZ] > max_object_size)
             {
                 exportable = (creator == LLUUID("7ffd02d0-12f4-48b4-9640-695708fd4ae4") // Zwagoth Klaar
@@ -62,7 +64,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
         }
     }
 #ifdef OPENSIM
-    else if (LLGridManager::getInstance()->isInOpenSim())
+    else if (grid_manager->isInOpenSim())
     {
         switch (LFSimFeatureHandler::instance().exportPolicy())
         {
@@ -89,17 +91,17 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
     if (exportable)
     {
         exportable = false;
-        LLVOVolume* volobjp = NULL;
+        LLVOVolume* volobjp{ nullptr };
 
         if (object->getPCode() == LL_PCODE_VOLUME)
         {
-            volobjp = (LLVOVolume *)object;
+            volobjp = static_cast<LLVOVolume*>(object);
         }
 
         if (volobjp && volobjp->isSculpted())
         {
             const LLSculptParams* sculpt_params = object->getSculptParams();
-            if (LLGridManager::getInstance()->isInSecondLife())
+            if (grid_manager->isInSecondLife())
             {
                 if (volobjp->isMesh())
                 {
@@ -124,7 +126,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
 
                     if (!exportable)
                     {
-                        LLUUID asset_id = sculpt_params->getSculptTexture();
+                        const LLUUID& asset_id = sculpt_params->getSculptTexture();
                         LLViewerInventoryCategory::cat_array_t cats;
                         LLViewerInventoryItem::item_array_t items;
                         LLAssetIDMatches asset_id_matches(asset_id);
@@ -134,7 +136,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
 
                         for (S32 i = 0; i < items.size() && !exportable; ++i)
                         {
-                            const LLPermissions perms = items[i]->getPermissions();
+                            const LLPermissions& perms = items[i]->getPermissions();
                             exportable = perms.getCreator() == gAgentID;
                         }
                     }
@@ -146,11 +148,11 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
                 }
             }
 #ifdef OPENSIM
-            else if (LLGridManager::getInstance()->isInOpenSim())
+            else if (grid_manager->isInOpenSim())
             {
                 if (sculpt_params && !volobjp->isMesh())
                 {
-                    LLUUID asset_id = sculpt_params->getSculptTexture();
+                    const LLUUID& asset_id = sculpt_params->getSculptTexture();
                     LLViewerInventoryCategory::cat_array_t cats;
                     LLViewerInventoryItem::item_array_t items;
                     LLAssetIDMatches asset_id_matches(asset_id);
@@ -160,7 +162,7 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
 
                     for (S32 i = 0; i < items.size() && !exportable; ++i)
                     {
-                        const LLPermissions perms = items[i]->getPermissions();
+                        const LLPermissions& perms = items[i]->getPermissions();
                         switch (LFSimFeatureHandler::instance().exportPolicy())
                         {
                             case EXPORT_ALLOWED:
@@ -203,9 +205,9 @@ bool FSExportPermsCheck::canExportNode(LLSelectNode* node, bool dae)
 #error "You didn't think it would be that easy, did you? :P"
 #endif
 
-bool FSExportPermsCheck::canExportAsset(LLUUID asset_id, std::string* name, std::string* description)
+bool FSExportPermsCheck::canExportAsset(const LLUUID& asset_id, std::string* name, std::string* description)
 {
-    bool exportable = false;
+    bool exportable { false };
     LLViewerInventoryCategory::cat_array_t cats;
     LLViewerInventoryItem::item_array_t items;
     LLAssetIDMatches asset_id_matches(asset_id);
@@ -215,7 +217,7 @@ bool FSExportPermsCheck::canExportAsset(LLUUID asset_id, std::string* name, std:
                                     LLInventoryModel::INCLUDE_TRASH,
                                     asset_id_matches);
 
-    if (items.size())
+    if (!items.empty())
     {
         // use the name of the first match
         (*name) = items[0]->getName();
@@ -223,7 +225,7 @@ bool FSExportPermsCheck::canExportAsset(LLUUID asset_id, std::string* name, std:
 
         for (S32 i = 0; i < items.size() && !exportable; ++i)
         {
-            LLPermissions perms = items[i]->getPermissions();
+            const LLPermissions& perms = items[i]->getPermissions();
 #ifdef OPENSIM
             if (LLGridManager::getInstance()->isInOpenSim())
             {

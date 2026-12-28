@@ -82,7 +82,13 @@ ParticleEditor::ParticleEditor(const LLSD& key) : LLFloater(key)
 
 ParticleEditor::~ParticleEditor()
 {
-    LL_DEBUGS() << "destroying particle editor " << mObject->getID() << LL_ENDL;
+    LL_DEBUGS() << "destroying particle editor " << (mObject ? mObject->getID() : LLUUID::null) << LL_ENDL;
+
+    if (mPicking)
+    {
+        LLToolObjPicker::getInstance()->setExitCallback(nullptr, nullptr);
+        LLToolMgr::getInstance()->clearTransientTool();
+    }
 
     clearParticles();
 }
@@ -223,7 +229,7 @@ void ParticleEditor::clearParticles()
 
 void ParticleEditor::updateParticles()
 {
-    if (!mObject)
+    if (!mObject || mObject->isDead())
         return;
 
     clearParticles();
@@ -368,6 +374,7 @@ void ParticleEditor::onTargetPickerButtonClicked()
 // inspired by the LLFloaterReporter object picker
 void ParticleEditor::startPicking()
 {
+    mPicking = true;
     LLToolObjPicker::getInstance()->setExitCallback(ParticleEditor::onTargetPicked, this);
     LLToolMgr::getInstance()->setTransientTool(LLToolObjPicker::getInstance());
 }
@@ -376,6 +383,7 @@ void ParticleEditor::startPicking()
 void ParticleEditor::onTargetPicked(void* userdata)
 {
     ParticleEditor* self = (ParticleEditor*)userdata;
+    self->mPicking = false;
 
     LLToolMgr::getInstance()->clearTransientTool();
 
@@ -600,7 +608,7 @@ void ParticleEditor::callbackReturned(const LLUUID& inventoryItemID)
     {
         std::string script = createScript();
 
-        LLResourceUploadInfo::ptr_t uploadInfo(std::make_shared<LLScriptAssetUpload>(mObject->getID(), inventoryItemID, LLScriptAssetUpload::MONO, true, LLUUID::null, script,
+        LLResourceUploadInfo::ptr_t uploadInfo(std::make_shared<LLScriptAssetUpload>(mObject->getID(), inventoryItemID, "mono", true, LLUUID::null, script,
             [this](LLUUID itemId, LLUUID, LLUUID, LLSD response) {
                 this->scriptInjectReturned();
             }, nullptr));
@@ -622,9 +630,9 @@ void ParticleEditor::scriptInjectReturned()
     mMainPanel->setEnabled(true);
 
     // play it safe, because some time may have passed
-    if (LLViewerObject* object = gObjectList.findObject(mObject->getID()); object && mObject&& !mObject->isDead())
+    if (mObject && !mObject->isDead())
     {
-        mObject->saveScript(mParticleScriptInventoryItem, true, false);
+        mObject->saveScript(mParticleScriptInventoryItem, true, false, LLUUID::null);
         LLNotificationsUtil::add("ParticleScriptInjected");
     }
     else

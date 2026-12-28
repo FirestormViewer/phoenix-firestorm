@@ -140,6 +140,10 @@
 „[ERROR_CODE]「
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
+	<notification name="CannotPasteFolderIntoSelf">
+		你無法將資料夾貼到它自己或它的子資料夾中。
+		<usetemplate name="okbutton" yestext="確定"/>
+	</notification>
 	<notification name="InvalidKeystroke">
 輸入的按鍵無效。
 [REASON]
@@ -326,6 +330,37 @@
 	<notification name="GroupBanUserOnBanlist">
 		有些居民因為被封鎖所以沒有收到邀請。
 	</notification>
+	<notification name="FSBanFromAllGroups">
+		你即將在你有封鎖權限的全部 [COUNT] 個群組中封鎖 [AVATAR_NAME]：
+
+[GROUPS]
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="封鎖"/>
+	</notification>
+	<notification name="FSUnbanFromAllGroups">
+		你即將解除 [AVATAR_NAME] 在你有封鎖權限的全部 [COUNT] 個群組中的封鎖：
+
+[GROUPS]
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="解除封鎖"/>
+	</notification>
+	<notification name="FSBanFromAllGroupsStarted">
+		正在更新 [AVATAR_NAME] 在 [COUNT] 個群組中的封鎖狀態，一次處理一個群組。完成後會提供報告。
+	</notification>
+	<notification name="FSBanFromAllGroupsReport">
+		[AVATAR_NAME] 已在 [COUNT] 個群組中的 [DONE] 個遭到封鎖。
+
+已封鎖：[SUCCEEDED]
+
+失敗：[FAILED]
+		<usetemplate name="okbutton" yestext="確定"/>
+	</notification>
+	<notification name="FSUnbanFromAllGroupsReport">
+		[AVATAR_NAME] 在 [COUNT] 個群組中的 [DONE] 個已被解除封鎖。
+
+已解除：[SUCCEEDED]
+
+失敗：[FAILED]
+		<usetemplate name="okbutton" yestext="確定"/>
+	</notification>
 	<notification name="AttachmentDrop">
 		你即將卸除你的附件。
 	你確定你要繼續？
@@ -488,7 +523,7 @@
 		你需要[COST] L$才能把相片存入你的庫存。 你可以購買L$，或者不存入庫存，而把相片存到你的電腦。
 	</notification>
 	<notification name="ErrorCannotAffordUpload">
-		上傳這個物件需要花費[COSTL$]。
+		上傳這個物件需要花費[COST]L$。
 	</notification>
 	<notification name="ErrorEncodingImage">
 		無法對圖像進行編碼，原因：[REASON]
@@ -637,6 +672,10 @@
 	<notification name="SaveChanges">
 		儲存變更？
 		<usetemplate canceltext="取消" name="yesnocancelbuttons" notext="不要儲存" yestext="儲存"/>
+	</notification>
+	<notification name="SaveScriptChanges">
+		是否儲存 [NAME] 的變更？
+		<usetemplate canceltext="取消" name="yesnocancelbuttons" notext="不儲存" yestext="儲存"/>
 	</notification>
 	<notification name="DeleteNotecard">
 		您確定要刪除這張記事卡嗎？
@@ -1621,9 +1660,7 @@
 		你的人物很快將會出現。
 
 用方向鍵行走。
-任何時候你都可按 F1 鍵檢視幫助，進一步瞭解 [CURRENT_GRID]。
-請選擇男性或女性化身。
-以後你仍可改變這個選擇。
+請選擇男性或女性化身。 以後你仍可改變這個選擇。
 		<usetemplate name="okcancelbuttons" notext="女性" yestext="男性"/>
 	</notification>
 	<notification name="CantTeleportToGrid">
@@ -1837,6 +1874,8 @@ SHA1指紋：[MD5_DIGEST]
 	</notification>
 	<notification name="PauseForUpdate">
 		必須用[VERSION]版本登錄。
+發行說明: [URL]
+
 點選「確定」開始下載並安裝。
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
@@ -1846,11 +1885,15 @@ SHA1指紋：[MD5_DIGEST]
 	</notification>
 	<notification name="OptionalUpdateReady">
 		[VERSION]版本已下載，可以開始安裝。
+發行說明: [URL]
+
 點選「確定」開始安裝。
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		[VERSION]版本已下載，可以開始安裝。
+發行說明: [URL]
+
 繼續？
 		<usetemplate canceltext="暫時不要" name="yesnocancelbuttons" notext="略過" yestext="安裝"/>
 	</notification>
@@ -2261,6 +2304,7 @@ URL:[UNTRUSTED_URL]
 		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
 	<notification name="EstateParcelEnvironmentOverride">
+		[ESTATENAME]
 		禁用此選項將移除地塊所有者新增到他們地塊的任何自訂環境設定。如有必要，請與地塊所有者討論。
 繼續嗎？
 		<usetemplate name="okcancelbuttons" notext="取消" yestext="確定"/>
@@ -3228,7 +3272,7 @@ URL：[AUDIOURL]
 	</notification>
 	<notification name="NotSafe">
 		這塊土地允許傷害。
-在這裡你可能會受傷害。 你如果死亡，會被瞬間傳送回你的家。
+在這裡你可能會受傷害。 你如果死亡，可能會被瞬間傳送到你的家、區域傳送樞紐或地塊降落點。
 	</notification>
 	<notification name="NoFly">
 		這區域禁止飛行。
@@ -3279,6 +3323,10 @@ URL：[AUDIOURL]
 		你所欲前往的區域含有超過你當前偏好的分級的內容。  你可以到「我自己 &gt; 偏好設定 &gt; 一般設定」變更你的偏好設定。
 
 完整的年齡分級資訊請存取這裡 [https://community.secondlife.com/knowledgebase/deutsche-knowledge-base/inhaltseinstufungen-r90/]
+	</notification>
+	<notification name="RegionTPAccessBlocked_NotifyAdultsOnly">
+		你所嘗試前往的區域被評為 [REGIONMATURITY_CAP] 等級，你的帳戶類型無法造訪此區域。
+		<usetemplate name="okbutton" yestext="確定"/>
 	</notification>
 	<notification name="RegionAboutToShutdown">
 	您正試圖進入的區域即將關閉。
@@ -3645,7 +3693,7 @@ URL：[AUDIOURL]
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		警告：物件「&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;」請求訪問你的林登幣賬戶，以便從中提取資金。如果你允許，它將能夠隨時提取你賬戶中的部分或全部資金，而不會再給出任何警告或請求。
+		警告：[WARNINGS]
 
 在決定是否允許此訪問之前，請務必了解該物件的性質以及它為何提出這樣的請求。此外，仔細考慮你是否信任這個物件的創造者。如果你對此沒有把握，請點擊「拒絕」以防止任何未經授權的資金提取。
 
@@ -5341,7 +5389,7 @@ switch語句在沒有預設標籤情況下的行為不正確已被修正。
 		<usetemplate canceltext="取消" name="yesnocancelbuttons" notext="目前模式" yestext="所有模式"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		這將刪除所有先前聊天的內容記錄。 過去聊天曆史不受影響。 資料夾 [FOLDER] 所有副檔名 .txt 和 txt.backup 的檔案都將刪除。
+		這會刪除本機的聊天記錄檔，以及已下載的聊天服務歷史。遠端記錄仍會保留，但記錄刪除界線（含）以下的服務資料列會繼續隱藏在本機。過去的對話清單不受影響。
 		<usetemplate ignoretext="刪除聊天內容記錄前先向我確認。" name="okcancelignore" notext="取消" yestext="確定"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
@@ -5366,12 +5414,6 @@ switch語句在沒有預設標籤情況下的行為不正確已被修正。
 		<form name="form">
 			<button name="Continue" text="繼續"/>
 			<button name="Cancel" text="取消"/>
-		</form>
-	</notification>
-	<notification name="LSLColorCopiedToClipboard">
-		LSL顏色程式碼已複製到剪貼簿。現在可以將其貼上到LSL指令碼中並使用。
-		<form name="form">
-			<ignore name="ignore" text="一個LSL顏色程式碼已被複制到剪貼簿。"/>
 		</form>
 	</notification>
 	<notification name="FSBWTooHigh">
@@ -5608,7 +5650,7 @@ Flickr 驗證失敗。請重試並檢查輸入的程式碼。
 由於伺服器負載限制，此批次變更可能需要較長時間才能生效，部分好友可能會暫時無法正常查看您的在線狀態。
 		<usetemplate name="okcancelbuttons" notext="取消" yestext="確定"/>
 	</notification>
-	<notification name="GlobalOnlineStatusToggle">
+	<notification name="GlobalOnlineStatusToggleInfo">
 		根據伺服器負載情況，切換在線狀態的可見性可能需要一段時間才能生效。
 		<usetemplate ignoretext="提醒我切換在線狀態的可見性可能需要一些時間。" name="okignore" yestext="確定"/>
 	</notification>
@@ -6077,5 +6119,128 @@ https://wiki.firestormviewer.org/fs_media#one_or_more_viewer_processes_are_curre
 		無法建立裝扮收藏資料夾「[FOLDER_NAME]」。
 資料夾名稱不能包含 / 或 \。
 		<usetemplate name="okbutton" yestext="確定"/>
+	</notification>
+	<notification name="ExternalEditorServerStarted">
+		外部編輯器伺服器已在埠 [PORT] 上啟動。
+	</notification>
+	<notification name="ExternalEditorServerFailed">
+		無法在埠 [PORT] 上啟動外部編輯器伺服器。
+	</notification>
+	<notification name="ExternalEditorServerStopped">
+		外部編輯器伺服器已停止。
+	</notification>
+	<notification name="ChatServiceHistoryDeleteFailed">
+		部分本機歷史紀錄無法安全刪除。在「清除聊天內容」成功之前，歷史紀錄將維持隱藏。
+	</notification>
+	<!-- 相機連結 -->
+	<notification name="FSCameraLinkTeleport">
+		這個相機視角位於 &lt;nolink&gt;[REGION]&lt;/nolink&gt;。要傳送到該處，並在抵達後顯示這個視角嗎？
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="傳送"/>
+	</notification>
+	<notification name="FSCameraLinkCopied">
+		&lt;nolink&gt;[REGION]&lt;/nolink&gt; 的相機連結已複製到剪貼簿。
+	</notification>
+	<notification name="FSCameraLinkInvalid">
+		這個相機連結無效：其區域、位置、焦點或視野範圍缺少或超出範圍。
+	</notification>
+	<notification name="FSCameraLinkNoRegion">
+		無法建立相機連結：相機不在任何區域中。
+	</notification>
+	<notification name="FSCameraLinkRlvCamera">
+		無法跟隨相機連結：您的相機受到 RLVa 限制。
+	</notification>
+	<notification name="FSCameraLinkRlvDistance">
+		無法跟隨相機連結：該視角超出 RLVa 允許的距離。
+	</notification>
+	<notification name="FSCameraLinkRlvTeleport">
+		無法跟隨相機連結：傳送受到 RLVa 限制。
+	</notification>
+	<notification name="FSCameraLinkRlvLocation">
+		無法建立相機連結：區域名稱已被 RLVa 隱藏。
+	</notification>
+	<notification name="FSCameraLinkGaveUp">
+		已放棄 &lt;nolink&gt;[REGION]&lt;/nolink&gt; 的相機視角：您未在一分鐘內抵達該區域。
+	</notification>
+	<notification name="FSCameraLinkTargetGone">
+		追蹤目標已消失，相機已移到最初的追蹤點。
+	</notification>
+	<notification name="FSCameraLinkTargetLost">
+		追蹤目標已遺失，相機留在原地。按 ESC 返回。
+	</notification>
+	<notification name="FSCameraLinkNoTarget">
+		沒有可追蹤的目標：請先 Alt 點擊物件或化身（或選取物件），再儲存相機視角。
+	</notification>
+	<notification name="FSCameraLinkTargetTooFar">
+		目標離相機太遠。請先將相機移近一些。
+	</notification>
+	<notification name="FSCameraTourInterfaceHidden">
+		播放相機導覽時介面會隱藏。按 ESC 可停止導覽並恢復介面。
+	</notification>
+	<notification name="FSCameraTourNoneInReach">
+		無法從此處播放這個導覽：其站點需要傳送，或超出 RLVa 允許相機前往的距離。請移近其起點。
+	</notification>
+	<notification name="FSCameraTourCopied">
+		相機導覽「[NAME]」已複製到剪貼簿（站點： [COUNT]）。
+	</notification>
+	<notification name="FSCameraTourPasted">
+		已從剪貼簿新增相機導覽「[NAME]」（站點： [COUNT]）。
+	</notification>
+	<notification name="FSCameraLinksCopied">
+		相機連結已複製到剪貼簿。
+	</notification>
+	<notification label="相機導覽" name="FSCameraTourName">
+		相機導覽名稱：
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="確定"/>
+			<button name="Cancel" text="取消"/>
+		</form>
+	</notification>
+	<notification label="相機導覽" name="FSCameraTourStopName">
+		導覽站點名稱：
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="確定"/>
+			<button name="Cancel" text="取消"/>
+		</form>
+	</notification>
+	<notification name="FSCameraTourDelete">
+		要刪除相機導覽「[NAME]」嗎？其書籤仍會保留在您的書籤清單中。
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="刪除"/>
+	</notification>
+	<notification name="FSCameraBookmarkPasteNone">
+		剪貼簿中沒有可新增的有效相機連結。
+	</notification>
+	<notification name="FSCameraBookmarkAlreadySaved">
+		該相機視角已儲存為書籤。
+	</notification>
+	<notification name="FSCameraBookmarksPasted">
+		已從剪貼簿新增相機書籤： [ADDED]。已存在： [SKIPPED]。無效： [INVALID]。
+	</notification>
+	<notification label="相機書籤" name="FSCameraBookmarkName">
+		相機書籤名稱：
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="確定"/>
+			<button name="Cancel" text="取消"/>
+		</form>
+	</notification>
+	<notification name="FSCameraBookmarkDelete">
+		要刪除相機書籤「[NAME]」嗎？
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="刪除"/>
+	</notification>
+	<notification name="FSCameraBookmarksDelete">
+		要刪除已選取的 [COUNT] 個相機書籤嗎？
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="刪除"/>
+	</notification>
+	<notification name="FSCameraBookmarkUpdate">
+		要將相機書籤「[NAME]」設為目前的相機視角嗎？原本的視角會被取代。
+		<usetemplate name="okcancelbuttons" notext="取消" yestext="取代"/>
 	</notification>
 </notifications>

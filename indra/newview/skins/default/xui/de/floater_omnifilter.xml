@@ -9,6 +9,9 @@
 	<floater.string name="OmnifilterCloneRuleSet">
 		GEKLONTES REGELSET
 	</floater.string>
+	<floater.string name="OmnifilterDropNotecardOnly">
+		Nur Omni-Filter-Notizkarten können hier abgelegt werden.
+	</floater.string>
 	<panel name="needle_rule_set_controls">
 		<text name="lbl_ruleset" value="Regelsets:"/>
 		<layout_stack name="rule_set_buttons_stack">

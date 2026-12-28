@@ -56,6 +56,8 @@
 		</menu>
 		<menu_item_check label="Controles" name="Movement Controls"/>
 		<menu_item_check label="Controles da câmera" name="Camera Controls"/>
+		<menu_item_call label="Copiar link da câmera" name="Copy Camera Link"/>
+		<menu_item_check label="Marcadores de câmera" name="Camera Bookmarks"/>
 		<menu label="Saúde do Avatar" name="avhealth">
 			<menu_item_call label="Parar animações do Avatar" name="Stop Animating My Avatar"/>
 			<menu_item_call label="Parar animações do Avatar e revogar permissões de scripts" name="Stop Animating My Avatar With Revoke"/>
@@ -159,6 +161,7 @@
 			<menu_item_call label="Meus ambientes..." name="my_environs"/>
 			<menu_item_call label="Iluminação pessoal..." name="adjustment_tool"/>
 			<menu_item_check label="Pausar nuvens" name="pause_clouds"/>
+			<menu_item_check label="Silenciar/reativar som" name="toggle_sound"/>
 			<menu label="Importação em lote" name="WL Bulk Import">
 				<menu_item_call label="Dias..." name="WL Bulk Import Days"/>
 				<menu_item_call label="Céus..." name="WL Bulk Import Skies"/>
@@ -219,8 +222,10 @@
 		<menu label="Scripts" name="Scripts">
 			<menu_item_call label="Mostrar avisos/erros de script" name="Script Debug"/>
 			<menu_item_call label="Informações de script (contador)" name="Script Info"/>
-			<menu_item_call label="Recompilar scripts (Mono)" name="Mono"/>
-			<menu_item_call label="Recompilar scripts (LSL)" name="LSL"/>
+			<menu_item_call label="Recompilar scripts LSL (Mono)" name="Mono"/>
+			<menu_item_call label="Recompilar scripts LSL (LSL legado)" name="LSL"/>
+			<menu_item_call label="Recompilar scripts LSL (LSL em Lua)" name="LSL on Luau"/>
+			<menu_item_call label="Recompilar scripts Lua" name="Lua"/>
 			<menu_item_call label="Redefinir scripts" name="Reset Scripts"/>
 			<menu_item_call label="Definir scripts para executando" name="Set Scripts to Running"/>
 			<menu_item_call label="Definir scripts para não executar" name="Set Scripts to Not Running"/>
@@ -323,6 +328,7 @@
 		<menu_item_check label="Mostrar digitação no chat redirecionado" name="Show Redirected Chat Typing"/>
 		<menu_item_check label="Dividir chat redirecionado longo" name="Split Long Redirected Chat"/>
 		<menu_item_check label="Permitir anexos temporários" name="Allow Temporary Attachments"/>
+		<menu_item_check label="Clicar através de objetos @touchthis" name="Click Through TouchThis Objects"/>
 		<menu_item_check label="Proibir entrega para pasta #RLV" name="Forbid Give to #RLV"/>
 		<menu_item_check label="Vestir substitui roupas não bloqueadas" name="Wear Replaces Unlocked"/>
 		<menu_item_check label="Console" name="Console"/>
@@ -448,6 +454,7 @@
 			<menu_item_check label="Mostrar matrizes" name="Show Matrices"/>
 			<menu_item_check label="Mostrar cor sob o cursor" name="Show Color Under Cursor"/>
 			<menu_item_check label="Mostrar memória" name="Show Memory"/>
+			<menu_item_check label="Mostrar estado do controle de jogo" name="Show Game Controller State"/>
 			<menu_item_check label="Mostrar atualizações de objetos" name="Show Updates"/>
 		</menu>
 		<menu label="Profiling/Telemetria" name="Enable / Disable telemetry capture">
@@ -460,6 +467,7 @@
 			<menu_item_call label="Forçar LLError, mostrar mensagem e travar" name="Force LLError Message And Crash"/>
 			<menu_item_call label="Forçar acesso inválido à memória" name="Force Bad Memory Access"/>
 			<menu_item_call label="Forçar acesso inválido à memória em coroutine" name="Force Bad Memory Access in Coroutine"/>
+			<menu_item_call label="Forçar falha de alocação de imagem" name="Force Image Allocation Failure"/>
 			<menu_item_call label="Forçar loop infinito" name="Force Infinite Loop"/>
 			<menu_item_call label="Forçar travamento do driver" name="Force Driver Carsh"/>
 			<menu_item_call label="Forçar exceção de software" name="Force Software Exception"/>

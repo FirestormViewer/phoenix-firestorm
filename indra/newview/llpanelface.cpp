@@ -548,8 +548,8 @@ bool LLPanelFace::postBuild()
 
     // <FS:Zi> Find all faces with same texture
     mBtnSelectSameDiff = getChild<LLButton>("btn_select_same_diff");
-    mBtnSelectSameSpec = getChild<LLButton>("btn_select_same_norm");
-    mBtnSelectSameNorm = getChild<LLButton>("btn_select_same_spec");
+    mBtnSelectSameSpec = getChild<LLButton>("btn_select_same_spec");
+    mBtnSelectSameNorm = getChild<LLButton>("btn_select_same_norm");
 
     mBtnSelectSameDiff->setEnabled(false);
     mBtnSelectSameSpec->setEnabled(false);
@@ -899,24 +899,56 @@ struct LLPanelFaceSetAlignedTEFunctor : public LLSelectedTEFunctor
             }
 
             // Also align GLTF material if any
-            S32 gltf_info_index = 0; // base texture
+            LLGLTFMaterial::TextureInfo gltf_info_index = mPanel->getPBRTextureInfo();
             LLVector2 gltf_offset, gltf_scale;
             F32 gltf_rot;
-            if (facep->calcAlignedPlanarGLTF(mCenterFace, &gltf_offset, &gltf_scale, &gltf_rot, gltf_info_index))
+
+            if (gltf_info_index == LLGLTFMaterial::GLTF_TEXTURE_INFO_COUNT)
             {
+                // "Complete material" - update all texture transforms
                 LLGLTFMaterial new_override;
                 const LLTextureEntry* tep = object->getTE(te);
                 if (tep && tep->getGLTFMaterialOverride())
                 {
                     new_override = *tep->getGLTFMaterialOverride();
                 }
+                bool any_changed = false;
 
-                LLGLTFMaterial::TextureTransform& transform = new_override.mTextureTransform[gltf_info_index];
-                transform.mOffset.set(gltf_offset.mV[0], gltf_offset.mV[1]);
-                transform.mScale.set(gltf_scale.mV[0], gltf_scale.mV[1]);
-                transform.mRotation = gltf_rot;
+                for (U32 i = 0; i < LLGLTFMaterial::GLTF_TEXTURE_INFO_COUNT; ++i)
+                {
+                    if (facep->calcAlignedPlanarGLTF(mCenterFace, &gltf_offset, &gltf_scale, &gltf_rot, i))
+                    {
+                        LLGLTFMaterial::TextureTransform& transform = new_override.mTextureTransform[i];
+                        transform.mOffset.set(gltf_offset.mV[0], gltf_offset.mV[1]);
+                        transform.mScale.set(gltf_scale.mV[0], gltf_scale.mV[1]);
+                        transform.mRotation = gltf_rot;
+                        any_changed = true;
+                    }
+                }
 
-                LLGLTFMaterialList::queueModify(object, te, &new_override);
+                if (any_changed)
+                {
+                    LLGLTFMaterialList::queueModify(object, te, &new_override);
+                }
+            }
+            else
+            {
+                if (facep->calcAlignedPlanarGLTF(mCenterFace, &gltf_offset, &gltf_scale, &gltf_rot, gltf_info_index))
+                {
+                    LLGLTFMaterial new_override;
+                    const LLTextureEntry* tep = object->getTE(te);
+                    if (tep && tep->getGLTFMaterialOverride())
+                    {
+                        new_override = *tep->getGLTFMaterialOverride();
+                    }
+
+                    LLGLTFMaterial::TextureTransform& transform = new_override.mTextureTransform[gltf_info_index];
+                    transform.mOffset.set(gltf_offset.mV[0], gltf_offset.mV[1]);
+                    transform.mScale.set(gltf_scale.mV[0], gltf_scale.mV[1]);
+                    transform.mRotation = gltf_rot;
+
+                    LLGLTFMaterialList::queueModify(object, te, &new_override);
+                }
             }
         }
         if (!set_aligned)
@@ -1117,6 +1149,9 @@ void LLPanelFace::updateUI(bool force_set_values /*false*/)
 
         // only turn on auto-adjust button if there is a media renderer and the media is loaded
         mBtnAlign->setEnabled(editable);
+
+        // enable if needed before changing selection
+        mComboMatMedia->setEnabledByValue("Materials", !has_pbr_material);
 
         // <FS>
         bool enable_material_controls = (!gSavedSettings.getBOOL("SyncMaterialSettings"));
@@ -1743,7 +1778,6 @@ void LLPanelFace::updateUI(bool force_set_values /*false*/)
             mCheckFullbright->setValue((S32)(fullbright_flag != 0));
             mCheckFullbright->setEnabled(editable && !has_pbr_material);
             mCheckFullbright->setTentative(!identical_fullbright);
-            mComboMatMedia->setEnabledByValue("Materials", !has_pbr_material);
         }
 
         // Repeats per meter
@@ -3089,7 +3123,7 @@ void LLPanelFace::updateVisibility(LLViewerObject* objectp /* = nullptr */)
     // <FS:CR> FIRE-11407 - Be consistant and hide this with the other controls
     mPlanarAlign->setVisible((show_material || show_media) && !show_pbr);
     mBtnTexFlipScaleU->setVisible((show_material || show_media) && !show_pbr);
-    mBtnTexFlipScaleU->setVisible((show_material || show_media) && !show_pbr);
+    mBtnTexFlipScaleV->setVisible((show_material || show_media) && !show_pbr);
     // </FS:CR>
 
     // Media controls
@@ -4462,7 +4496,9 @@ void LLPanelFace::onCopyTexture()
                         LLUUID id = mat_data["NormMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["NormMap"] = DEFAULT_OBJECT_TEXTURE;
+                            // <FS:Ansariel> FS default texture override option
+                            //mat_data["NormMap"] = DEFAULT_OBJECT_TEXTURE;
+                            mat_data["NormMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["NormMapNoCopy"] = true;
                         }
 
@@ -4472,7 +4508,9 @@ void LLPanelFace::onCopyTexture()
                         LLUUID id = mat_data["SpecMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["SpecMap"] = DEFAULT_OBJECT_TEXTURE;
+                            // <FS:Ansariel> FS default texture override option
+                            //mat_data["SpecMap"] = DEFAULT_OBJECT_TEXTURE;
+                            mat_data["SpecMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["SpecMapNoCopy"] = true;
                         }
 

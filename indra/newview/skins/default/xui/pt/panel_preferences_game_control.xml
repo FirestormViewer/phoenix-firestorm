@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel label="Controles de jogo" name="game_control_panel">
+	<tab_container name="game_control_tabs">
+		<panel name="tab_action_mappings" label="Mapeamento de ações">
+			<combo_box name="action_mode" tool_tip="Selecione um modo para editar os mapeamentos.">
+				<combo_box.item label="Ao mover o avatar" name="avatar"/>
+				<combo_box.item label="Em primeira pessoa (Mouselook)" name="mouselook"/>
+				<combo_box.item label="Ao mover a flycam" name="flycam"/>
+				<combo_box.item label="Ao sentar" name="captive"/>
+				<combo_box.item label="Ao usar o cursor do mouse" name="cursor"/>
+			</combo_box>
+			<check_box name="action_mode_enabled" label="Modo ativado" tool_tip="Desmarque para bloquear os mapeamentos deste modo e parar de converter a entrada do controle nas ações deste modo."/>
+			<check_box name="flycam_allow_roll" label="Permitir rolagem" tool_tip="Permite que a entrada de rolagem gire a flycam em torno do eixo frontal. Só aparece ao editar os mapeamentos da flycam."/>
+			<text name="speed_slow_label">
+				Lento
+			</text>
+			<slider name="speed_factor" tool_tip="Flycam: velocidade de movimento da câmera. Mouselook: velocidade de giro/olhar. Avatar: velocidade de giro. Só aparece ao editar mapeamentos da flycam, do mouselook ou do avatar."/>
+			<text name="speed_fast_label">
+				Rápido
+			</text>
+			<check_box name="flycam_hide_cursor" label="Ocultar cursor do mouse" tool_tip="Oculta o cursor do mouse ao voar com a flycam. Ele reaparece quando o mouse se move e some de novo após 5 segundos, ou em até 1 segundo quando a flycam se move. Só aparece ao editar os mapeamentos da flycam."/>
+			<check_box name="flycam_crosshair" label="Mostrar mira" tool_tip="Desenha uma mira no centro da tela ao voar com a flycam. Só aparece ao editar os mapeamentos da flycam."/>
+			<button name="restore_actions_defaults" label="Restaurar padrões" tool_tip="Restaura os mapeamentos de ação padrão do modo atual."/>
+			<text name="current_mode_indicator">
+				Modo ativo:
+			</text>
+			<panel name="action_mappings_panel">
+				<panel name="action_mappings_axes_panel">
+					<scroll_list name="action_mappings_axes">
+						<scroll_list.columns name="action" label="Ação"/>
+						<scroll_list.columns name="input" label="Entrada"/>
+						<scroll_list.columns name="input_description" label="Eixo"/>
+						<scroll_list.columns name="invert" label="Inverter"/>
+					</scroll_list>
+				</panel>
+				<panel name="action_mappings_buttons_panel">
+					<scroll_list name="action_mappings_buttons">
+						<scroll_list.columns name="action" label="Ação"/>
+						<scroll_list.columns name="input" label="Entrada"/>
+						<scroll_list.columns name="input_description" label="Botão"/>
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel name="tab_device_mappings" label="Mapeamento do dispositivo">
+			<text name="nodevice_message">
+				Nenhum dispositivo
+			</text>
+			<check_box name="show_all_known_devices" label="Mostrar todos os dispositivos conhecidos"/>
+			<text name="device_prompt">
+				Dispositivo:
+			</text>
+			<button name="restore_device_defaults" label="Restaurar padrões" tool_tip="Restaura as configurações padrão do dispositivo selecionado."/>
+			<panel name="device_settings">
+				<panel name="axis_channels_panel">
+					<scroll_list name="axis_channels">
+						<scroll_list.columns name="input_description" label="O que você pressiona"/>
+						<scroll_list.columns name="output_description" label="O que você obtém"/>
+					</scroll_list>
+				</panel>
+				<panel name="button_channels_panel">
+					<scroll_list name="button_channels">
+						<scroll_list.columns name="input_description" label="O que você pressiona"/>
+						<scroll_list.columns name="output_description" label="O que você obtém"/>
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel name="tab_device_options" label="Opções do dispositivo">
+			<text name="state_nodevice_message">
+				Nenhum dispositivo
+			</text>
+			<text name="state_device_prompt">
+				Dispositivo:
+			</text>
+			<button name="restore_device_options_defaults" label="Restaurar padrões" tool_tip="Restaura o deslocamento, a inversão e a zona morta padrão de cada eixo do dispositivo selecionado."/>
+			<button name="auto_calibrate" label="Calibrar automaticamente" tool_tip="Amostra os eixos brutos do dispositivo selecionado em 5 quadros; qualquer eixo que não se mova é considerado em repouso, e o deslocamento e a zona morta são definidos a partir dessa leitura."/>
+			<panel name="device_state_settings">
+				<panel name="axis_state_panel">
+					<scroll_list name="axis_state">
+						<scroll_list.columns name="input_glyph" label="Entrada"/>
+						<scroll_list.columns name="input" label="Eixo"/>
+						<scroll_list.columns name="raw_value" label="Valor bruto"/>
+						<scroll_list.columns name="offset" label="Deslocamento"/>
+						<scroll_list.columns name="invert" label="Inverter"/>
+						<scroll_list.columns name="dead_zone" label="Zona morta"/>
+						<scroll_list.columns name="fixed_value" label="Valor ajustado"/>
+					</scroll_list>
+				</panel>
+				<panel name="button_state_panel">
+					<scroll_list name="button_state">
+						<scroll_list.columns name="input_glyph" label="Entrada"/>
+						<scroll_list.columns name="input" label="Botão"/>
+						<scroll_list.columns name="value" label="Valor"/>
+					</scroll_list>
+				</panel>
+			</panel>
+		</panel>
+		<panel name="tab_server_data" label="Dados do servidor">
+			<check_box name="game_control_to_server" label="Enviar dados do controle de jogo ao servidor"/>
+			<text name="data_note">
+				Dados enviados ao servidor: eixos/botões canônicos e, em seguida, os eixos/botões semânticos do modo atual.
+			</text>
+			<panel name="data_panel">
+				<scroll_list name="data_output">
+					<scroll_list.columns name="output" label="Nome"/>
+					<scroll_list.columns name="value" label="Valor"/>
+				</scroll_list>
+			</panel>
+		</panel>
+	</tab_container>
+	<combo_box name="axis_input_selector">
+		<combo_box.item label="Analóg. E ↔" name="axis_leftx"/>
+		<combo_box.item label="Analóg. E ↕" name="axis_lefty"/>
+		<combo_box.item label="Analóg. D ↔" name="axis_rightx"/>
+		<combo_box.item label="Analóg. D ↕" name="axis_righty"/>
+		<combo_box.item label="Gatilhos ↘↙" name="axis_triggers"/>
+		<combo_box.item label="Nenhum" name="axis_none"/>
+	</combo_box>
+	<combo_box name="axis_output_selector">
+		<combo_box.item label="Analóg. E ↔" name="axis_0"/>
+		<combo_box.item label="Analóg. E ↕" name="axis_1"/>
+		<combo_box.item label="Analóg. D ↔" name="axis_2"/>
+		<combo_box.item label="Analóg. D ↕" name="axis_3"/>
+		<combo_box.item label="Gatilho E ↘" name="axis_4"/>
+		<combo_box.item label="Gatilho D ↙" name="axis_5"/>
+		<combo_box.item label="Gatilhos ↘↙" name="axis_output_triggers"/>
+		<combo_box.item label="Nenhum" name="axis_none"/>
+	</combo_box>
+	<combo_box name="analog_action_selector">
+		<combo_box.item label="Lateral ↔" name="Strafe"/>
+		<combo_box.item label="Avançar ↕" name="Advance"/>
+		<combo_box.item label="Girar ↔" name="Turn"/>
+		<combo_box.item label="Olhar ↕" name="Look"/>
+		<combo_box.item label="Voar ↕" name="Fly"/>
+		<combo_box.item label="Rolagem -/+" name="Scroll"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="button_input_selector">
+		<combo_box.item label="Sul" name="BUTTON_0"/>
+		<combo_box.item label="Leste" name="BUTTON_1"/>
+		<combo_box.item label="Oeste" name="BUTTON_2"/>
+		<combo_box.item label="Norte" name="BUTTON_3"/>
+		<combo_box.item label="Selecionar" name="BUTTON_4"/>
+		<combo_box.item label="Início" name="BUTTON_5"/>
+		<combo_box.item label="Analóg. E" name="BUTTON_7"/>
+		<combo_box.item label="Analóg. D" name="BUTTON_8"/>
+		<combo_box.item label="Ombro E" name="BUTTON_9"/>
+		<combo_box.item label="Ombro D" name="BUTTON_10"/>
+		<combo_box.item label="Direcional cima" name="BUTTON_11"/>
+		<combo_box.item label="Direcional baixo" name="BUTTON_12"/>
+		<combo_box.item label="Direcional esquerda" name="BUTTON_13"/>
+		<combo_box.item label="Direcional direita" name="BUTTON_14"/>
+		<combo_box.item label="Pá 1" name="BUTTON_16"/>
+		<combo_box.item label="Pá 2" name="BUTTON_17"/>
+		<combo_box.item label="Pá 3" name="BUTTON_18"/>
+		<combo_box.item label="Pá 4" name="BUTTON_19"/>
+		<combo_box.item label="Nenhum" name="BUTTON_NONE"/>
+	</combo_box>
+	<combo_box name="binary_action_selector">
+		<combo_box.item label="Pular" name="Jump"/>
+		<combo_box.item label="Agachar" name="Crouch"/>
+		<combo_box.item label="Sentar" name="Toggle sit"/>
+		<combo_box.item label="Alternar fala" name="Toggle speak"/>
+		<combo_box.item label="Alternar mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="Flycam" name="FlyCam"/>
+		<combo_box.item label="Cursor do mouse" name="Mouse cursor"/>
+		<combo_box.item label="Avançar ↑" name="Avdance"/>
+		<combo_box.item label="Recuar ↓" name="Retreat"/>
+		<combo_box.item label="Lateral ←" name="Strafe left"/>
+		<combo_box.item label="Lateral →" name="Strafe right"/>
+		<combo_box.item label="Voar ↑" name="Fly up"/>
+		<combo_box.item label="Voar ↓" name="Fly down"/>
+		<combo_box.item label="Girar ←" name="Turn left"/>
+		<combo_box.item label="Girar →" name="Turn right"/>
+		<combo_box.item label="Rolagem +" name="Scroll +"/>
+		<combo_box.item label="Rolagem -" name="Scroll -"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="mouselook_analog_action_selector">
+		<combo_box.item label="Lateral ↔" name="Strafe left/right"/>
+		<combo_box.item label="Avançar ↕" name="Avdance forward/back"/>
+		<combo_box.item label="Girar ↔" name="Turn left/right"/>
+		<combo_box.item label="Olhar ↕" name="Look up/down"/>
+		<combo_box.item label="Voar ↕" name="Fly up/down"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="mouselook_binary_action_selector">
+		<combo_box.item label="Pular" name="Jump"/>
+		<combo_box.item label="Agachar" name="Crouch"/>
+		<combo_box.item label="Sentar" name="Toggle sit"/>
+		<combo_box.item label="Alternar fala" name="Toggle speak"/>
+		<combo_box.item label="Alternar mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="Flycam" name="Toggle Flycam"/>
+		<combo_box.item label="Cursor do mouse" name="Toggle mouse cursor"/>
+		<combo_box.item label="Mouse esquerdo" name="Mouse click left"/>
+		<combo_box.item label="Mouse direito" name="Mouse click right"/>
+		<combo_box.item label="Avançar ↑" name="Avdance forward"/>
+		<combo_box.item label="Recuar ↓" name="Avdance back"/>
+		<combo_box.item label="Lateral ←" name="Strafe left"/>
+		<combo_box.item label="Lateral →" name="Strafe right"/>
+		<combo_box.item label="Voar ↑" name="Fly up"/>
+		<combo_box.item label="Voar ↓" name="Fly down"/>
+		<combo_box.item label="Girar ←" name="Turn left"/>
+		<combo_box.item label="Girar →" name="Turn right"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="sit_binary_action_selector">
+		<combo_box.item label="Levantar" name="Toggle Sit"/>
+		<combo_box.item label="Alternar fala" name="Toggle speak"/>
+		<combo_box.item label="Alternar mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="Flycam" name="Toggle flycam"/>
+		<combo_box.item label="Cursor do mouse" name="Toggle mouse cursor"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="cursor_analog_action_selector">
+		<combo_box.item label="Mouse ↔" name="Mouse left/right"/>
+		<combo_box.item label="Mouse ↕" name="Mouse up/down"/>
+		<combo_box.item label="Girar ↔" name="Turn left/right"/>
+		<combo_box.item label="Olhar ↕" name="Look up/down"/>
+		<combo_box.item label="Voar ↕" name="Fly up/down"/>
+		<combo_box.item label="Lateral ↔" name="Strafe left/right"/>
+		<combo_box.item label="Avançar ↕" name="Avdance forward/back"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="cursor_binary_action_selector">
+		<combo_box.item label="Pular" name="Jump"/>
+		<combo_box.item label="Agachar" name="Crouch"/>
+		<combo_box.item label="Sentar" name="Toggle sit"/>
+		<combo_box.item label="Alternar fala" name="Toggle speak"/>
+		<combo_box.item label="Alternar mouselook" name="Toggle mouselook"/>
+		<combo_box.item label="Flycam" name="Toggle flycam"/>
+		<combo_box.item label="Alternar cursor do mouse" name="Toggle mouse cursor"/>
+		<combo_box.item label="Mouse esquerdo" name="Mouse click left"/>
+		<combo_box.item label="Mouse direito" name="Mouse click right"/>
+		<combo_box.item label="Avançar ↑" name="Avdance forward"/>
+		<combo_box.item label="Recuar ↓" name="Avdance back"/>
+		<combo_box.item label="Lateral ←" name="Strafe left"/>
+		<combo_box.item label="Lateral →" name="Strafe right"/>
+		<combo_box.item label="Voar ↑" name="Fly up"/>
+		<combo_box.item label="Voar ↓" name="Fly down"/>
+		<combo_box.item label="Girar ←" name="Turn left"/>
+		<combo_box.item label="Girar →" name="Right right"/>
+		<combo_box.item label="Cursor ↑" name="Cursor up"/>
+		<combo_box.item label="Cursor ↓" name="Cursor down"/>
+		<combo_box.item label="Cursor ←" name="Cursor left"/>
+		<combo_box.item label="Cursor →" name="Cursor right"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="flycam_analog_action_selector">
+		<combo_box.item label="Deslocar ↔" name="Truck left/right"/>
+		<combo_box.item label="Aproximar ↕" name="Dolly forward/back"/>
+		<combo_box.item label="Girar ↔" name="Pan left/right"/>
+		<combo_box.item label="Inclinar ↕" name="Tilt up/down"/>
+		<combo_box.item label="Elevar ↕" name="Boom up/down"/>
+		<combo_box.item label="Rolar ↻↺" name="Roll CCW/CW"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+	<combo_box name="flycam_binary_action_selector">
+		<combo_box.item label="Girar →" name="Pan right"/>
+		<combo_box.item label="Girar ←" name="Pan left"/>
+		<combo_box.item label="Cursor do mouse" name="Toggle mouse cursor"/>
+		<combo_box.item label="Sair da flycam" name="Toggle flycam"/>
+		<combo_box.item label="Nivelar" name="Unroll"/>
+		<combo_box.item label="Rolar ↺" name="Roll CCW"/>
+		<combo_box.item label="Rolar ↻" name="Roll CW"/>
+		<combo_box.item label="Órbita" name="Orbit"/>
+		<combo_box.item label="Aproximar ↑" name="Dolly forward"/>
+		<combo_box.item label="Afastar ↓" name="Dolly back"/>
+		<combo_box.item label="Deslocar ←" name="Truck left"/>
+		<combo_box.item label="Deslocar →" name="Truck right"/>
+		<combo_box.item label="Elevar ↑" name="Boom up"/>
+		<combo_box.item label="Elevar ↓" name="Boom down"/>
+		<combo_box.item label="Nenhum" name="None"/>
+	</combo_box>
+</panel>

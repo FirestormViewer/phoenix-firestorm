@@ -138,14 +138,14 @@ void FSFloaterAddToContactSet::onClickAdd()
         return;
     }
 
-    LGGContactSets::instance().addToSet(mAgentIDs, set);
     if (mIsMoveOperation && set != mSourceSet)
     {
         for (const LLUUID& id : mAgentIDs)
         {
-            LGGContactSets::instance().removeFriendFromSet(id, mSourceSet);
+            LGGContactSets::instance().removeFriendFromSet(id, mSourceSet, false); // addToSet() saves
         }
     }
+    LGGContactSets::instance().addToSet(mAgentIDs, set);
 
     if (!mIsMoveOperation && mHasMultipleAgents)
     {

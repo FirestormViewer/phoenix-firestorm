@@ -344,13 +344,13 @@ void LLInventoryGalleryContextMenu::doToSelected(const LLSD& userdata)
     }
     else if ("copy_slurl" == action)
     {
-        boost::function<void(LLLandmark*)> copy_slurl_cb = [](LLLandmark* landmark)
+        std::function<void(LLLandmark*)> copy_slurl_cb = [](LLLandmark* landmark)
         {
             LLVector3d global_pos;
             landmark->getGlobalPos(global_pos);
             if (!global_pos.isExactlyZero())
             {
-                boost::function<void(std::string& slurl)> copy_slurl_to_clipboard_cb = [](const std::string& slurl)
+                std::function<void(std::string& slurl)> copy_slurl_to_clipboard_cb = [](const std::string& slurl)
                 {
                     // <FS:Zi> FIRE-31645 - Copy SLURL can fail, let the user know
                     if (slurl.empty())
@@ -719,10 +719,7 @@ void LLInventoryGalleryContextMenu::updateMenuItemsVisibility(LLContextMenu* men
     {
         if (is_agent_inventory && (obj->getType() != LLAssetType::AT_LINK_FOLDER))
         {
-            // <FS:PP> Submenus grouping
-            // items.push_back(std::string("Replace Links"));
-            add_context_submenu_entry(items, INVENTORY_SUBMENU_LINKS, "Replace Links");
-            // </FS:PP>
+            items.push_back(std::string("Replace Links"));
         }
         if (obj->getType() == LLAssetType::AT_LANDMARK)
         {
@@ -793,10 +790,7 @@ void LLInventoryGalleryContextMenu::updateMenuItemsVisibility(LLContextMenu* men
             static LLCachedControl<bool> inventory_linking(gSavedSettings, "InventoryLinking", true);
             if (inventory_linking)
             {
-                // <FS:PP> Submenus grouping
-                // items.push_back(std::string("Paste As Link"));
-                add_context_submenu_entry(items, INVENTORY_SUBMENU_LINKS, "Paste As Link");
-                // </FS:PP>
+                items.push_back(std::string("Paste As Link"));
 
                 if (selected_item)
                 {
@@ -1054,7 +1048,10 @@ void LLInventoryGalleryContextMenu::updateMenuItemsVisibility(LLContextMenu* men
             disabled_items.push_back(std::string("create_new"));
         }
 
-        if (is_agent_inventory && !mRootFolder)
+        // Not in Marketplace Listings, same reason as the inventory panel menu
+        const LLUUID marketplace_id = gInventory.getMarketplaceListingsUUID();
+        const bool is_in_marketplace = marketplace_id.notNull() && gInventory.isObjectDescendentOf(selected_id, marketplace_id);
+        if (is_agent_inventory && !mRootFolder && !is_in_marketplace)
         {
             items.push_back(std::string("New folder from selected"));
             items.push_back(std::string("Subfolder Separator"));
@@ -1089,13 +1086,9 @@ void LLInventoryGalleryContextMenu::updateMenuItemsVisibility(LLContextMenu* men
 
         if (can_list)
         {
-            // <FS:PP> Submenus grouping
-            // items.push_back(std::string("Marketplace Separator"));
-            // items.push_back(std::string("Marketplace Copy"));
-            // items.push_back(std::string("Marketplace Move"));
-            add_context_submenu_entry(items, INVENTORY_SUBMENU_MARKETPLACE, "Marketplace Copy");
-            add_context_submenu_entry(items, INVENTORY_SUBMENU_MARKETPLACE, "Marketplace Move");
-            // </FS:PP>
+            items.push_back(std::string("Marketplace Separator"));
+            items.push_back(std::string("Marketplace Copy"));
+            items.push_back(std::string("Marketplace Move"));
 
             if (!can_list_on_marketplace(selected_id))
             {

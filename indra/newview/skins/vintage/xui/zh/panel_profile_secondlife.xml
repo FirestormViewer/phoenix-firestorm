@@ -14,7 +14,6 @@
 	<string name="no_group_text" value="無" />
 	<string name="age_format_short">
 		出生日期: [REG_DATE]
-([AGE])
 	</string>
 	<string name="age_format_full">
 出生日期: [REG_DATE]

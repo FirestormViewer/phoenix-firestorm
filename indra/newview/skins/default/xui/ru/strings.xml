@@ -618,10 +618,10 @@ support@secondlife.com.
 		Глубина вложенных папок превышает [AMOUNT]. Уменьшите глубину папок внутри папок; при необходимости поместите предметы в коробку.
 	</string>
 	<string name="TooltipOutboxTooManyFolders">
-		Количество подпапок превышает [СУММА]. Уменьшите количество папок в вашем списке; при необходимости поместите предметы в коробку.
+		Количество подпапок превышает [AMOUNT]. Уменьшите количество папок в вашем списке; при необходимости поместите предметы в коробку.
 	</string>
 	<string name="TooltipOutboxTooManyObjects">
-		Количество предметов превышает [СУММА]. Чтобы продать больше, чем [СУММА] предметов в одном списке, вы должны поместите в коробку некоторые из них.
+		Количество предметов превышает [AMOUNT]. Чтобы продать больше, чем [AMOUNT] предметов в одном списке, вы должны поместите в коробку некоторые из них.
 	</string>
 	<string name="TooltipOutboxTooManyStockItems">
 		Количество на складе превышает [AMOUNT].
@@ -1268,6 +1268,9 @@ https://www.firestormviewer.org/support за помощь в решении эт
 	</string>
 	<string name="ScriptQuestionCautionChatDenied">
 		Объекту '[OBJECTNAME]', который принадлежит пользователю '[OWNERNAME]' и находится в [REGIONPOS] в регионе '[REGIONNAME]', отказано в разрешении: [PERMISSIONS].
+	</string>
+	<string name="ScriptTakeMoneyCaution">
+		Объект &quot;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&quot; требует полного доступа к вашему аккаунту для Linden-долларов. Если разрешить такой доступ, объект сможет в любое время снимать средства с вашего аккаунта или полностью опустошать его неоднократно и без предупреждения.
 	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		Разрешив доступ к своему аккаунту, вы также разрешите объекту:
@@ -5625,9 +5628,6 @@ https://www.firestormviewer.org/support за помощь в решении эт
 	<string name="Command_Grid_Status_Label">
 		Статус Сетки
 	</string>
-	<string name="Command_HowTo_Label">
-		Инструкция
-	</string>
 	<string name="Command_Inventory_Label">
 		Инвентарь
 	</string>
@@ -5822,9 +5822,6 @@ https://www.firestormviewer.org/support за помощь в решении эт
 	</string>
 	<string name="Command_Grid_Status_Tooltip">
 		Показать текущий статус сетки
-	</string>
-	<string name="Command_HowTo_Tooltip">
-		Выполнение типичных задач
 	</string>
 	<string name="Command_Inventory_Tooltip">
 		Просмотр и использование вашего имущества (CTRL+I)

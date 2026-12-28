@@ -28,6 +28,8 @@
 
 #include "llviewerprecompiledheaders.h"
 
+#include <utility> // </FS:Beq> Move shared matrix ownership into a new draw batch.
+
 #include "llvovolume.h"
 
 #include <sstream>
@@ -379,6 +381,13 @@ U32 LLVOVolume::processUpdateMessage(LLMessageSystem *mesgsys,
     // Do base class updates...
     U32 retval = LLViewerObject::processUpdateMessage(mesgsys, user_data, block_num, update_type, dp);
 
+    // <FS:TJ> Base class updates can kill this object, don't continue processing it when it's dead
+    if (isDead())
+    {
+        return retval;
+    }
+    // </FS:TJ>
+
     LLUUID sculpt_id;
     U8 sculpt_type = 0;
     if (isSculpted())
@@ -432,13 +441,21 @@ U32 LLVOVolume::processUpdateMessage(LLMessageSystem *mesgsys,
                         LLFace* facep = mDrawable->getFace(i);
                         if (facep && facep->mTextureMatrix)
                         {
+                            // <FS:Beq> Existing draw batches retain the matrix until rebuilt.
                             // delete or reset
-                            delete facep->mTextureMatrix;
-                            facep->mTextureMatrix = NULL;
+                            // delete facep->mTextureMatrix;
+                            // facep->mTextureMatrix = NULL;
+                            facep->mTextureMatrix.reset();
+                            // </FS:Beq>
                         }
                     }
 
                     gPipeline.markTextured(mDrawable);
+                    if (LLSpatialGroup* group = mDrawable->getSpatialGroup())
+                    {
+                        group->dirtyGeom();
+                        gPipeline.markRebuild(group);
+                    }
                     mFaceMappingChanged = true;
                     mTexAnimMode = 0;
                 }
@@ -631,13 +648,21 @@ U32 LLVOVolume::processUpdateMessage(LLMessageSystem *mesgsys,
                     LLFace* facep = mDrawable->getFace(i);
                     if (facep && facep->mTextureMatrix)
                     {
+                        // <FS:Beq> Existing draw batches retain the matrix until rebuilt.
                         // delete or reset
-                        delete facep->mTextureMatrix;
-                        facep->mTextureMatrix = NULL;
+                        // delete facep->mTextureMatrix;
+                        // facep->mTextureMatrix = NULL;
+                        facep->mTextureMatrix.reset();
+                        // </FS:Beq>
                     }
                 }
 
                 gPipeline.markTextured(mDrawable);
+                if (LLSpatialGroup* group = mDrawable->getSpatialGroup())
+                {
+                    group->dirtyGeom();
+                    gPipeline.markRebuild(group);
+                }
                 mFaceMappingChanged = true;
                 mTexAnimMode = 0;
             }
@@ -771,7 +796,10 @@ void LLVOVolume::animateTextures()
 
                 if (!facep->mTextureMatrix)
                 {
-                    facep->mTextureMatrix = new LLMatrix4();
+                    // <FS:Beq> Share the live matrix with draw batches.
+                    // facep->mTextureMatrix = new LLMatrix4();
+                    facep->mTextureMatrix = std::make_shared<LLMatrix4>();
+                    // </FS:Beq>
                     if (facep->getVirtualSize() > MIN_TEX_ANIM_SIZE)
                     {
                         // Fix the one edge case missed in
@@ -993,6 +1021,9 @@ void LLVOVolume::updateTextureVirtualSize(bool forced)
                 // animated faces get moved to a smaller partition to reduce
                 // side-effects of their updates (see shrinkWrap in
                 // LLVOVolume::animateTextures).
+                // <FS:Beq> LLDrawInfo now shares ownership of the live matrix;
+                // retired batches keep it alive until the rebuild releases them.
+                // </FS:Beq>
                 if (mDrawable->getSpatialGroup())
                 {
                     mDrawable->getSpatialGroup()->dirtyGeom();
@@ -2684,7 +2715,13 @@ S32 LLVOVolume::setTEMaterialID(const U8 te, const LLMaterialID& pMaterialID)
     LL_DEBUGS("MaterialTEs") << " " << pMaterialID.asString() << LL_ENDL;
     if (res)
     {
-        LLMaterialMgr::instance().getTE(getRegion()->getRegionID(), pMaterialID, te, boost::bind(&LLVOVolume::setTEMaterialParamsCallbackTE, getID(), _1, _2, _3));
+        // <FS:TJ> [FIRE-37146] Fix crash when the region is nullptr after the object is marked dead
+        //LLMaterialMgr::instance().getTE(getRegion()->getRegionID(), pMaterialID, te, boost::bind(&LLVOVolume::setTEMaterialParamsCallbackTE, getID(), _1, _2, _3));
+        if (LLViewerRegion* regionp = getRegion())
+        {
+            LLMaterialMgr::instance().getTE(regionp->getRegionID(), pMaterialID, te, boost::bind(&LLVOVolume::setTEMaterialParamsCallbackTE, getID(), _1, _2, _3));
+        }
+        // </FS:TJ>
 
         setChanged(ALL_CHANGED);
         if (!mDrawable.isNull())
@@ -4645,40 +4682,6 @@ U32 LLVOVolume::getTriangleCount(S32* vcount) const
 
     return count;
 }
-// <FS:Beq> Generalise TriangleCount
-//U32 LLVOVolume::getHighLODTriangleCount()
-//{
-//  U32 ret = 0;
-//
-//  LLVolume* volume = getVolume();
-//
-//  if (!isSculpted())
-//  {
-//      LLVolume* ref = LLPrimitive::getVolumeManager()->refVolume(volume->getParams(), 3);
-//      ret = ref->getNumTriangles();
-//      LLPrimitive::getVolumeManager()->unrefVolume(ref);
-//  }
-//  else if (isMesh())
-//  {
-//      LLVolume* ref = LLPrimitive::getVolumeManager()->refVolume(volume->getParams(), 3);
-//      if (!ref->isMeshAssetLoaded() || ref->getNumVolumeFaces() == 0)
-//      {
-//          gMeshRepo.loadMesh(this, volume->getParams(), LLModel::LOD_HIGH);
-//      }
-//      ret = ref->getNumTriangles();
-//      LLPrimitive::getVolumeManager()->unrefVolume(ref);
-//  }
-//  else
-//  { //default sculpts have a constant number of triangles
-//      ret = 31*2*31;  //31 rows of 31 columns of quads for a 32x32 vertex patch
-//  }
-//
-//  return ret;
-//}
-U32 LLVOVolume::getHighLODTriangleCount()
-{
-    return (getLODTriangleCount(LLModel::LOD_HIGH));
-}
 
 U32 LLVOVolume::getLODTriangleCount(S32 lod)
 {
@@ -4704,13 +4707,18 @@ U32 LLVOVolume::getLODTriangleCount(S32 lod)
     }
     else
     { //default sculpts have a constant number of triangles
-        ret = (31 * 2 * 31)>>3*(3-lod);  //31 rows of 31 columns of quads for a 32x32 vertex patch (Beq: left shift by 2 for each lower LOD)
+        // <FS:Beq> Beq: left shift by 2 for each lower LOD
+        //ret = 31*2*31;  //31 rows of 31 columns of quads for a 32x32 vertex patch
+        ret = (31 * 2 * 31)>>3*(3-lod);  //31 rows of 31 columns of quads for a 32x32 vertex patch
     }
 
     return ret;
 }
-//</FS:Beq>
 
+U32 LLVOVolume::getHighLODTriangleCount()
+{
+    return getLODTriangleCount(LLModel::LOD_HIGH);
+}
 
 //static
 void LLVOVolume::preUpdateGeom()
@@ -4978,7 +4986,10 @@ bool LLVOVolume::lineSegmentIntersect(const LLVector4a& start, const LLVector4a&
         }
     }
 
-    if (getClickAction() == CLICK_ACTION_IGNORE && !LLFloater::isVisible(gFloaterTools))
+    // <FS:Zi> Optionally treat @touchthis exceptions as ignore touch
+    // if (getClickAction() == CLICK_ACTION_IGNORE && !LLFloater::isVisible(gFloaterTools))
+    if ((getClickAction() == CLICK_ACTION_IGNORE || RlvActions::isTouchThisIgnored(this)) && !LLFloater::isVisible(gFloaterTools))
+    // </FS:Zi>
     {
         return false;
     }
@@ -5400,19 +5411,7 @@ void LLRiggedVolume::update(
             if (rebuild_face_octrees)
             {
                 dst_face.destroyOctree();
-                // <FS:ND> Create a debug log for octree insertions if requested.
-                static LLCachedControl<bool> debugOctree(gSavedSettings,"FSCreateOctreeLog");
-                bool _debugOT( debugOctree );
-                if( _debugOT )
-                    nd::octree::debug::gOctreeDebug += 1;
-                // </FS:ND>
-
                 dst_face.createOctree();
-
-                // <FS:ND> Reset octree log
-                if( _debugOT )
-                    nd::octree::debug::gOctreeDebug -= 1;
-                // </FS:ND>
             }
         }
     }
@@ -5656,7 +5655,10 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         return;
     }
 
-    const LLMatrix4* tex_mat = NULL;
+    // <FS:Beq> Transfer shared matrix ownership to the draw batch.
+    // const LLMatrix4* tex_mat = NULL;
+    std::shared_ptr<const LLMatrix4> tex_mat;
+    // </FS:Beq>
     if (facep->isState(LLFace::TEXTURE_ANIM) && facep->getVirtualSize() > MIN_TEX_ANIM_SIZE)
     {
         tex_mat = facep->mTextureMatrix;
@@ -5810,7 +5812,10 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         info = draw_info;
 
         draw_vec.push_back(draw_info);
-        draw_info->mTextureMatrix = tex_mat;
+        // <FS:Beq> Transfer the last use of this local owner without an extra reference-count pair.
+        // draw_info->mTextureMatrix = tex_mat;
+        draw_info->mTextureMatrix = std::move(tex_mat);
+        // </FS:Beq>
         draw_info->mModelMatrix = model_mat;
 
         draw_info->mBump  = bump;

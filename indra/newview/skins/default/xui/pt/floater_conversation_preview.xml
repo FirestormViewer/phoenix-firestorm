@@ -6,4 +6,7 @@
 	<text name="page_label" value="Página"/>
 	<button name="open_external_btn" tool_tip="Abrir histórico do chat em janela externa"/>
 	<button name="search_btn" tool_tip="Pesquisar neste histórico"/>
+	<panel name="chat_service_loading">
+		<text name="chat_service_loading_text" value="Carregando..."/>
+	</panel>
 </floater>

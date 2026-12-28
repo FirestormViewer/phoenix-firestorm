@@ -80,7 +80,10 @@ const S32 RLVa_IMPL_ID = 13;
 #define RLV_ROOT_FOLDER                 "#RLV"
 #define RLV_CMD_PREFIX                  '@'
 #define RLV_MODIFIER_ANIMATION_FREQUENCY 10
-#define RLV_MODIFIER_TPLOCAL_DEFAULT    256.f           // Any teleport that's more than a region away is non-local
+// <FS:Trish>  FIRE-37059  @tplocal without an explicit distance should not default to region-wide distance.
+#define RLV_MODIFIER_TPLOCAL_DEFAULT    1.5f            // Specifies the default @tplocal distance
+#define RLV_MODIFIER_TPLOCAL_MAX        256.f           // Any teleport that's more than a region away is non-local
+// </FS:Trish>
 #define RLV_MODIFIER_FARTOUCH_DEFAULT   1.5f            // Specifies the default @fartouch distance
 #define RLV_MODIFIER_SITTP_DEFAULT      1.5f            // Specifies the default @sittp distance
 #define RLV_OPTION_SEPARATOR            ";"             // Default separator used in command options
@@ -426,6 +429,7 @@ namespace RlvSettingNames
     /*inline*/ constexpr std::string_view SplitRedirectChat = make_string_view("RLVaSplitRedirectChat");
     /*inline*/ constexpr std::string_view TopLevelMenu = make_string_view("RLVaTopLevelMenu");
     /*inline*/ constexpr std::string_view WearReplaceUnlocked = make_string_view("RLVaWearReplaceUnlocked");
+    /*inline*/ constexpr std::string_view TouchThisIgnoreClicks = make_string_view("RLVaTouchThisIgnoreClicks");
 #else
     constexpr const char Main[] = "RestrainedLove";
     constexpr const char Debug[] = "RestrainedLoveDebug";
@@ -451,6 +455,7 @@ namespace RlvSettingNames
     constexpr const char SplitRedirectChat[] = "RLVaSplitRedirectChat";
     constexpr const char TopLevelMenu[] = "RLVaTopLevelMenu";
     constexpr const char WearReplaceUnlocked[] = "RLVaWearReplaceUnlocked";
+    constexpr const char TouchThisIgnoreClicks[] = "RLVaTouchThisIgnoreClicks";
 #endif // CATZNIP_STRINGVIEW
 }
 

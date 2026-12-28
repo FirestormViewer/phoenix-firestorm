@@ -93,16 +93,6 @@
            is_running_function="Floater.IsOpen"
            is_running_parameters="gestures"
            />
-  <command name="howto"
-           available_in_toybox="true"
-           icon="Command_HowTo_Icon"
-           label_ref="Command_HowTo_Label"
-           tooltip_ref="Command_HowTo_Tooltip"
-           execute_function="Floater.ToggleOrBringToFront"
-           execute_parameters="guidebook"
-           is_running_function="Floater.IsOpen"
-           is_running_parameters="guidebook"
-           />
   <command name="inventory"
            available_in_toybox="true"
            icon="Command_Inventory_Icon"
@@ -508,7 +498,6 @@
            label_ref="Command_Landmark_Here_Label"
            tooltip_ref="Command_Landmark_Here_Tooltip"
            execute_function="World.CreateLandmark"
-           is_enabled_function="World.EnableCreateLandmark"
            />
   <command name="teleport_history"
            available_in_toybox="true"
@@ -705,6 +694,17 @@
         label_ref="Command_FaceNearest_Label"
         tooltip_ref="Command_FaceNearest_Tooltip"
         execute_function="Avatar.FaceNearest"
+         />
+
+  <command name="camera_bookmarks"
+        available_in_toybox="true"
+        icon="Command_CameraBookmarks_Icon"
+        label_ref="Command_CameraBookmarks_Label"
+        tooltip_ref="Command_CameraBookmarks_Tooltip"
+        execute_function="Floater.ToggleOrBringToFront"
+        execute_parameters="fs_camera_bookmarks"
+        is_running_function="Floater.IsOpen"
+        is_running_parameters="fs_camera_bookmarks"
          />
 
 </commands>

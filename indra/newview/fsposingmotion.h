@@ -32,6 +32,7 @@
 //-----------------------------------------------------------------------------
 #include "llmotion.h"
 #include "fsjointpose.h"
+#include "fsposehistory.h"
 #include "llkeyframemotion.h"
 
 #define MIN_REQUIRED_PIXEL_AREA_POSING 500.f
@@ -114,6 +115,16 @@ public:
     /// <param name="number">The number of the joint to get the pose for.</param>
     /// <returns>The matching joint pose, if found, otherwise null.</returns>
     FSJointPose* getJointPoseByJointNumber(const S32 number);
+
+    /// <summary>
+    /// Gets all of the joint poses. A joint's index in this is its identity in the history.
+    /// </summary>
+    std::vector<FSJointPose>& getJointPoses() { return mJointPoses; }
+
+    /// <summary>
+    /// Gets the undo and redo history of this pose.
+    /// </summary>
+    FSPoseHistory& getHistory() { return mHistory; }
 
     /// <summary>
     /// Gets the motion identity for this animation.
@@ -238,6 +249,8 @@ private:
     /// The collection of joint poses this motion uses to pose the joints of the character this is animating. 
     /// </summary>
     std::vector<FSJointPose> mJointPoses;
+
+    FSPoseHistory mHistory;
 
     /// <summary>
     /// Removes the current joint state for the supplied joint, and adds a new one.

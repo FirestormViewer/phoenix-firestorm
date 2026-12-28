@@ -2,7 +2,7 @@
 <panel
  border="true"
  follows="all"
- height="480"
+ height="514"
  layout="topleft"
  left="1"
  top="1"
@@ -1923,7 +1923,7 @@
        left="30"
        height="12"
        name="console_opacity"
-       top_pad="10"
+       top_pad="5"
        width="220">
        Console Opacity:
      </text>
@@ -1977,7 +1977,7 @@
       min_val="0.00"
       label_width="192"
       name="FSHudTextBackgroundOpacity"
-      tool_tip="Choose floating text background opacity"
+      tool_tip="Choose floating text background opacity. The background must be enabled in Preferences &gt; User Interface &gt; 3D World."
       top_pad="10"
       width="443" />
 
@@ -2231,7 +2231,7 @@
      left="30"
      height="12"
      name="FSScriptDialogNoTransparency"
-     top_pad="15"
+     top_pad="10"
      width="450"
      label="Always show script dialogs on an opaque background" />
      <check_box

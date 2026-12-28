@@ -351,6 +351,35 @@ Wenn diese Rolle nicht mehr diese Fähigkeiten haben soll, deaktivieren Sie sie 
 		Sie sind dabei, [COUNT] Mitglieder aus der Gruppe zu verbannen.
 		<usetemplate ignoretext="Verbannen mehrerer Gruppenmitglieder bestätigen" name="okcancelignore" notext="Abbrechen" yestext="Verbannen"/>
 	</notification>
+	<notification name="FSBanFromAllGroups">
+		Sie sind dabei, [AVATAR_NAME] aus allen [COUNT] Gruppen zu verbannen, in denen Sie Banns verwalten können:
+
+[GROUPS]
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Verbannen"/>
+	</notification>
+	<notification name="FSUnbanFromAllGroups">
+		Sie sind dabei, die Verbannung von [AVATAR_NAME] aus allen [COUNT] Gruppen aufzuheben, in denen Sie Banns verwalten können:
+
+[GROUPS]
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Verbannung aufheben"/>
+	</notification>
+	<notification name="FSBanFromAllGroupsStarted">
+		Aktualisierung der Gruppen-Verbannung für [AVATAR_NAME] in [COUNT] Gruppen wurde gestartet, jeweils eine Gruppe zur selben Zeit. Eine Bericht erfolgt, sobald die Aktion abgeschlossen ist.
+	</notification>
+	<notification name="FSBanFromAllGroupsReport">
+		[AVATAR_NAME] wurde in [DONE] von [COUNT] Gruppen verbannt.
+
+Verbannt in: [SUCCEEDED]
+
+Fehlgeschlagen in: [FAILED]
+	</notification>
+	<notification name="FSUnbanFromAllGroupsReport">
+		Die Verbannung von [AVATAR_NAME] wurde in [DONE] von [COUNT] Gruppen aufgehoben.
+
+Aufgehoben in: [SUCCEEDED]
+
+Fehlgeschlagen in: [FAILED]
+	</notification>
 	<notification name="GroupBanUserOnBanlist">
 		Manchen Einwohnern wurde keine Einladung gesendet, weil sie aus der Gruppe ausgeschlossen sind.
 	</notification>
@@ -670,6 +699,10 @@ Möchten Sie den Viewer schließen und anschließend manuell neu starten, um die
 	</notification>
 	<notification name="SaveChanges">
 		Änderungen speichern?
+		<usetemplate canceltext="Abbrechen" name="yesnocancelbuttons" notext="Nicht speichern" yestext="Speichern"/>
+	</notification>
+	<notification name="SaveScriptChanges">
+		Änderungen an [NAME] speichern?
 		<usetemplate canceltext="Abbrechen" name="yesnocancelbuttons" notext="Nicht speichern" yestext="Speichern"/>
 	</notification>
 	<notification name="DeleteNotecard">
@@ -1617,7 +1650,6 @@ Falls Sie [CURRENT_GRID] zum ersten Mal verwenden, müssen Sie zuerst ein Konto 
 		Ihr Avatar erscheint jeden Moment.
 
 Benutzen Sie die Pfeiltasten, um sich fortzubewegen.
-Drücken Sie F1 für Hilfe oder für weitere Informationen über [CURRENT_GRID].
 Bitte wählen Sie einen männlichen oder weiblichen Avatar.
 Sie können sich später noch umentscheiden.
 		<usetemplate name="okcancelbuttons" notext="Weiblich" yestext="Männlich"/>
@@ -1842,16 +1874,22 @@ Bitte laden Sie die Datei unter https://www.firestormviewer.org/choose-your-plat
 	</notification>
 	<notification name="PauseForUpdate">
 		Für die Anmeldung ist Version [VERSION] erforderlich. 
+Versionshinweise: [URL]
+
 Klicken Sie zum Herunterladen und Installieren auf OK.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		Version [VERSION] wurde heruntergeladen und ist bereit zur Installation. 
+Versionshinweise: [URL]
+
 Klicken Sie zur Installation auf OK.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		Version [VERSION] wurde heruntergeladen und ist bereit zur Installation. 
+Versionshinweise: [URL]
+
 Fortfahren?
 		<usetemplate canceltext="Nicht jetzt" name="yesnocancelbuttons" notext="Überspringen" yestext="Installieren"/>
 	</notification>
@@ -2266,6 +2304,7 @@ Tausende Regionen werden verändert und der Spaceserver wird dadurch stark belas
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="EstateParcelEnvironmentOverride">
+		[ESTATENAME]
 		Durch Deaktivieren dieser Option werden jegliche benutzerdefinierten Umgebungen entfernt, die von den Parzelleneigentümern zu ihren Parzellen hinzugefügt wurden. Bitte sprechen Sie mit den Parzellenbesitzern, falls erforderlich. 
 Fortfahren?
 		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
@@ -2355,6 +2394,10 @@ Vollständige Informationen zu Alterseinstufungen finden Sie [https://community.
 		Wir konnten Ihre Einstellungen zur Anzeige von [PREFERRED_MATURITY]-Inhalten leider nicht ändern. Ihre Einstellungen wurden auf [ACTUAL_MATURITY]-Inhalte zurückgesetzt. Sie können erneut versuchen, Ihre Inhaltseinstellungen von der Menüleiste aus zu ändern („Avatar“ &gt; „Einstellungen“ &gt; „Allgemein“).
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
+	<notification name="RegionTPAccessBlocked_NotifyAdultsOnly">
+		Die Region, die Sie besuchen möchten, enthält [REGIONMATURITY_CAP]-Inhalte, die aufgrund Ihres Konto-Typs nicht verfügrbar sind.
+		<usetemplate name="okbutton" yestext="OK"/>
+  </notification>
 	<notification name="LandClaimAccessBlocked">
 		Die Alterseinstufung des Landes, das Sie in Besitz nehmen möchten, überschreitet Ihre aktuellen Einstellungen. Sie können Ihre Einstellungen unter „Avatar“ &gt; „Einstellungen“ &gt; „Allgemein“ ändern.
 
@@ -2886,6 +2929,15 @@ Die Einstellungen können nicht mit lokalen Texturen gespeichert werden.
 	</notification>
 	<notification name="SystemMessageTip">
 		[MESSAGE]
+	</notification>
+	<notification name="ExternalEditorServerStarted">
+		Externer Editor-Server auf Port [PORT] gestartet.
+	</notification>
+	<notification name="ExternalEditorServerFailed">
+		Externer Editor-Server auf Port [PORT] konnte nicht gestartet werden.
+	</notification>
+	<notification name="ExternalEditorServerStopped">
+		Externer Editor-Server gestoppt.
 	</notification>
 	<notification name="IMSystemMessageTip">
 		[MESSAGE]
@@ -3563,7 +3615,7 @@ Mit diesem Erlebnis verknüpfte Skripts können in Regionen, in denen dieses Erl
 	</notification>
 	<notification name="ScriptQuestionCaution">
 		Warnung:
-[WARNING]
+[WARNINGS]
 
 Erlauben Sie keinen Zugriff wenn Sie sich nicht vollständig sicher sind, warum ein Zugriff auf Ihr Konto benötigt wird.
 		<form name="form">
@@ -4996,8 +5048,11 @@ Diese können anhand von http://opensimulator.org/wiki/inventory die erkannten F
 		<usetemplate canceltext="Abbrechen" name="yesnocancelbuttons" notext="Aktueller Modus" yestext="Alle Modi"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		Dadurch werden die Transkripte aller vorherigen Unterhaltungen gelöscht. Die Liste vergangener Unterhaltungen ist davon nicht betroffen. Alle Dateien mit den Suffixen .txt und txt.backup im Order [FOLDER] werden gelöscht.
+		Hierdurch werden lokale Transkriptionsdateien und der heruntergeladene Chat-Dienst-Verlauf entfernt. Remote-Datensätze bleiben erhalten, aber Dienstzeilen auf oder unterhalb der erfassten Löschgrenze bleiben lokal ausgeblendet. Die Liste der vergangenen Unterhaltungen ist davon nicht betroffen.
 		<usetemplate ignoretext="Um Bestätigung bitten, bevor ich Transkripte lösche." name="okcancelignore" notext="Abbrechen" yestext="OK"/>
+	</notification>
+	<notification name="ChatServiceHistoryDeleteFailed">
+		Einige lokale Transkriptionsdateien konnten nicht sicher gelöscht werden. Der Verlauf bleibt ausgeblendet, bis das Löschen der Transkripte erfolgreich war.
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Dateien können nicht verschoben werden. Vorheriger Pfad wurde wiederhergestellt.
@@ -5620,15 +5675,6 @@ Sollen die Skripte in den ausgewählten Objekten wirklich modifiziert werden?
 			yestext="OK"/>
 	</notification>
 
-<!-- <FS:Zi> Add float LSL color entry widgets -->
-	<notification name="LSLColorCopiedToClipboard">
-Der LSL-Farbcode wurde in die Zwischenablage kopiert. Er kann jetzt in LSL-Skripte eingefügt und genutzt werden.
-		<form name="form">
-			<ignore name="ignore" text="Ein LSL-Farbcode wurde in die Zwischenablage kopiert."/>
-		</form>
-	</notification>
-<!-- <FS:Zi> Add float LSL color entry widgets -->
-
 	<notification name="FSBWTooHigh">
 Es wird empfohlen die Bandbreite nicht höher als 1500 kbit/s zu setzen! Bei einer höheren Bandbreite kann es zu Problemen kommen und die Leistung wird dadurch nicht verbessert.
 	</notification>
@@ -5914,7 +5960,7 @@ Welche Bezeichnung soll für die Region
 Abhängig von der Serverauslastung kann es einen Moment dauern, bis das Umschalten der Sichtbarkeit des Online-Status effektiv wird, und es kann zeitweise zu Problemen mit Ihrem Online-Status für Ihre Freunde führen.
 		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
 	</notification>
-	<notification name="GlobalOnlineStatusToggle">
+	<notification name="GlobalOnlineStatusToggleInfo">
 		Abhängig von der Serverauslastung kann es einen Moment dauern, bis das Umschalten der Sichtbarkeit des Online-Status effektiv wird.
 		<usetemplate ignoretext="Weise mich darauf hin, dass das Umschalten der Sichtbarkeit des Online-Status etwas dauern kann." name="okignore" yestext="OK"/>
 	</notification>
@@ -6140,7 +6186,7 @@ Der Name wird überprüft, bevor die Zuweisung gespeichert wird.
 			<button name="Cancel" text="Abbrechen"/>
 		</form>
 	</notification>
-	<notification name="FSWearableFavoritesDeleteFolder">„[POSE_NAME]“
+	<notification name="FSWearableFavoritesDeleteFolder">
 		Kleidungsfavoriten-Ordner „[FOLDER_NAME]“ löschen?
 
 Hierdurch wird der Ordner und die Favoriten-Verknüpfungen geslöscht. Die Original-Gegenstände werden nicht gelöscht.
@@ -6154,5 +6200,114 @@ Hierdurch wird der Ordner und die Favoriten-Verknüpfungen geslöscht. Die Origi
 Ordner-Namen dürfen kein  / oder \ enthalten.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
-
+	<notification name="FSCameraLinkTeleport">
+		Die Kamerasicht ist in &lt;nolink&gt;[REGION]&lt;/nolink&gt;. Teleportieren und die Ansicht nach Ankunft setzen?
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Teleportieren"/>
+	</notification>
+	<notification name="FSCameraLinkCopied">
+		Kamera-Link für &lt;nolink&gt;[REGION]&lt;/nolink&gt; wurde in die Zwischenablage kopiert.
+	</notification>
+	<notification name="FSCameraLinkInvalid">
+		Die Kamera-Link ist ungültig: Region, Position, Fokuspunkt oder Blickfeld fehlt oder ist außerhalb das gültigen Bereichs.
+	</notification>
+	<notification name="FSCameraLinkNoRegion">
+		Kamera-Link kann nicht erstellt werden: Die Kamera befindet sich nicht in einer Region.
+	</notification>
+	<notification name="FSCameraLinkRlvCamera">
+		Kamera-Link kann nicht gefolgt werden: Ihre Kamera ist durch RLVa beschränkt.
+	</notification>
+	<notification name="FSCameraLinkRlvDistance">
+		Kamera-Link kann nicht gefolgt werden: Die Kamerasicht ist außerhalb der RLVa-Beschränkung.
+	</notification>
+	<notification name="FSCameraLinkRlvTeleport">
+		Kamera-Link kann nicht gefolgt werden: Teleports sind durch RLVa beschränkt.
+	</notification>
+	<notification name="FSCameraLinkRlvLocation">
+		Kamera-Link kann nicht erstellt werden: Regionsnamen sind durch RLVa versteckt.
+	</notification>
+	<notification name="FSCameraLinkGaveUp">
+		Die Kamerasicht in &lt;nolink&gt;[REGION]&lt;/nolink&gt; wurde abgebrochen: Sie haben die Region nicht innerhalb von einer Minute erreicht.
+	</notification>
+	<notification name="FSCameraLinkTargetGone">
+		Das verfolgte Ziel existiert nicht mehr; Kamera wurde auf den initialen Verfolgungspunkt zurückgesetzt.
+	</notification>
+	<notification name="FSCameraLinkTargetLost">
+		Das verfolgte Ziel wurde verloren; Kamera wurde auf dem letzten Punkt zurückgelassen. ESC zum Beenden.
+	</notification>
+	<notification name="FSCameraLinkNoTarget">
+		Nichts zum Verfolgen: Zunächst Alt-Klick auf Objekt oder Avatar durchführen (oder Objekt auswählen), dann Kamerasicht speichern.
+	</notification>
+	<notification name="FSCameraLinkTargetTooFar">
+		Ziel ist zu weit von der Kamera entfernt. Zunächst Kamera näher an das Ziel bewegen.
+	</notification>
+	<notification name="FSCameraTourInterfaceHidden">
+		Die Benutzeroberläche ist während der Tour ausgeblendet. ESC beendet die Tour und bringt die Oberfläche zurück.
+	</notification>
+	<notification name="FSCameraTourNoneInReach">
+		Die Tour kann von hier aus nicht abgespeitl werden: Die Stops benötigen einen Teleport oder außerhalb der RLVa-Kamerabeschränkungen. Bewegen Sie sich näher an den Startpunkt.
+	</notification>
+	<notification name="FSCameraTourCopied">
+		Die Kamera-Tour „[NAME]“ wurde in die Zwischenablage kopiert (Stops: [COUNT]).
+	</notification>
+	<notification name="FSCameraTourPasted">
+		Die Kamera-Tour „[NAME]“ wurde aus der Zwischenablage hinzugefügt (Stops: [COUNT]).
+	</notification>
+	<notification name="FSCameraLinksCopied">
+		Kamera-Verknüpfungen wurden in die Zwischenablage kopiert.
+	</notification>
+	<notification label="Kamera-Tour" name="FSCameraTourName">
+		Name der Kamera-Tour:
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Abbrechen"/>
+		</form>
+	</notification>
+	<notification label="Kamera-Tour" name="FSCameraTourStopName">
+		Name des Tour-Stops:
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Abbrechen"/>
+		</form>
+	</notification>
+	<notification name="FSCameraTourDelete">
+		Kamera-Tour „[NAME]“ löschen? Die Lesezeichen bleiben weiterhin in der Lesezeichenliste erhalten.
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Löschen"/>
+	</notification>
+	<notification name="FSCameraBookmarkPasteNone">
+		Es befinden sich keine gültigen Kamera-Verknüpfungen zum Einfügen in der Zwischenablage.
+	</notification>
+	<notification name="FSCameraBookmarkAlreadySaved">
+		Die Kamera-Sicht wurde bereits als Lesezeichen gespeichert.
+	</notification>
+	<notification name="FSCameraBookmarksPasted">
+		Kamera-Lesezeichen aus Zwischenablage hinzugefügt: [ADDED]. Bereits gespeichert: [SKIPPED]. Ungültig: [INVALID].
+	</notification>
+	<notification label="Kamera-Lesezeichen" name="FSCameraBookmarkName">
+		Name des Kamera-Lesezeichens:
+		<form name="form">
+			<input name="message">
+				[NAME]
+			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Abbrechen"/>
+		</form>
+	</notification>
+	<notification name="FSCameraBookmarkDelete">
+		Kamera-Lesezeichen „[NAME]“ löschen?
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Löschen"/>
+	</notification>
+	<notification name="FSCameraBookmarksDelete">
+		Ausgewählte [COUNT] Kamera-Lesezeichen löschen?
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Löschen"/>
+	</notification>
+	<notification name="FSCameraBookmarkUpdate">
+		Kamera-Lesezeichen „[NAME]“ auf die aktuelle Kamera-Sicht setzen? Die alte Sicht wird ersetzt.
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="Ersetzen"/>
+	</notification>
 </notifications>

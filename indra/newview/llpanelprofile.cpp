@@ -1525,24 +1525,24 @@ void LLPanelProfileSecondLife::fillAccountStatus(const LLAvatarData* avatar_data
     args["[FSDEV]"] = "";
     args["[FSQA]"] = "";
     args["[FSGW]"] = "";
-    S32 flags = FSData::getInstance()->getAgentFlags(avatar_data->avatar_id);
-    if (flags != -1)
+
+    if (auto flags = FSData::getInstance()->getAgentFlags(avatar_data->avatar_id))
     {
-        bool separator = false;
+        bool separator{ false };
         std::string text;
-        if (flags & (FSData::DEVELOPER | FSData::SUPPORT | FSData::QA | FSData::GATEWAY))
+        if (flags.value() & (FSData::DEVELOPER | FSData::SUPPORT | FSData::QA | FSData::GATEWAY))
         {
             args["[FIRESTORM]"] = LLTrans::getString("APP_NAME");
         }
 
-        if (flags & FSData::DEVELOPER)
+        if (flags.value() & FSData::DEVELOPER)
         {
             text = getString("FSDev");
             args["[FSDEV]"] = text;
             separator = true;
         }
 
-        if (flags & FSData::SUPPORT)
+        if (flags.value() & FSData::SUPPORT)
         {
             text = getString("FSSupp");
             if (separator)
@@ -1553,7 +1553,7 @@ void LLPanelProfileSecondLife::fillAccountStatus(const LLAvatarData* avatar_data
             separator = true;
         }
 
-        if (flags & FSData::QA)
+        if (flags.value() & FSData::QA)
         {
             text = getString("FSQualityAssurance");
             if (separator)
@@ -1564,7 +1564,7 @@ void LLPanelProfileSecondLife::fillAccountStatus(const LLAvatarData* avatar_data
             separator = true;
         }
 
-        if (flags & FSData::GATEWAY)
+        if (flags.value() & FSData::GATEWAY)
         {
             text = getString("FSGW");
             if (separator)
@@ -1646,7 +1646,7 @@ void LLPanelProfileSecondLife::fillAccountStatus(const LLAvatarData* avatar_data
     }
 
     // <FS:Ansariel> Add Firestorm team badge
-    if (FSData::getInstance()->getAgentFlags(avatar_data->avatar_id) != -1)
+    if (FSData::getInstance()->getAgentFlags(avatar_data->avatar_id).has_value())
     {
         setBadge("Profile_Badge_Team", "BadgeTeam", BadgeLocation::top);
     }
@@ -2243,6 +2243,16 @@ void LLPanelProfileSecondLife::onCommitMenu(const LLSD& userdata)
         LLAvatarActions::report(agent_id);
     }
     // </FS:Ansariel>
+    // <FS:PP> Ban from all groups
+    else if (item_name == "ban_from_all_groups")
+    {
+        LLGroupActions::banFromAllGroups(agent_id);
+    }
+    else if (item_name == "unban_from_all_groups")
+    {
+        LLGroupActions::unbanFromAllGroups(agent_id);
+    }
+    // </FS:PP>
     // <AS:Chanayane> Preview button
     else if (item_name == "preview")
     {
@@ -2312,6 +2322,12 @@ bool LLPanelProfileSecondLife::onEnableMenu(const LLSD& userdata)
     {
         return LLAvatarActions::isFriend(agent_id);
     }
+    // <FS:PP> Ban from all groups
+    else if (item_name == "ban_from_all_groups" || item_name == "unban_from_all_groups")
+    {
+        return LLGroupActions::canBanFromAnyGroup(agent_id);
+    }
+    // </FS:PP>
     else if (item_name == "copy_display_name"
         || item_name == "copy_username")
     {

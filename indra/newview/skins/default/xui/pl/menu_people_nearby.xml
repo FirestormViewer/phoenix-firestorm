@@ -9,6 +9,8 @@
 	<menu_item_call label="Dodaj do znajomych" name="add_friend"/>
 	<menu_item_call label="Dodaj do Zestawu" name="Add to Set"/>
 	<menu_item_call label="Usuń ze znajomych" name="remove_friend"/>
+	<menu_item_call label="Przypnij znajomego" name="pin_friend"/>
+	<menu_item_call label="Odepnij znajomego" name="unpin_friend"/>
 	<menu_item_call label="Zaproś do grupy" name="invite_to_group"/>
 	<menu_item_call label="Przybliż kamerę" name="zoom_in"/>
 	<menu_item_call label="Pokaż na mapie" name="map"/>

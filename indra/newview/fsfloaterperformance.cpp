@@ -101,6 +101,7 @@ FSFloaterPerformance::FSFloaterPerformance(const LLSD& key)
 FSFloaterPerformance::~FSFloaterPerformance()
 {
     mComplexityChangedSignal.disconnect();
+    mMaxARTChangedSignal.disconnect();
     delete mContextMenu;
     delete mUpdateTimer;
 }
@@ -684,7 +685,7 @@ void FSFloaterPerformance::populateObjectList()
     }
 
     LL_DEBUGS("PerfFloater") << "Attachments for frame : " << gFrameCount << " COMPLETED" << LL_ENDL;
-    mNearbyList->sortByColumn(current_sort_col, current_sort_asc);
+    mObjectList->sortByColumn(current_sort_col, current_sort_asc);
     mObjectList->setScrollPos(prev_pos);
     mObjectList->selectItemBySpecialId(prev_selected_id);
 }
@@ -886,9 +887,13 @@ void FSFloaterPerformance::populateNearbyList()
     textbox->setText(getString("tot_av_template", args));
 }
 
-void FSFloaterPerformance::detachItem(const LLUUID& item_id)
+void FSFloaterPerformance::detachItem(const LLUUID& object_id)
 {
-    LLAppearanceMgr::instance().removeItemFromAvatar(item_id);
+    // the lists hold the ids of the worn objects, not of their inventory items
+    if (LLViewerObject* object = gObjectList.findObject(object_id))
+    {
+        LLAppearanceMgr::instance().removeItemFromAvatar(object->getAttachmentItemID());
+    }
 }
 
 void FSFloaterPerformance::onChangeQuality(const LLSD& data)
@@ -1078,10 +1083,10 @@ void FSFloaterPerformance::onExtendedAction(const LLSD& userdata, const LLUUID& 
     else if ("zoom" == command_name)
     {
         // Disable flycam if active.  Without this, the requested look-at doesn't happen because the flycam code overrides all other camera motion.
-        bool fly_cam_status(LLViewerJoystick::getInstance()->getOverrideCamera());
+        bool fly_cam_status(gAgentCamera.isUsingFlycam());
         if (fly_cam_status)
         {
-            LLViewerJoystick::getInstance()->setOverrideCamera(false);
+            gAgentCamera.toggleFlycam();
             LLPanelStandStopFlying::clearStandStopFlyingMode(LLPanelStandStopFlying::SSFM_FLYCAM);
             // *NOTE: Above may not be the proper way to disable flycam.  What I really want to do is just be able to move the camera and then leave the flycam in the the same state it was in, just moved to the new location. ~Cron
         }
@@ -1181,7 +1186,7 @@ void FSFloaterPerformance::onExtendedAction(const LLSD& userdata, const LLUUID& 
         // *TODO: Re-enable joystick flycam if we disabled it earlier...  Have to find some form of callback as re-enabling at this point causes the camera motion to not happen. ~Cron
         //if (fly_cam_status)
         //{
-        //  LLViewerJoystick::getInstance()->toggleFlycam();
+        //  gAgentCamera.toggleFlycam();
         //}
     }
 }

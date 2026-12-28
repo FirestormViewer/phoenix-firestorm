@@ -37,6 +37,7 @@
 #include "llemojihelper.h"
 #include "llfloaterchatmentionpicker.h"
 #include "llfocusmgr.h"
+#include "llgestureautocompletehelper.h"
 #include "llscrollcontainer.h"
 #include "llworld.h"
 #include "rlvactions.h"
@@ -74,7 +75,7 @@ FSNearbyChatControl::FSNearbyChatControl(const FSNearbyChatControl::Params& p) :
             boost::bind(&FSNearbyChatControl::updateEmojiHelperSetting, this, _2));
 
     // Register for font change notifications
-    LLViewerChat::setFontChangedCallback(boost::bind(&FSNearbyChatControl::setFont, this, _1));
+    mFontChangedConnection = LLViewerChat::setFontChangedCallback(boost::bind(&FSNearbyChatControl::setFont, this, _1));
 }
 
 FSNearbyChatControl::~FSNearbyChatControl()
@@ -87,6 +88,7 @@ FSNearbyChatControl::~FSNearbyChatControl()
     {
         mEmojiHelperSettingConnection.disconnect();
     }
+    mFontChangedConnection.disconnect();
     LLFloaterChatMentionPicker::removeParticipantSource(this);
 }
 
@@ -282,6 +284,12 @@ bool FSNearbyChatControl::handleKeyHere(KEY key, MASK mask)
     }
     else if (KEY_RETURN == key)
     {
+        // Fill in the highlighted gesture from the autocomplete picker before sending
+        if (mask == MASK_NONE)
+        {
+            LLGestureAutocompleteHelper::instance().handleKey(this, key, mask);
+        }
+
         if (mask == MASK_CONTROL && gSavedSettings.getBOOL("FSUseCtrlShout"))
         {
             // shout

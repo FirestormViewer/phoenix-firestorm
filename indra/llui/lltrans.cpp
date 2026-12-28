@@ -30,6 +30,7 @@
 
 #include "llxuiparser.h"
 #include "llsd.h"
+#include "tea.h" // <Kitely/>
 
 LLTrans::template_map_t LLTrans::sStringTemplates;
 LLTrans::template_map_t LLTrans::sDefaultStringTemplates;
@@ -150,6 +151,7 @@ std::string LLTrans::getString(std::string_view xml_desc, const LLStringUtil::fo
     if (iter != sStringTemplates.end())
     {
         std::string text = iter->second.mText;
+        Tea::wrapCurrency(text); // <Kitely/>
         LLStringUtil::format_map_t args = sDefaultArgs;
         args.insert(msg_args.begin(), msg_args.end());
         LLStringUtil::format(text, args);
@@ -170,6 +172,7 @@ std::string LLTrans::getDefString(std::string_view xml_desc, const LLStringUtil:
     if (iter != sDefaultStringTemplates.end())
     {
         std::string text = iter->second.mText;
+        Tea::wrapCurrency(text); // <Kitely/>
         LLStringUtil::format_map_t args = sDefaultArgs;
         args.insert(msg_args.begin(), msg_args.end());
         LLStringUtil::format(text, args);
@@ -199,6 +202,7 @@ std::string LLTrans::getString(std::string_view xml_desc, const LLSD& msg_args, 
     if (iter != sStringTemplates.end())
     {
         std::string text = iter->second.mText;
+        Tea::wrapCurrency(text); // <Kitely/>
         LLStringUtil::format(text, msg_args);
         return text;
     }
@@ -216,6 +220,7 @@ std::string LLTrans::getDefString(std::string_view xml_desc, const LLSD& msg_arg
     if (iter != sDefaultStringTemplates.end())
     {
         std::string text = iter->second.mText;
+        Tea::wrapCurrency(text); // <Kitely/>
         LLStringUtil::format(text, msg_args);
         return text;
     }
@@ -235,6 +240,7 @@ bool LLTrans::findString(std::string& result, std::string_view xml_desc, const L
     if (iter != sStringTemplates.end())
     {
         std::string text = iter->second.mText;
+        Tea::wrapCurrency(text); // <Kitely/>
         LLStringUtil::format_map_t args = sDefaultArgs;
         args.insert(msg_args.begin(), msg_args.end());
         LLStringUtil::format(text, args);
@@ -257,6 +263,7 @@ bool LLTrans::findString(std::string& result, std::string_view xml_desc, const L
     if (iter != sStringTemplates.end())
     {
         std::string text = iter->second.mText;
+        Tea::wrapCurrency(text); // <Kitely/>
         LLStringUtil::format(text, msg_args);
         result = text;
         return true;

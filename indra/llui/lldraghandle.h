@@ -81,6 +81,7 @@ public:
     virtual bool    handleHover(S32 x, S32 y, MASK mask);
     virtual bool    handleMouseDown(S32 x, S32 y, MASK mask);
     virtual bool    handleMouseUp(S32 x, S32 y, MASK mask);
+    virtual void    onMouseCaptureLost(); // <FS:Trish/> ends the pinned floater hint
 
 protected:
     LLDragHandle(const Params&);

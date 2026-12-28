@@ -549,20 +549,16 @@ LLColor4 LGGContactSets::getFriendColor(const LLUUID& friend_id, std::string_vie
     }
 
     U32 lowest{ U32_MAX };
-    for (const auto& set_name : getFriendSets(friend_id))
+    for (const auto& [set_name, set] : mContactSets)
     {
-        if (set_name != ignored_set_name)
+        if (set_name != ignored_set_name && set->hasFriend(friend_id))
         {
-            U32 set_size = (U32)getFriendsInSet(set_name).size();
-            if (!set_size)
-            {
-                continue;
-            }
+            U32 set_size = (U32)set->mFriends.size();
             if (set_size < lowest)
             {
                 lowest = set_size;
 
-                color = mContactSets.at(set_name)->mColor;
+                color = set->mColor;
                 if (isNonFriend(friend_id))
                 {
                     toneDownColor(color);

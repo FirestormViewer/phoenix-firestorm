@@ -118,7 +118,6 @@
 #include "llviewerobjectlist.h"
 #include "llviewerregion.h"
 #include "NACLantispam.h"
-#include "nd/ndlogthrottle.h"
 // <FS:Zi> Run Prio 0 default bento pose in the background to fix splayed hands, open mouths, etc.
 #include "llanimationstates.h"
 
@@ -320,7 +319,11 @@ bool handleRenderTransparentWaterChanged(const LLSD& newvalue)
         gPipeline.createGLBuffers();
         LLViewerShaderMgr::instance()->setShaders();
     }
-    LLWorld::getInstance()->updateWaterObjects();
+
+    if (LLWorld* world = LLWorld::getInstance())
+    {
+        world->updateWaterObjects();
+    }
     return true;
 }
 
@@ -376,9 +379,14 @@ static bool handleLUTBufferChanged(const LLSD& newvalue)
     return true;
 }
 
-static bool handleAnisotropicChanged(const LLSD& newvalue)
+static bool handleAnisotropicFilteringChanged(const LLSD& newval)
 {
-    LLImageGL::sGlobalUseAnisotropic = newvalue.asBoolean();
+    F32 val = static_cast<F32>(newval.asReal());
+    if (val > gGLManager.mMaxAnisotropy)
+    {
+        val = llclamp(val, 0.f, gGLManager.mMaxAnisotropy);
+    }
+    LLRender::sAnisotropicFilteringLevel = val;
     LLImageGL::dirtyTexOptions();
     return true;
 }
@@ -398,6 +406,12 @@ static bool handleVSyncChanged(const LLSD& newvalue)
     }
 
     return true;
+}
+
+static bool validateAnisotropicFiltering(const LLSD& val)
+{
+    S32 filter_level = val.asInteger();
+    return filter_level == 0 || filter_level == 2 || filter_level == 4 || filter_level == 8 || filter_level == 16;
 }
 
 static bool handleVolumeLODChanged(const LLSD& newvalue)
@@ -534,6 +548,12 @@ static bool handleJoystickChanged(const LLSD& newvalue)
     return true;
 }
 
+static bool handleJoystickEnabledChanged(const LLSD& newvalue)
+{
+    LLViewerJoystick::getInstance()->setNeedsReset(true);
+    return true;
+}
+
 static bool handleUseOcclusionChanged(const LLSD& newvalue)
 {
     LLPipeline::sUseOcclusion = (newvalue.asBoolean()
@@ -544,16 +564,6 @@ static bool handleUseOcclusionChanged(const LLSD& newvalue)
 static bool handleUploadBakedTexOldChanged(const LLSD& newvalue)
 {
     LLPipeline::sForceOldBakedUpload = newvalue.asBoolean();
-    return true;
-}
-
-
-static bool handleWLSkyDetailChanged(const LLSD&)
-{
-    if (gSky.mVOWLSkyp.notNull())
-    {
-        gSky.mVOWLSkyp->updateGeometry(gSky.mVOWLSkyp->mDrawable);
-    }
     return true;
 }
 
@@ -952,7 +962,7 @@ void applyGlobalOnlineStatusChange(const LLSD& notification, const LLSD& respons
         {
             // Lets have a warning log message instead of having a crash. EXT-4947.
             LL_WARNS() << "Trying to modify rights for non-friend avatar. Skipped." << LL_ENDL;
-            return;
+            continue;
         }
 
         S32 cur_rights = relation->getRightsGrantedTo();
@@ -969,7 +979,7 @@ void applyGlobalOnlineStatusChange(const LLSD& notification, const LLSD& respons
         LLAvatarPropertiesProcessor::getInstance()->sendFriendRights(buddy_id, new_rights);
     }
 
-    LLNotificationsUtil::add("GlobalOnlineStatusToggle");
+    LLNotificationsUtil::add("GlobalOnlineStatusToggleInfo");
 }
 // </FS:Ansariel>
 
@@ -985,13 +995,6 @@ void handleContactListShowSearchChanged(const LLSD& newvalue)
             instance->resetFriendFilter();
         }
     }
-}
-// </FS:Ansariel>
-
-// <FS:Ansariel> Debug setting to disable log throttle
-void handleLogThrottleChanged(const LLSD& newvalue)
-{
-    nd::logging::setThrottleEnabled(newvalue.asBoolean());
 }
 // </FS:Ansariel>
 
@@ -1036,10 +1039,11 @@ void handleRenderFriendsOnlyChanged(const LLSD& newvalue)
 
             if (avatar->getID() != gAgentID && !LLAvatarActions::isFriend(avatar->getID()) && !avatar->isControlAvatar())
             {
+                LLViewerRegion* avatar_region = avatar->getRegion();
                 gObjectList.killObject(avatar);
-                if (LLViewerRegion::sVOCacheCullingEnabled && avatar->getRegion())
+                if (LLViewerRegion::sVOCacheCullingEnabled && avatar_region)
                 {
-                    avatar->getRegion()->killCacheEntry(avatar->getLocalID());
+                    avatar_region->killCacheEntry(avatar->getLocalID());
                 }
             }
         }
@@ -1317,10 +1321,12 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "RenderUIBuffer", handleWindowResized);
     setting_setup_signal_listener(gSavedSettings, "RenderDepthOfField", handleReleaseGLBufferChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderFSAAType", handleReleaseGLBufferChanged);
+    setting_setup_signal_listener(gSavedSettings, "RenderHighPrecisionPostProcess", handleReleaseGLBufferChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderSpecularResX", handleLUTBufferChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderSpecularResY", handleLUTBufferChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderSpecularExponent", handleLUTBufferChanged);
-    setting_setup_signal_listener(gSavedSettings, "RenderAnisotropic", handleAnisotropicChanged);
+    setting_setup_signal_listener(gSavedSettings, "RenderAnisotropicLevel", handleAnisotropicFilteringChanged);
+    gSavedSettings.getControl("RenderAnisotropicLevel")->getValidateSignal()->connect(boost::bind(&validateAnisotropicFiltering, _2));
     setting_setup_signal_listener(gSavedSettings, "RenderShadowResolutionScale", handleShadowsResized);
     setting_setup_signal_listener(gSavedSettings, "RenderGlow", handleReleaseGLBufferChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderGlow", handleSetShaderChanged);
@@ -1382,7 +1388,8 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "MuteVoice", handleAudioVolumeChanged);
     setting_setup_signal_listener(gSavedSettings, "MuteAmbient", handleAudioVolumeChanged);
     setting_setup_signal_listener(gSavedSettings, "MuteUI", handleAudioVolumeChanged);
-    setting_setup_signal_listener(gSavedSettings, "WLSkyDetail", handleWLSkyDetailChanged);
+    setting_setup_signal_listener(gSavedSettings, "JoystickEnabled", handleJoystickEnabledChanged);
+    setting_setup_signal_listener(gSavedSettings, "JoystickFlycamEnabled", handleJoystickEnabledChanged);
     setting_setup_signal_listener(gSavedSettings, "JoystickAxis0", handleJoystickChanged);
     setting_setup_signal_listener(gSavedSettings, "JoystickAxis1", handleJoystickChanged);
     setting_setup_signal_listener(gSavedSettings, "JoystickAxis2", handleJoystickChanged);
@@ -1545,9 +1552,6 @@ void settings_setup_listeners()
     //<FS:HG> FIRE-6340, FIRE-6567, FIRE-6809 - Setting Bandwidth issues
     setting_setup_signal_listener(gSavedSettings, "ThrottleBandwidthKBPS", handleBandwidthChanged);
     setting_setup_signal_listener(gSavedSettings, "FSContactListShowSearch", handleContactListShowSearchChanged);
-
-    // <FS:Ansariel> Debug setting to disable log throttle
-    setting_setup_signal_listener(gSavedSettings, "FSEnableLogThrottle", handleLogThrottleChanged);
 
     // <FS:Ansariel> FIRE-18250: Option to disable default eye movement
     setting_setup_signal_listener(gSavedSettings, "FSStaticEyesUUID", handleStaticEyesChanged);

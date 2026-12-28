@@ -41,13 +41,35 @@
 #include "lldatapacker.h"
 
 #include "llviewercontrol.h"    // <FS:Zi> Make advanced animation preview optional
+#include "llslider.h"           // <FS:AR/> [FIRE-33029] Animation preview playback controls
 
 extern LLAgent gAgent;
 //const S32 ADVANCED_VPAD = 3; // <FS:Ansariel> Improved animation preview
 
+// <FS:AR> [FIRE-33029] Animation preview playback controls
+namespace
+{
+    const F32 PLAYBACK_SPEEDS[] = { 0.1f, 0.25f, 0.5f, 0.75f, 1.f, 1.5f, 2.f, 4.f };
+    const S32 NORMAL_SPEED_INDEX = 4;
+    const F32 MAX_STATIC_POSE_DURATION = 0.1f; // anything this short has nothing to play through
+}
+// </FS:AR> [FIRE-33029]
+
 LLPreviewAnim::LLPreviewAnim(const LLSD& key)
     : LLPreview( key )
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    , mDidStart(false)
+    , mSpeedIndex(NORMAL_SPEED_INDEX)
+    , mRepeat(true)
+    , mDuration(0.f)
+    // </FS:AR> [FIRE-33029]
 {
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    mCommitCallbackRegistrar.add("PreviewAnim.PlayPause", boost::bind(&LLPreviewAnim::onPlayPause, this));
+    mCommitCallbackRegistrar.add("PreviewAnim.Loop", boost::bind(&LLPreviewAnim::onToggleLoop, this));
+    mCommitCallbackRegistrar.add("PreviewAnim.Scrub", boost::bind(&LLPreviewAnim::onScrub, this));
+    mCommitCallbackRegistrar.add("PreviewAnim.Speed", boost::bind(&LLPreviewAnim::stepSpeed, this, _2));
+    // </FS:AR> [FIRE-33029]
     mCommitCallbackRegistrar.add("PreviewAnim.Play", boost::bind(&LLPreviewAnim::play, this, _2));
     // <FS:Zi> Make advanced animation preview optional
     mCommitCallbackRegistrar.add("PreviewAnim.Expand", boost::bind(&LLPreviewAnim::expand, this, _2));
@@ -135,10 +157,20 @@ void LLPreviewAnim::play(const LLSD& param)
             {
                 mItemID = itemID;
                 mDidStart = false;
+
+                // <FS:AR> [FIRE-33029] Animation preview playback controls
+                if ("Locally" == btn_name)
+                {
+                    mControlledID = itemID;
+                    gAgentAvatarp->getMotionController().startPlaybackControl(itemID, PLAYBACK_SPEEDS[mSpeedIndex]);
+                    gAgentAvatarp->getMotionController().setPlaybackLoop(mRepeat);
+                }
+                // </FS:AR> [FIRE-33029]
             }
         }
         else
         {
+            releasePlaybackControl(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
             gAgentAvatarp->stopMotion(itemID);
             gAgent.sendAnimationRequest(itemID, ANIM_REQUEST_STOP);
 
@@ -153,6 +185,8 @@ void LLPreviewAnim::play(const LLSD& param)
 // virtual
 void LLPreviewAnim::draw()
 {
+    updatePlaybackControls(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
+    updateStats(); // <FS:AR/> [FIRE-33029] Fill in the values once the asset has arrived
     LLPreview::draw();
     if (!this->mItemID.isNull())
     {
@@ -189,18 +223,27 @@ void LLPreviewAnim::refreshFromItem()
     // Preload motion
     // <FS:Ansariel> Improved animation preview
     //gAgentAvatarp->createMotion(item->getAssetUUID());
-    LLMotion *motion = gAgentAvatarp->createMotion(item->getAssetUUID());
-    if (motion)
-    {
-        LLTextBox* stats_box_left = getChild<LLTextBox>("AdvancedStatsLeft");
-        LLTextBox* stats_box_right = getChild<LLTextBox>("AdvancedStatsRight");
-        stats_box_left->setTextArg("[PRIORITY]", llformat("%d", motion->getPriority()));
-        stats_box_left->setTextArg("[DURATION]", llformat("%.2f", motion->getDuration()));
-        stats_box_left->setTextArg("[IS_LOOP]", (motion->getLoop() ? LLTrans::getString("PermYes") : LLTrans::getString("PermNo")));
-        stats_box_right->setTextArg("[EASE_IN]", llformat("%.2f", motion->getEaseInDuration()));
-        stats_box_right->setTextArg("[EASE_OUT]", llformat("%.2f", motion->getEaseOutDuration()));
-        stats_box_right->setTextArg("[NUM_JOINTS]", llformat("%d", motion->getNumJointMotions()));
-    }
+    // <FS:AR> [FIRE-33029] The asset may still be downloading, so fill in the values once it has arrived
+    //LLMotion *motion = gAgentAvatarp->createMotion(item->getAssetUUID());
+    //if (motion)
+    //{
+    //    LLTextBox* stats_box_left = getChild<LLTextBox>("AdvancedStatsLeft");
+    //    LLTextBox* stats_box_right = getChild<LLTextBox>("AdvancedStatsRight");
+    //    stats_box_left->setTextArg("[PRIORITY]", llformat("%d", motion->getPriority()));
+    //    stats_box_left->setTextArg("[DURATION]", llformat("%.2f", motion->getDuration()));
+    //    stats_box_left->setTextArg("[IS_LOOP]", (motion->getLoop() ? LLTrans::getString("PermYes") : LLTrans::getString("PermNo")));
+    //    stats_box_right->setTextArg("[EASE_IN]", llformat("%.2f", motion->getEaseInDuration()));
+    //    stats_box_right->setTextArg("[EASE_OUT]", llformat("%.2f", motion->getEaseOutDuration()));
+    //    stats_box_right->setTextArg("[NUM_JOINTS]", llformat("%d", motion->getNumJointMotions()));
+    //}
+    gAgentAvatarp->createMotion(item->getAssetUUID());
+    mStatsID = item->getAssetUUID();
+    mDuration = 0.f;
+
+    const std::string loading("...");
+    setStats(loading, loading, loading, loading, loading, loading);
+    updateStats();
+    // </FS:AR> [FIRE-33029]
     // </FS:Ansariel>
 
     LLPreview::refreshFromItem();
@@ -208,6 +251,7 @@ void LLPreviewAnim::refreshFromItem()
 
 void LLPreviewAnim::cleanup()
 {
+    releasePlaybackControl(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
     this->mItemID = LLUUID::null;
     this->mDidStart = false;
     getChild<LLUICtrl>("Inworld")->setValue(false);
@@ -219,6 +263,8 @@ void LLPreviewAnim::cleanup()
 // virtual
 void LLPreviewAnim::onClose(bool app_quitting)
 {
+    releasePlaybackControl(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
+
     const LLInventoryItem *item = getItem();
 
     if(item)
@@ -227,6 +273,168 @@ void LLPreviewAnim::onClose(bool app_quitting)
         gAgent.sendAnimationRequest(item->getAssetUUID(), ANIM_REQUEST_STOP);
     }
 }
+
+// <FS:AR> [FIRE-33029] Fill in the animation values once the asset has arrived
+void LLPreviewAnim::updateStats()
+{
+    if (mStatsID.isNull() || !isAgentAvatarValid()) return;
+
+    LLMotion* motion = gAgentAvatarp->findMotion(mStatsID);
+    if (motion && gAgentAvatarp->getMotionController().isMotionLoading(motion))
+    {
+        return;
+    }
+
+    if (motion)
+    {
+        mDuration = motion->getDuration();
+        setStats(llformat("%d", motion->getPriority()),
+                 llformat("%.2f", motion->getDuration()),
+                 motion->getLoop() ? LLTrans::getString("PermYes") : LLTrans::getString("PermNo"),
+                 llformat("%.2f", motion->getEaseInDuration()),
+                 llformat("%.2f", motion->getEaseOutDuration()),
+                 llformat("%d", motion->getNumJointMotions()));
+    }
+    else
+    {
+        // the motion is discarded if it fails to load
+        const std::string unknown("-");
+        setStats(unknown, unknown, unknown, unknown, unknown, unknown);
+    }
+    mStatsID.setNull();
+}
+
+void LLPreviewAnim::setStats(const std::string& priority, const std::string& duration, const std::string& is_loop,
+                             const std::string& ease_in, const std::string& ease_out, const std::string& num_joints)
+{
+    LLTextBox* stats_box_left = getChild<LLTextBox>("AdvancedStatsLeft");
+    LLTextBox* stats_box_right = getChild<LLTextBox>("AdvancedStatsRight");
+    stats_box_left->setTextArg("[PRIORITY]", priority);
+    stats_box_left->setTextArg("[DURATION]", duration);
+    stats_box_left->setTextArg("[IS_LOOP]", is_loop);
+    stats_box_right->setTextArg("[EASE_IN]", ease_in);
+    stats_box_right->setTextArg("[EASE_OUT]", ease_out);
+    stats_box_right->setTextArg("[NUM_JOINTS]", num_joints);
+}
+// </FS:AR> [FIRE-33029]
+
+// <FS:AR> [FIRE-33029] Animation preview playback controls
+void LLPreviewAnim::releasePlaybackControl()
+{
+    if (mControlledID.notNull() && isAgentAvatarValid())
+    {
+        gAgentAvatarp->getMotionController().stopPlaybackControl(mControlledID);
+    }
+    mControlledID.setNull();
+}
+
+void LLPreviewAnim::onPlayPause()
+{
+    if (!isAgentAvatarValid()) return;
+
+    LLMotionController& controller = gAgentAvatarp->getMotionController();
+    if (controller.hasPlaybackControl(mControlledID))
+    {
+        controller.setPlaybackPaused(!controller.isPlaybackPaused());
+    }
+}
+
+void LLPreviewAnim::onToggleLoop()
+{
+    mRepeat = getChild<LLButton>("btn_loop")->getToggleState();
+
+    if (isAgentAvatarValid() && gAgentAvatarp->getMotionController().hasPlaybackControl(mControlledID))
+    {
+        gAgentAvatarp->getMotionController().setPlaybackLoop(mRepeat);
+    }
+}
+
+void LLPreviewAnim::onScrub()
+{
+    if (!isAgentAvatarValid()) return;
+
+    LLMotionController& controller = gAgentAvatarp->getMotionController();
+    if (controller.hasPlaybackControl(mControlledID))
+    {
+        controller.setPlaybackTime(getChild<LLSlider>("playback_slider")->getValueF32());
+    }
+}
+
+void LLPreviewAnim::stepSpeed(const LLSD& param)
+{
+    S32 last_index = static_cast<S32>(LL_ARRAY_SIZE(PLAYBACK_SPEEDS)) - 1;
+    mSpeedIndex = llclamp(mSpeedIndex + (param.asString() == "faster" ? 1 : -1), 0, last_index);
+
+    if (isAgentAvatarValid() && gAgentAvatarp->getMotionController().hasPlaybackControl(mControlledID))
+    {
+        gAgentAvatarp->getMotionController().setPlaybackSpeed(PLAYBACK_SPEEDS[mSpeedIndex]);
+    }
+}
+
+void LLPreviewAnim::updatePlaybackControls()
+{
+    F32 time = 0.f;
+    F32 end = 0.f;
+    bool paused = false;
+    bool enabled = false;
+    bool loops = false;
+    LLSlider* slider = getChild<LLSlider>("playback_slider");
+    bool scrubbing = slider->hasMouseCapture();
+
+    if (isAgentAvatarValid())
+    {
+        LLMotionController& controller = gAgentAvatarp->getMotionController();
+        LLMotion* motion = gAgentAvatarp->findMotion(mControlledID);
+        // the motion is not active while its asset is still loading
+        if (controller.hasPlaybackControl(mControlledID) && motion && gAgentAvatarp->isMotionActive(mControlledID))
+        {
+            end = motion->getDuration();
+            loops = motion->getLoop();
+            controller.setPlaybackScrubbing(scrubbing);
+            paused = controller.isPlaybackPaused();
+            enabled = end > MAX_STATIC_POSE_DURATION;
+            time = enabled ? llmin(controller.getPlaybackTime(), end) : 0.f;
+        }
+    }
+
+    LLButton* play_pause_btn = getChild<LLButton>("btn_play_pause");
+    play_pause_btn->setEnabled(enabled);
+    play_pause_btn->setImageOverlay(enabled && !paused ? "Pause_Off" : "Play_Off");
+
+    // only a looping animation has a loop to turn off
+    LLButton* loop_btn = getChild<LLButton>("btn_loop");
+    loop_btn->setEnabled(enabled && loops);
+    loop_btn->setToggleState(enabled && loops && mRepeat);
+
+    slider->setEnabled(enabled);
+    slider->setMaxValue(enabled ? end : 1.f);
+    if (scrubbing && enabled)
+    {
+        time = slider->getValueF32(); // leave the thumb under the mouse
+    }
+    else
+    {
+        slider->setValue(time);
+    }
+
+    LLUIString time_text = getString("PlaybackTime");
+    time_text.setArg("[TIME]", llformat("%.2f", time));
+    time_text.setArg("[DURATION]", llformat("%.2f", mDuration));
+    // only set text that changed, this runs every frame
+    auto update_text = [this](const std::string& name, const std::string& text)
+    {
+        LLTextBox* text_box = getChild<LLTextBox>(name);
+        if (text_box->getText() != text)
+        {
+            text_box->setText(text);
+        }
+    };
+    update_text("playback_time", time_text.getString());
+    update_text("speed_value", llformat("%.2fx", PLAYBACK_SPEEDS[mSpeedIndex]));
+    getChild<LLView>("btn_slower")->setEnabled(enabled && mSpeedIndex > 0);
+    getChild<LLView>("btn_faster")->setEnabled(enabled && mSpeedIndex < static_cast<S32>(LL_ARRAY_SIZE(PLAYBACK_SPEEDS)) - 1);
+}
+// </FS:AR> [FIRE-33029]
 
 // <FS:Ansariel> Improved animation preview
 //void LLPreviewAnim::showAdvanced()

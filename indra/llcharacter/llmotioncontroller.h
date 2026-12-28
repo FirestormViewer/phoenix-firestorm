@@ -157,6 +157,23 @@ public:
 
     F32 getAnimTime() const { return mAnimTime; }
 
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    // Gives one motion its own clock, so it can be paused, sped up and repositioned
+    // without affecting the other motions. Only one motion can be controlled at a time.
+    void startPlaybackControl(const LLUUID& id, F32 speed);
+    void stopPlaybackControl(const LLUUID& id);
+    bool hasPlaybackControl(const LLUUID& id) const { return id.notNull() && id == mPlaybackID; }
+    void setPlaybackSpeed(F32 speed) { mPlaybackSpeed = speed; }
+    void setPlaybackPaused(bool paused);
+    // with looping off, a looping motion plays on past its loop out point and holds at the end
+    void setPlaybackLoop(bool loop) { mPlaybackLoop = loop; }
+    bool isPlaybackPaused() const { return mPlaybackPaused; }
+    void setPlaybackTime(F32 time);
+    // the clock stands still while scrubbing, without changing whether playback is paused
+    void setPlaybackScrubbing(bool scrubbing) { mPlaybackScrubbing = scrubbing; }
+    F32 getPlaybackTime() const { return mPlaybackTime; }
+    // </FS:AR> [FIRE-33029]
+
     // <FS:Ansariel> Fix impostered animation speed based on a fix by Henri Beauchamp
     void setUpdateFactor(F32 update_factor) { mUpdateFactor = update_factor; }
 
@@ -193,8 +210,21 @@ protected:
     void updateIdleActiveMotions();
     void purgeExcessMotions();
     void deactivateStoppedMotions();
+    void updatePlaybackControl(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
 
 protected:
+    // <FS:AR> [FIRE-33029] Animation preview playback controls
+    LLUUID              mPlaybackID;
+    F32                 mPlaybackTime = 0.f;
+    F32                 mPlaybackElapsed = 0.f;     // time played since the start, doesn't wrap with loops
+    F32                 mPlaybackSpeed = 1.f;
+    bool                mPlaybackPaused = false;
+    bool                mPlaybackScrubbing = false;
+    bool                mPlaybackLoop = true;
+    bool                mPlaybackInTail = false;    // past the loop out point of a looping motion
+    bool                mPlaybackStarting = false;  // waiting for the motion to load and activate
+    bool                mPlaybackFullWeight = false; // skip the ease in blend
+    // </FS:AR> [FIRE-33029]
     F32                 mTimeFactor;            // 1.f for normal speed
     static F32          sCurrentTimeFactor;     // Value to use for initialization
     F32                 mUpdateFactor;          // <FS:Ansariel> Fix impostered animation speed based on a fix by Henri Beauchamp

@@ -2608,10 +2608,15 @@ void ungroup_folder_items(const LLUUID& folder_id)
     LLSD args;
     args["FOLDER_NAME"] = inv_cat->getName();
     LLNotificationsUtil::add("UngroupFolder", args, LLSD(),
-        [inv_cat](const LLSD& notification, const LLSD& response)
+        [folder_id](const LLSD& notification, const LLSD& response)
     {
         S32 opt = LLNotificationsUtil::getSelectedOption(notification, response);
         if (opt == 1)
+            return;
+
+        // The folder may be gone by the time the user answers
+        LLInventoryCategory* inv_cat = gInventory.getCategory(folder_id);
+        if (!inv_cat)
             return;
     // </FS:Ansariel>
 
@@ -4009,8 +4014,21 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
             return;
         }
         const LLUUID& parent_uuid = first_item->getParentUUID();
+        // Never in Marketplace Listings: the plain move skips the marketplace bookkeeping
+        const LLUUID marketplace_id = gInventory.getMarketplaceListingsUUID();
+        if (gInventory.isObjectDescendentOf(parent_uuid, marketplace_id))
+        {
+            return;
+        }
+
         for (uuid_vec_t::const_iterator it = ids.begin(); it != ids.end(); ++it)
         {
+            // Nor the Marketplace Listings folder itself, which sits outside it
+            if (*it == marketplace_id)
+            {
+                return;
+            }
+
             LLInventoryObject *item = gInventory.getObject(*it);
             if (!item || item->getParentUUID() != parent_uuid)
             {

@@ -17,10 +17,14 @@
 #include <vector>
 #include <list>
 // std headers
+#include <chrono>
 #include <fstream>
+#include <thread>
 // external library headers
-#include "llapr.h"
-#include "apr_thread_proc.h"
+// <FS:Beq> Archive APR-only includes: LLProcess now uses Boost.Process.
+// #include "llapr.h"
+// #include "apr_thread_proc.h"
+// </FS:Beq>
 #include <boost/algorithm/string/find_iterator.hpp>
 #include <boost/algorithm/string/finder.hpp>
 // other Linden headers
@@ -41,17 +45,22 @@
 #include <sys/wait.h>
 #endif
 
-std::string apr_strerror_helper(apr_status_t rv)
-{
-    char errbuf[256];
-    apr_strerror(rv, errbuf, sizeof(errbuf));
-    return errbuf;
-}
+// <FS:Beq> Archive error formatting used only by the retired raw APR probe.
+// std::string apr_strerror_helper(apr_status_t rv)
+// {
+//     char errbuf[256];
+//     apr_strerror(rv, errbuf, sizeof(errbuf));
+//     return errbuf;
+// }
+//
+// </FS:Beq>
 
 /*****************************************************************************
 *   Helpers
 *****************************************************************************/
 
+// <FS:Beq> Archive assertion helpers used only by the retired raw APR probe.
+/*
 #define ensure_equals_(left, right) \
 do { \
     auto _left_val = (left); \
@@ -78,6 +87,9 @@ static void aprchk_(const char* call, apr_status_t rv, apr_status_t expected=APR
     }
 }
 
+*/
+// </FS:Beq>
+
 /**
  * Read specified file using std::getline(). It is assumed to be an error if
  * the file is empty: don't use this function if that's an acceptable case.
@@ -87,14 +99,14 @@ static void aprchk_(const char* call, apr_status_t rv, apr_status_t expected=APR
  * @param desc Optional description of the file for error message;
  * defaults to "in <pathname>"
  */
-static std::string readfile(const std::string& pathname, const std::string& desc="")
+static std::string readfile(const std::filesystem::path& pathname, const std::string& desc="")
 {
     std::string use_desc(desc);
     if (use_desc.empty())
     {
-        use_desc = "in " + pathname;
+        use_desc = "in " + pathname.string();
     }
-    std::ifstream inf(pathname.c_str());
+    llifstream  inf(pathname.c_str());
     std::string output;
     if (!std::getline(inf, output))
     {
@@ -108,6 +120,19 @@ static std::string readfile(const std::string& pathname, const std::string& desc
     return output;
 }
 
+#if LL_WINDOWS
+static std::string readfile_if_present(const std::string& pathname)
+{
+    std::ifstream inf(pathname.c_str());
+    if (!inf.is_open())
+    {
+        return "";
+    }
+    return std::string((std::istreambuf_iterator<char>(inf)),
+                       std::istreambuf_iterator<char>());
+}
+#endif
+
 /// Looping on LLProcess::isRunning() must now be accompanied by pumping
 /// "mainloop" -- otherwise the status won't update and you get an infinite
 /// loop.
@@ -118,30 +143,43 @@ void yield(int seconds=1)
     LLEventPumps::instance().obtain("mainloop").post(LLSD());
 }
 
+constexpr int EOF_EVENT_RETRY_COUNT = 20;
+constexpr auto EOF_EVENT_RETRY_DELAY = std::chrono::milliseconds(50);
+
+template <typename PREDICATE>
+bool wait_until(PREDICATE done, int timeout=60)
+{
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout);
+    while (!done())
+    {
+        if (std::chrono::steady_clock::now() >= deadline)
+        {
+            return false;
+        }
+        // Async pipe transfers need frequent mainloop ticks. Sleeping a second
+        // between ticks can make a healthy transfer exceed the test deadline.
+        yield(0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return true;
+}
+
 void waitfor(LLProcess& proc, int timeout=60)
 {
-    int i = 0;
-    for ( ; i < timeout && proc.isRunning(); ++i)
-    {
-        yield();
-    }
+    wait_until([&] { return !proc.isRunning(); }, timeout);
     // Pump once more after the process exits to flush any final events such as EOF.
     yield(0);
     std::string msg = "process took longer than " + std::to_string(timeout) + " seconds to terminate";
-    tut::ensure(msg, i < timeout);
+    tut::ensure(msg, !proc.isRunning());
 }
 
 void waitfor(LLProcess::handle h, const std::string& desc, int timeout=60)
 {
-    int i = 0;
-    for ( ; i < timeout && LLProcess::isRunning(h, desc); ++i)
-    {
-        yield();
-    }
+    wait_until([&] { h = LLProcess::isRunning(h, desc); return !h; }, timeout);
     // Pump once more after the process exits to flush any final events such as EOF.
     yield(0);
     std::string msg = "process took longer than " + std::to_string(timeout) + " seconds to terminate";
-    tut::ensure(msg, i < timeout);
+    tut::ensure(msg, !h);
 }
 
 /**
@@ -165,7 +203,7 @@ struct PythonProcessLauncher
 
         mParams.desc = desc + " script";
         mParams.executable = PYTHON;
-        mParams.args.add(mScript.getName());
+        mParams.args.add(mScript.getPath().string());
     }
 
     /// Launch Python script; verify that it launched
@@ -185,7 +223,7 @@ struct PythonProcessLauncher
             const char* APR_LOG = getenv("APR_LOG");
             if (APR_LOG && *APR_LOG)
             {
-                std::ifstream inf(APR_LOG);
+                llifstream inf(APR_LOG);
                 if (! inf.is_open())
                 {
                     LL_WARNS() << "Couldn't open '" << APR_LOG << "'" << LL_ENDL;
@@ -233,11 +271,11 @@ struct PythonProcessLauncher
     {
         NamedTempFile out("out", ""); // placeholder
         // pass name of this temporary file to the script
-        mParams.args.add(out.getName());
+        mParams.args.add(out.getPath().string());
         run();
         // assuming the script wrote to that file, read it
         std::string desc = "from " + mDesc + " script";
-        return readfile(out.getName(), desc);
+        return readfile(out.getPath(), desc);
     }
 
     LLProcess::Params mParams;
@@ -245,6 +283,215 @@ struct PythonProcessLauncher
     std::string mDesc;
     NamedExtTempFile mScript;
 };
+
+#if LL_WINDOWS
+namespace
+{
+    static constexpr const char* AUTOKILL_HELPER_SCRIPT_ENV = "LLPROCESS_AUTOKILL_HELPER_SCRIPT";
+    static constexpr const char* AUTOKILL_HELPER_PIDFILE_ENV = "LLPROCESS_AUTOKILL_HELPER_PIDFILE";
+    static constexpr const char* AUTOKILL_HELPER_RELEASE_ENV = "LLPROCESS_AUTOKILL_HELPER_RELEASE";
+    static constexpr const char* AUTOKILL_HELPER_COUNT_ENV = "LLPROCESS_AUTOKILL_HELPER_COUNT";
+    static constexpr int AUTOKILL_HELPER_RELEASE_TIMEOUT_SECONDS = 60;
+    static constexpr int AUTOKILL_HELPER_PID_TIMEOUT_SECONDS = 15;
+    static constexpr DWORD AUTOKILL_HELPER_POLL_INTERVAL_MS = 100;
+    static constexpr DWORD AUTOKILL_CHILD_TERMINATION_TIMEOUT_MS = 5000;
+    static constexpr int AUTOKILL_HELPER_INVALID_ENV_EXIT = 2;
+    static constexpr int AUTOKILL_HELPER_INVALID_COUNT_EXIT = 3;
+    static constexpr int AUTOKILL_HELPER_LAUNCH_FAILURE_EXIT = 4;
+
+    struct ScopedEnvironmentVariable
+    {
+        ScopedEnvironmentVariable(const char* name, const std::string& value):
+            mName(name),
+            mHadValue(false)
+        {
+            DWORD size = GetEnvironmentVariableA(name, nullptr, 0);
+            if (size > 0)
+            {
+                std::vector<char> buffer(size);
+                DWORD copied = GetEnvironmentVariableA(name, buffer.data(), size);
+                if (copied > 0)
+                {
+                    mHadValue = true;
+                    mOldValue.assign(buffer.data(), copied);
+                }
+            }
+            SetEnvironmentVariableA(name, value.c_str());
+        }
+
+        ~ScopedEnvironmentVariable()
+        {
+            SetEnvironmentVariableA(mName.c_str(), mHadValue ? mOldValue.c_str() : nullptr);
+        }
+
+        std::string mName;
+        std::string mOldValue;
+        bool mHadValue;
+    };
+
+    std::string get_current_executable_path()
+    {
+        std::vector<char> buffer(MAX_PATH);
+        for (;;)
+        {
+            DWORD length = GetModuleFileNameA(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+            tut::ensure("GetModuleFileNameA() failed", length > 0);
+            if (length < buffer.size() &&
+                (length < buffer.size() - 1 || buffer[length] == '\0'))
+            {
+                return std::string(buffer.data(), length);
+            }
+            buffer.resize(buffer.size() * 2);
+        }
+    }
+
+    void run_autokill_helper_from_environment()
+    {
+        const std::string script = LLStringUtil::getenv(AUTOKILL_HELPER_SCRIPT_ENV);
+        if (script.empty())
+        {
+            return;
+        }
+
+        const std::string pidfile = LLStringUtil::getenv(AUTOKILL_HELPER_PIDFILE_ENV);
+        const std::string releasefile = LLStringUtil::getenv(AUTOKILL_HELPER_RELEASE_ENV);
+        const std::string countstr = LLStringUtil::getenv(AUTOKILL_HELPER_COUNT_ENV);
+        const std::string python = LLStringUtil::getenv("PYTHON");
+        int child_count = 1;
+        if (!countstr.empty())
+        {
+            try
+            {
+                child_count = std::stoi(countstr);
+            }
+            catch (const std::exception& err)
+            {
+                LL_WARNS("LLProcess") << "Invalid autokill helper child count '"
+                                       << countstr << "': " << err.what() << LL_ENDL;
+                std::exit(AUTOKILL_HELPER_INVALID_COUNT_EXIT);
+            }
+        }
+
+        if (pidfile.empty() || releasefile.empty() || python.empty() || child_count < 1)
+        {
+            std::exit(AUTOKILL_HELPER_INVALID_ENV_EXIT);
+        }
+
+        std::vector<LLProcessPtr> children;
+        children.reserve(child_count);
+        std::ofstream out(pidfile.c_str(), std::ios::trunc);
+        for (int i = 0; i < child_count; ++i)
+        {
+            LLProcess::Params params;
+            params.executable = python;
+            params.args.add(script);
+            params.autokill = true;
+            params.attached = false;
+            LLProcessPtr child = LLProcess::create(params);
+            if (!child)
+            {
+                std::exit(AUTOKILL_HELPER_LAUNCH_FAILURE_EXIT);
+            }
+            children.push_back(child);
+            out << child->getProcessID() << '\n';
+        }
+        out.flush();
+        out.close();
+
+        for (DWORD elapsed_ms = 0;
+             elapsed_ms < AUTOKILL_HELPER_RELEASE_TIMEOUT_SECONDS * 1000;
+             elapsed_ms += AUTOKILL_HELPER_POLL_INTERVAL_MS)
+        {
+            if (readfile_if_present(releasefile) == "exit")
+            {
+                break;
+            }
+            Sleep(AUTOKILL_HELPER_POLL_INTERVAL_MS);
+        }
+
+        // Exit the helper process itself so the job handle closes and Windows
+        // terminates the autokilled children.
+        std::exit(0);
+    }
+
+    std::vector<DWORD> wait_for_helper_pids(
+        const std::string& pidfile,
+        int expected_count,
+        int timeout = AUTOKILL_HELPER_PID_TIMEOUT_SECONDS)
+    {
+        for (int i = 0;
+             i < (timeout * 1000) / static_cast<int>(AUTOKILL_HELPER_POLL_INTERVAL_MS);
+             ++i)
+        {
+            std::ifstream inf(pidfile.c_str());
+            std::vector<DWORD> pids;
+            DWORD pid = 0;
+            while (inf >> pid)
+            {
+                pids.push_back(pid);
+            }
+            if (static_cast<int>(pids.size()) == expected_count)
+            {
+                return pids;
+            }
+            Sleep(AUTOKILL_HELPER_POLL_INTERVAL_MS);
+            LLEventPumps::instance().obtain("mainloop").post(LLSD());
+        }
+        tut::ensure(STRINGIZE("expected " << expected_count
+                                << " child pids within " << timeout
+                                << " seconds"), false);
+        return {};
+    }
+
+    void verify_autokill_on_helper_exit(const std::string& desc, int child_count)
+    {
+        NamedExtTempFile child_script("py",
+            "import time\n"
+            "time.sleep(30)\n");
+        NamedTempFile pidfile("pid", "");
+        NamedTempFile releasefile("release", "");
+
+        ScopedEnvironmentVariable helper_script(AUTOKILL_HELPER_SCRIPT_ENV, child_script.getPath().string());
+        ScopedEnvironmentVariable helper_pidfile(AUTOKILL_HELPER_PIDFILE_ENV, pidfile.getPath().string());
+        ScopedEnvironmentVariable helper_release(AUTOKILL_HELPER_RELEASE_ENV, releasefile.getPath().string());
+        ScopedEnvironmentVariable helper_count(AUTOKILL_HELPER_COUNT_ENV, std::to_string(child_count));
+
+        LLProcess::Params params;
+        params.executable = get_current_executable_path();
+        params.desc = desc + " helper";
+        LLProcessPtr helper = LLProcess::create(params);
+        tut::ensure("helper launched", bool(helper));
+
+        std::vector<DWORD> pids = wait_for_helper_pids(pidfile.getPath().string(), child_count);
+        std::vector<HANDLE> handles;
+        handles.reserve(pids.size());
+        for (DWORD pid : pids)
+        {
+            // SYNCHRONIZE lets the test wait for the child to terminate, while
+            // PROCESS_QUERY_LIMITED_INFORMATION keeps the requested access minimal.
+            HANDLE handle = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            tut::ensure(STRINGIZE("opened child process handle for pid " << pid), handle != nullptr);
+            handles.push_back(handle);
+        }
+
+        {
+            std::ofstream out(releasefile.getPath(), std::ios::trunc);
+            out << "exit";
+        }
+
+        waitfor(*helper);
+        tut::ensure_equals("helper exited", helper->getStatus().mState, LLProcess::EXITED);
+
+        for (HANDLE handle : handles)
+        {
+            tut::ensure_equals("autokilled child exited",
+                               WaitForSingleObject(handle, AUTOKILL_CHILD_TERMINATION_TIMEOUT_MS),
+                               WAIT_OBJECT_0);
+            CloseHandle(handle);
+        }
+    }
+}
+#endif
 
 /// convenience function for PythonProcessLauncher::run()
 template <typename CONTENT>
@@ -271,23 +518,23 @@ public:
 
     NamedTempDir():
         mPath(NamedTempFile::temp_path()),
-        mCreated(boost::filesystem::create_directories(mPath))
+        mCreated(std::filesystem::create_directories(mPath))
     {
-        mPath = boost::filesystem::canonical(mPath);
+        mPath = std::filesystem::canonical(mPath);
     }
 
     ~NamedTempDir()
     {
         if (mCreated)
         {
-            boost::filesystem::remove_all(mPath);
+            std::filesystem::remove_all(mPath);
         }
     }
 
     std::string getName() const { return mPath.string(); }
 
 private:
-    boost::filesystem::path mPath;
+    std::filesystem::path mPath;
     bool mCreated;
 };
 
@@ -298,308 +545,320 @@ namespace tut
 {
     struct llprocess_data
     {
-        LLAPRPool pool;
+        llprocess_data()
+        {
+#if LL_WINDOWS
+            run_autokill_helper_from_environment();
+#endif
+        }
+
+        // <FS:Beq> The archived APR probe was the only user of this pool.
+        // LLAPRPool pool;
+        // </FS:Beq>
     };
     typedef test_group<llprocess_data> llprocess_group;
     typedef llprocess_group::object object;
     llprocess_group llprocessgrp("llprocess");
 
-    struct Item
-    {
-        Item(): tries(0) {}
-        unsigned    tries;
-        std::string which;
-        std::string what;
-    };
-
-/*==========================================================================*|
-#define tabent(symbol) { symbol, #symbol }
-    static struct ReasonCode
-    {
-        int code;
-        const char* name;
-    } reasons[] =
-    {
-        tabent(APR_OC_REASON_DEATH),
-        tabent(APR_OC_REASON_UNWRITABLE),
-        tabent(APR_OC_REASON_RESTART),
-        tabent(APR_OC_REASON_UNREGISTER),
-        tabent(APR_OC_REASON_LOST),
-        tabent(APR_OC_REASON_RUNNING)
-    };
-#undef tabent
-|*==========================================================================*/
-
-    struct WaitInfo
-    {
-        WaitInfo(apr_proc_t* child_):
-            child(child_),
-            rv(-1),                 // we haven't yet called apr_proc_wait()
-            rc(0),
-            why(apr_exit_why_e(0))
-        {}
-        apr_proc_t* child;          // which subprocess
-        apr_status_t rv;            // return from apr_proc_wait()
-        int rc;                     // child's exit code
-        apr_exit_why_e why;         // APR_PROC_EXIT, APR_PROC_SIGNAL, APR_PROC_SIGNAL_CORE
-    };
-
-    void child_status_callback(int reason, void* data, int status)
-    {
-/*==========================================================================*|
-        std::string reason_str;
-        for (const ReasonCode& rcp : reasons)
-        {
-            if (reason == rcp.code)
-            {
-                reason_str = rcp.name;
-                break;
-            }
-        }
-        if (reason_str.empty())
-        {
-            reason_str = STRINGIZE("unknown reason " << reason);
-        }
-        std::cout << "child_status_callback(" << reason_str << ")\n";
-|*==========================================================================*/
-
-        if (reason == APR_OC_REASON_DEATH || reason == APR_OC_REASON_LOST)
-        {
-            // Somewhat oddly, APR requires that you explicitly unregister
-            // even when it already knows the child has terminated.
-            apr_proc_other_child_unregister(data);
-
-            WaitInfo* wi(static_cast<WaitInfo*>(data));
-            // It's just wrong to call apr_proc_wait() here. The only way APR
-            // knows to call us with APR_OC_REASON_DEATH is that it's already
-            // reaped this child process, so calling wait() will only produce
-            // "huh?" from the OS. We must rely on the status param passed in,
-            // which unfortunately comes straight from the OS wait() call.
-//          wi->rv = apr_proc_wait(wi->child, &wi->rc, &wi->why, APR_NOWAIT);
-            wi->rv = APR_CHILD_DONE; // fake apr_proc_wait() results
-#if defined(LL_WINDOWS)
-            wi->why = APR_PROC_EXIT;
-            wi->rc  = status;         // no encoding on Windows (no signals)
-#else  // Posix
-            if (WIFEXITED(status))
-            {
-                wi->why = APR_PROC_EXIT;
-                wi->rc  = WEXITSTATUS(status);
-            }
-            else if (WIFSIGNALED(status))
-            {
-                wi->why = APR_PROC_SIGNAL;
-                wi->rc  = WTERMSIG(status);
-            }
-            else                    // uh, shouldn't happen?
-            {
-                wi->why = APR_PROC_EXIT;
-                wi->rc  = status;   // someone else will have to decode
-            }
-#endif // Posix
-        }
-    }
-
-    template<> template<>
-    void object::test<1>()
-    {
-        set_test_name("raw APR nonblocking I/O");
-
-        // Create a script file in a temporary place.
-        NamedExtTempFile script("py",
-            "from __future__ import print_function" EOL
-            "import sys" EOL
-            "import time" EOL
-            EOL
-            "time.sleep(2)" EOL
-            "print('stdout after wait',file=sys.stdout)" EOL
-            "sys.stdout.flush()" EOL
-            "time.sleep(2)" EOL
-            "print('stderr after wait',file=sys.stderr)" EOL
-            "sys.stderr.flush()" EOL
-        );
-
-        // Arrange to track the history of our interaction with child: what we
-        // fetched, which pipe it came from, how many tries it took before we
-        // got it.
-        std::vector<Item> history;
-        history.push_back(Item());
-
-        // Run the child process.
-        apr_procattr_t *procattr = NULL;
-        aprchk(apr_procattr_create(&procattr, pool.getAPRPool()));
-        aprchk(apr_procattr_io_set(procattr, APR_CHILD_BLOCK, APR_CHILD_BLOCK, APR_CHILD_BLOCK));
-        aprchk(apr_procattr_cmdtype_set(procattr, APR_PROGRAM_PATH));
-
-        std::vector<const char*> argv;
-        apr_proc_t child;
-#if defined(LL_WINDOWS)
-        argv.push_back("python");
-#else
-        argv.push_back("python3");
-#endif
-        // Have to have a named copy of this std::string so its c_str() value
-        // will persist.
-        std::string scriptname(script.getName());
-        argv.push_back(scriptname.c_str());
-        argv.push_back(NULL);
-
-        aprchk(apr_proc_create(&child, argv[0],
-                               &argv[0],
-                               NULL, // if we wanted to pass explicit environment
-                               procattr,
-                               pool.getAPRPool()));
-
-        // We do not want this child process to outlive our APR pool. On
-        // destruction of the pool, forcibly kill the process. Tell APR to try
-        // SIGTERM and wait 3 seconds. If that didn't work, use SIGKILL.
-        apr_pool_note_subprocess(pool.getAPRPool(), &child, APR_KILL_AFTER_TIMEOUT);
-
-        // arrange to call child_status_callback()
-        WaitInfo wi(&child);
-        apr_proc_other_child_register(&child, child_status_callback, &wi, child.in, pool.getAPRPool());
-
-        // TODO:
-        // Stuff child.in until it (would) block to verify EWOULDBLOCK/EAGAIN.
-        // Have child script clear it later, then write one more line to prove
-        // that it gets through.
-
-        // Monitor two different output pipes. Because one will be closed
-        // before the other, keep them in a list so we can drop whichever of
-        // them is closed first.
-        typedef std::pair<std::string, apr_file_t*> DescFile;
-        typedef std::list<DescFile> DescFileList;
-        DescFileList outfiles;
-        outfiles.push_back(DescFile("out", child.out));
-        outfiles.push_back(DescFile("err", child.err));
-
-        while (! outfiles.empty())
-        {
-            // This peculiar for loop is designed to let us erase(dfli). With
-            // a list, that invalidates only dfli itself -- but even so, we
-            // lose the ability to increment it for the next item. So at the
-            // top of every loop, while dfli is still valid, increment
-            // dflnext. Then before the next iteration, set dfli to dflnext.
-            for (DescFileList::iterator
-                     dfli(outfiles.begin()), dflnext(outfiles.begin()), dflend(outfiles.end());
-                 dfli != dflend; dfli = dflnext)
-            {
-                // Only valid to increment dflnext once we're sure it's not
-                // already at dflend.
-                ++dflnext;
-
-                char buf[4096];
-
-                apr_status_t rv = apr_file_gets(buf, sizeof(buf), dfli->second);
-                if (APR_STATUS_IS_EOF(rv))
-                {
-//                  std::cout << "(EOF on " << dfli->first << ")\n";
-//                  history.back().which = dfli->first;
-//                  history.back().what  = "*eof*";
-//                  history.push_back(Item());
-                    outfiles.erase(dfli);
-                    continue;
-                }
-                if (rv == EWOULDBLOCK || rv == EAGAIN)
-                {
-//                  std::cout << "(waiting; apr_file_gets(" << dfli->first << ") => " << rv << ": " << manager.strerror(rv) << ")\n";
-                    ++history.back().tries;
-                    continue;
-                }
-                aprchk_("apr_file_gets(buf, sizeof(buf), dfli->second)", rv);
-                // Is it even possible to get APR_SUCCESS but read 0 bytes?
-                // Hope not, but defend against that anyway.
-                if (buf[0])
-                {
-//                  std::cout << dfli->first << ": " << buf;
-                    history.back().which = dfli->first;
-                    history.back().what.append(buf);
-                    if (buf[strlen(buf) - 1] == '\n')
-                        history.push_back(Item());
-                    else
-                    {
-                        // Just for pretty output... if we only read a partial
-                        // line, terminate it.
-//                      std::cout << "...\n";
-                    }
-                }
-            }
-            // Do this once per tick, as we expect the viewer will
-            apr_proc_other_child_refresh_all(APR_OC_REASON_RUNNING);
-            sleep(1);
-        }
-        apr_file_close(child.in);
-        apr_file_close(child.out);
-        apr_file_close(child.err);
-
-        // Okay, we've broken the loop because our pipes are all closed. If we
-        // haven't yet called wait, give the callback one more chance. This
-        // models the fact that unlike this small test program, the viewer
-        // will still be running.
-        if (wi.rv == -1)
-        {
-            std::cout << "last gasp apr_proc_other_child_refresh_all()\n";
-            apr_proc_other_child_refresh_all(APR_OC_REASON_RUNNING);
-        }
-
-        if (wi.rv == -1)
-        {
-            std::cout << "child_status_callback(APR_OC_REASON_DEATH) wasn't called" << std::endl;
-            wi.rv = apr_proc_wait(wi.child, &wi.rc, &wi.why, APR_NOWAIT);
-        }
-//      std::cout << "child done: rv = " << rv << " (" << manager.strerror(rv) << "), why = " << why << ", rc = " << rc << '\n';
-        aprchk_("apr_proc_wait(wi->child, &wi->rc, &wi->why, APR_NOWAIT)", wi.rv, APR_CHILD_DONE);
-
-        // Beyond merely executing all the above successfully, verify that we
-        // obtained expected output -- and that we duly got control while
-        // waiting, proving the non-blocking nature of these pipes.
-        try
-        {
-            // Perform these ensure_equals_() within this try/catch so that if
-            // we don't get expected results, we'll dump whatever we did get
-            // to help diagnose.
-            ensure_equals_(wi.why, APR_PROC_EXIT);
-            ensure_equals_(wi.rc, 0);
-
-            unsigned i = 0;
-            ensure("blocking I/O on child pipe (0)", history[i].tries);
-            ensure_equals_(history[i].which, "out");
-            ensure_equals_(history[i].what,  "stdout after wait" EOL);
-//          ++i;
-//          ensure_equals_(history[i].which, "out");
-//          ensure_equals_(history[i].what,  "*eof*");
-            ++i;
-            ensure("blocking I/O on child pipe (1)", history[i].tries);
-            ensure_equals_(history[i].which, "err");
-            ensure_equals_(history[i].what,  "stderr after wait" EOL);
-//          ++i;
-//          ensure_equals_(history[i].which, "err");
-//          ensure_equals_(history[i].what,  "*eof*");
-        }
-        catch (const failure&)
-        {
-            std::cout << "History:\n";
-            for (const Item& item : history)
-            {
-                std::string what(item.what);
-                if ((! what.empty()) && what[what.length() - 1] == '\n')
-                {
-                    what.erase(what.length() - 1);
-                    if ((! what.empty()) && what[what.length() - 1] == '\r')
-                    {
-                        what.erase(what.length() - 1);
-                        what.append("\\r");
-                    }
-                    what.append("\\n");
-                }
-                std::cout << "  " << item.which << ": '" << what << "' ("
-                          << item.tries << " tries)\n";
-            }
-            std::cout << std::flush;
-            // re-raise same error; just want to enrich the output
-            throw;
-        }
-    }
+// <FS:Beq> Archive obsolete raw APR I/O probe and its private helpers; retain case IDs 2-37.
+//     struct Item
+//     {
+//         Item(): tries(0) {}
+//         unsigned    tries;
+//         std::string which;
+//         std::string what;
+//     };
+//
+// /*==========================================================================*|
+// #define tabent(symbol) { symbol, #symbol }
+//     static struct ReasonCode
+//     {
+//         int code;
+//         const char* name;
+//     } reasons[] =
+//     {
+//         tabent(APR_OC_REASON_DEATH),
+//         tabent(APR_OC_REASON_UNWRITABLE),
+//         tabent(APR_OC_REASON_RESTART),
+//         tabent(APR_OC_REASON_UNREGISTER),
+//         tabent(APR_OC_REASON_LOST),
+//         tabent(APR_OC_REASON_RUNNING)
+//     };
+// #undef tabent
+// |*==========================================================================*/
+//
+//     struct WaitInfo
+//     {
+//         WaitInfo(apr_proc_t* child_):
+//             child(child_),
+//             rv(-1),                 // we haven't yet called apr_proc_wait()
+//             rc(0),                   // child's exit code
+//             why(apr_exit_why_e(0))
+//         {}
+//         apr_proc_t* child;          // which subprocess
+//         apr_status_t rv;            // return from apr_proc_wait()
+//         int rc;                     // child's exit code
+//         apr_exit_why_e why;         // APR_PROC_EXIT, APR_PROC_SIGNAL, APR_PROC_SIGNAL_CORE
+//     };
+//
+//     void child_status_callback(int reason, void* data, int status)
+//     {
+// /*==========================================================================*|
+//         std::string reason_str;
+//         for (const ReasonCode& rcp : reasons)
+//         {
+//             if (reason == rcp.code)
+//             {
+//                 reason_str = rcp.name;
+//                 break;
+//             }
+//         }
+//         if (reason_str.empty())
+//         {
+//             reason_str = STRINGIZE("unknown reason " << reason);
+//         }
+//         std::cout << "child_status_callback(" << reason_str << ")\n";
+// |*==========================================================================*/
+//
+//         if (reason == APR_OC_REASON_DEATH || reason == APR_OC_REASON_LOST)
+//         {
+//             // Somewhat oddly, APR requires that you explicitly unregister
+//             // even when it already knows the child has terminated.
+//             apr_proc_other_child_unregister(data);
+//
+//             WaitInfo* wi(static_cast<WaitInfo*>(data));
+//             // It's just wrong to call apr_proc_wait() here. The only way APR
+//             // knows to call us with APR_OC_REASON_DEATH is that it's already
+//             // reaped this child process, so calling wait() will only produce
+//             // "huh?" from the OS. We must rely on the status param passed in,
+//             // which unfortunately comes straight from the OS wait() call.
+// //          wi->rv = apr_proc_wait(wi->child, &wi->rc, &wi->why, APR_NOWAIT);
+//             wi->rv = APR_CHILD_DONE; // fake apr_proc_wait() results
+// #if defined(LL_WINDOWS)
+//             wi->why = APR_PROC_EXIT;
+//             wi->rc  = status;         // no encoding on Windows (no signals)
+// #else  // Posix
+//             if (WIFEXITED(status))
+//             {
+//                 wi->why = APR_PROC_EXIT;
+//                 wi->rc  = WEXITSTATUS(status);
+//             }
+//             else if (WIFSIGNALED(status))
+//             {
+//                 wi->why = APR_PROC_SIGNAL;
+//                 wi->rc  = WTERMSIG(status);
+//             }
+//             else                    // uh, shouldn't happen?
+//             {
+//                 wi->why = APR_PROC_EXIT;
+//                 wi->rc  = status;   // someone else will have to decode
+//             }
+// #endif // Posix
+//         }
+//     }
+//
+//     template<> template<>
+//     void object::test<1>()
+//     {
+//         set_test_name("raw APR nonblocking I/O");
+//
+//         // Create a script file in a temporary place.
+//         NamedExtTempFile script("py",
+//             "from __future__ import print_function" EOL
+//             "import sys" EOL
+//             "import time" EOL
+//             EOL
+//             "time.sleep(2)" EOL
+//             "print('stdout after wait',file=sys.stdout)" EOL
+//             "sys.stdout.flush()" EOL
+//             "time.sleep(2)" EOL
+//             "print('stderr after wait',file=sys.stderr)" EOL
+//             "sys.stderr.flush()" EOL
+//         );
+//
+//         // Arrange to track the history of our interaction with child: what we
+//         // fetched, which pipe it came from, how many tries it took before we
+//         // got it.
+//         std::vector<Item> history;
+//         history.push_back(Item());
+//
+//         // Run the child process.
+//         apr_procattr_t *procattr = NULL;
+//         aprchk(apr_procattr_create(&procattr, pool.getAPRPool()));
+//         aprchk(apr_procattr_io_set(procattr, APR_CHILD_BLOCK, APR_CHILD_BLOCK, APR_CHILD_BLOCK));
+//         aprchk(apr_procattr_cmdtype_set(procattr, APR_PROGRAM_PATH));
+//
+//         std::vector<const char*> argv;
+//         apr_proc_t child;
+// #if defined(LL_WINDOWS)
+//         argv.push_back("python");
+// #else
+//         argv.push_back("python3");
+// #endif
+//         // Have to have a named copy of this std::string so its c_str() value
+//         // will persist.
+//         std::string scriptname(script.getPath().string());
+//         argv.push_back(scriptname.c_str());
+//         argv.push_back(NULL);
+//
+//         aprchk(apr_proc_create(&child, argv[0],
+//                                &argv[0],
+//                                NULL, // if we wanted to pass explicit environment
+//                                procattr,
+//                                pool.getAPRPool()));
+//
+//         // We do not want this child process to outlive our APR pool. On
+//         // destruction of the pool, forcibly kill the process. Tell APR to try
+//         // SIGTERM and wait 3 seconds. If that didn't work, use SIGKILL.
+//         apr_pool_note_subprocess(pool.getAPRPool(), &child, APR_KILL_AFTER_TIMEOUT);
+//
+//         // arrange to call child_status_callback()
+//         WaitInfo wi(&child);
+//         apr_proc_other_child_register(&child, child_status_callback, &wi, child.in, pool.getAPRPool());
+//
+//         // TODO:
+//         // Stuff child.in until it (would) block to verify EWOULDBLOCK/EAGAIN.
+//         // Have child script clear it later, then write one more line to prove
+//         // that it gets through.
+//
+//         // Monitor two different output pipes. Because one will be closed
+//         // before the other, keep them in a list so we can drop whichever of
+//         // them is closed first.
+//         typedef std::pair<std::string, apr_file_t*> DescFile;
+//         typedef std::list<DescFile> DescFileList;
+//         DescFileList outfiles;
+//         outfiles.push_back(DescFile("out", child.out));
+//         outfiles.push_back(DescFile("err", child.err));
+//
+//         while (! outfiles.empty())
+//         {
+//             // This peculiar for loop is designed to let us erase(dfli). With
+//             // a list, that invalidates only dfli itself -- but even so, we
+//             // lose the ability to increment it for the next item. So at the
+//             // top of every loop, while dfli is still valid, increment
+//             // dflnext. Then before the next iteration, set dfli to dflnext.
+//             for (DescFileList::iterator
+//                      dfli(outfiles.begin()), dflnext(outfiles.begin()), dflend(outfiles.end());
+//                  dfli != dflend; dfli = dflnext)
+//             {
+//                 // Only valid to increment dflnext once we're sure it's not
+//                 // already at dflend.
+//                 ++dflnext;
+//
+//                 char buf[4096];
+//
+//                 apr_status_t rv = apr_file_gets(buf, sizeof(buf), dfli->second);
+//                 if (APR_STATUS_IS_EOF(rv))
+//                 {
+// //                  std::cout << "(EOF on " << dfli->first << ")\n";
+// //                  history.back().which = dfli->first;
+// //                  history.back().what  = "*eof*";
+// //                  history.push_back(Item());
+//                     outfiles.erase(dfli);
+//                     continue;
+//                 }
+//                 if (rv == EWOULDBLOCK || rv == EAGAIN)
+//                 {
+// //                  std::cout << "(waiting; apr_file_gets(" << dfli->first << ") => " << rv << ": " << manager.strerror(rv) << ")\n";
+//                     ++history.back().tries;
+//                     continue;
+//                 }
+//                 aprchk_("apr_file_gets(buf, sizeof(buf), dfli->second)", rv);
+//                 // Is it even possible to get APR_SUCCESS but read 0 bytes?
+//                 // Hope not, but defend against that anyway.
+//                 if (buf[0])
+//                 {
+// //                  std::cout << dfli->first << ": " << buf;
+//                     history.back().which = dfli->first;
+//                     history.back().what.append(buf);
+//                     if (buf[strlen(buf) - 1] == '\n')
+//                         history.push_back(Item());
+//                     else
+//                     {
+//                         // Just for pretty output... if we only read a partial
+//                         // line, terminate it.
+// //                      std::cout << "...\n";
+//                     }
+//                 }
+//             }
+//             // Do this once per tick, as we expect the viewer will
+//             apr_proc_other_child_refresh_all(APR_OC_REASON_RUNNING);
+//             sleep(1);
+//         }
+//         apr_file_close(child.in);
+//         apr_file_close(child.out);
+//         apr_file_close(child.err);
+//
+//         // Okay, we've broken the loop because our pipes are all closed. If we
+//         // haven't yet called wait, give the callback one more chance. This
+//         // models the fact that unlike this small test program, the viewer
+//         // will still be running.
+//         if (wi.rv == -1)
+//         {
+//             std::cout << "last gasp apr_proc_other_child_refresh_all()\n";
+//             apr_proc_other_child_refresh_all(APR_OC_REASON_RUNNING);
+//         }
+//
+//         if (wi.rv == -1)
+//         {
+//             std::cout << "child_status_callback(APR_OC_REASON_DEATH) wasn't called" << std::endl;
+//             wi.rv = apr_proc_wait(wi.child, &wi.rc, &wi.why, APR_NOWAIT);
+//         }
+// //      std::cout << "child done: rv = " << rv << " (" << manager.strerror(rv) << "), why = " << why << ", rc = " << rc << '\n';
+//         aprchk_("apr_proc_wait(wi->child, &wi->rc, &wi->why, APR_NOWAIT)", wi.rv, APR_CHILD_DONE);
+//
+//         // Beyond merely executing all the above successfully, verify that we
+//         // obtained expected output -- and that we duly got control while
+//         // waiting, proving the non-blocking nature of these pipes.
+//         try
+//         {
+//             // Perform these ensure_equals_() within this try/catch so that if
+//             // we don't get expected results, we'll dump whatever we did get
+//             // to help diagnose.
+//             ensure_equals_(wi.why, APR_PROC_EXIT);
+//             ensure_equals_(wi.rc, 0);
+//
+//             unsigned i = 0;
+//             ensure("blocking I/O on child pipe (0)", history[i].tries);
+//             ensure_equals_(history[i].which, "out");
+//             ensure_equals_(history[i].what,  "stdout after wait" EOL);
+// //          ++i;
+// //          ensure_equals_(history[i].which, "out");
+// //          ensure_equals_(history[i].what,  "*eof*");
+//             ++i;
+//             ensure("blocking I/O on child pipe (1)", history[i].tries);
+//             ensure_equals_(history[i].which, "err");
+//             ensure_equals_(history[i].what,  "stderr after wait" EOL);
+// //          ++i;
+// //          ensure_equals_(history[i].which, "err");
+// //          ensure_equals_(history[i].what,  "*eof*");
+//         }
+//         catch (const failure&)
+//         {
+//             std::cout << "History:\n";
+//             for (const Item& item : history)
+//             {
+//                 std::string what(item.what);
+//                 if ((! what.empty()) && what[what.length() - 1] == '\n')
+//                 {
+//                     what.erase(what.length() - 1);
+//                     if ((! what.empty()) && what[what.length() - 1] == '\r')
+//                     {
+//                         what.erase(what.length() - 1);
+//                         what.append("\\r");
+//                     }
+//                     what.append("\\n");
+//                 }
+//                 std::cout << "  " << item.which << ": '" << what << "' ("
+//                           << item.tries << " tries)\n";
+//             }
+//             std::cout << std::flush;
+//             // re-raise same error; just want to enrich the output
+//             throw;
+//         }
+//     }
+//
+// </FS:Beq>
 
     template<> template<>
     void object::test<2>()
@@ -719,14 +978,14 @@ namespace tut
                                  "with open(sys.argv[1], 'w') as f:\n"
                                  "    f.write('bad')\n");
         NamedTempFile out("out", "not started");
-        py.mParams.args.add(out.getName());
+        py.mParams.args.add(out.getPath().string());
         py.launch();
         // Wait for the script to wake up and do its first write
         int i = 0, timeout = 60;
         for ( ; i < timeout; ++i)
         {
             yield();
-            if (readfile(out.getName(), "from kill() script") == "ok")
+            if (readfile(out.getPath(), "from kill() script") == "ok")
                 break;
         }
         // If we broke this loop because of the counter, something's wrong
@@ -745,7 +1004,7 @@ namespace tut
         // If kill() failed, the script would have woken up on its own and
         // overwritten the file with 'bad'. But if kill() succeeded, it should
         // not have had that chance.
-        ensure_equals(get_test_name() + " script output", readfile(out.getName()), "ok");
+        ensure_equals(get_test_name() + " script output", readfile(out.getPath()), "ok");
     }
 
     template<> template<>
@@ -765,7 +1024,7 @@ namespace tut
                                      "# if caller hasn't managed to kill by now, bad\n"
                                      "with open(sys.argv[1], 'w') as f:\n"
                                      "    f.write('bad')\n");
-            py.mParams.args.add(out.getName());
+            py.mParams.args.add(out.getPath().string());
             py.launch();
             // Capture handle for later
             phandle = py.mPy->getProcessHandle();
@@ -774,7 +1033,7 @@ namespace tut
             for ( ; i < timeout; ++i)
             {
                 yield();
-                if (readfile(out.getName(), "from kill() script") == "ok")
+                if (readfile(out.getPath(), "from kill() script") == "ok")
                     break;
             }
             // If we broke this loop because of the counter, something's wrong
@@ -787,7 +1046,7 @@ namespace tut
         // If kill() failed, the script would have woken up on its own and
         // overwritten the file with 'bad'. But if kill() succeeded, it should
         // not have had that chance.
-        ensure_equals(get_test_name() + " script output", readfile(out.getName()), "ok");
+        ensure_equals(get_test_name() + " script output", readfile(out.getPath()), "ok");
     }
 
     template<> template<>
@@ -817,8 +1076,8 @@ namespace tut
                                      "# okay, saw 'go', write 'ack'\n"
                                      "with open(sys.argv[1], 'w') as f:\n"
                                      "    f.write('ack')\n");
-            py.mParams.args.add(from.getName());
-            py.mParams.args.add(to.getName());
+            py.mParams.args.add(from.getPath().string());
+            py.mParams.args.add(to.getPath().string());
             py.mParams.autokill = false;
             py.launch();
             // Capture handle for later
@@ -828,7 +1087,7 @@ namespace tut
             for ( ; i < timeout; ++i)
             {
                 yield();
-                if (readfile(from.getName(), "from autokill script") == "ok")
+                if (readfile(from.getPath(), "from autokill script") == "ok")
                     break;
             }
             // If we broke this loop because of the counter, something's wrong
@@ -840,14 +1099,14 @@ namespace tut
         // How do we know it's not terminated? By making it respond to
         // a specific stimulus in a specific way.
         {
-            std::ofstream outf(to.getName().c_str());
+            llofstream outf(to.getPath());
             outf << "go";
         } // flush and close.
         // now wait for the script to terminate... one way or another.
         waitfor(phandle, "autokill script");
         // If the LLProcess destructor implicitly called kill(), the
         // script could not have written 'ack' as we expect.
-        ensure_equals(get_test_name() + " script output", readfile(from.getName()), "ack");
+        ensure_equals(get_test_name() + " script output", readfile(from.getPath()), "ack");
     }
 
     template<> template<>
@@ -879,8 +1138,8 @@ namespace tut
                                      "# okay, saw 'go', write 'ack'\n"
                                      "with open(sys.argv[1], 'w') as f:\n"
                                      "    f.write('ack')\n");
-            py.mParams.args.add(from.getName());
-            py.mParams.args.add(to.getName());
+            py.mParams.args.add(from.getPath().string());
+            py.mParams.args.add(to.getPath().string());
             py.mParams.autokill = true;
             py.mParams.attached = false;
             py.launch();
@@ -891,7 +1150,7 @@ namespace tut
             for ( ; i < timeout; ++i)
             {
                 yield();
-                if (readfile(from.getName(), "from autokill script") == "ok")
+                if (readfile(from.getPath(), "from autokill script") == "ok")
                     break;
             }
             // If we broke this loop because of the counter, something's wrong
@@ -903,14 +1162,14 @@ namespace tut
         // How do we know it's not terminated? By making it respond to
         // a specific stimulus in a specific way.
         {
-            std::ofstream outf(to.getName().c_str());
+            llofstream outf(to.getPath());
             outf << "go";
         } // flush and close.
         // now wait for the script to terminate... one way or another.
         waitfor(phandle, "autokill script");
         // If the LLProcess destructor implicitly called kill(), the
         // script could not have written 'ack' as we expect.
-        ensure_equals(get_test_name() + " script output", readfile(from.getName()), "ack");
+        ensure_equals(get_test_name() + " script output", readfile(from.getPath()), "ack");
     }
 
     template<> template<>
@@ -1080,12 +1339,10 @@ namespace tut
         py.mParams.files.add(LLProcess::FileParam("pipe")); // stdout
         py.launch();
         LLProcess::ReadPipe& childout(py.mPy->getReadPipe(LLProcess::STDOUT));
-        int i, timeout = 60;
-        for (i = 0; i < timeout && py.mPy->isRunning() && childout.size() < 3; ++i)
+        ensure("script never started", wait_until([&]
         {
-            yield();
-        }
-        ensure("script never started", i < timeout);
+            return childout.size() >= 3 || !py.mPy->isRunning();
+        }));
         ensure_equals("bad wakeup from stdin/stdout script",
                       childout.getline(), "ok");
         // important to get the implicit flush from std::endl
@@ -1173,13 +1430,11 @@ namespace tut
         // every time we see output
         LLTempBoundListener connection(
             childout.getPump().listen("ack", boost::bind(ack, boost::ref(childin), _1)));
-        int i, timeout = 60;
         // wait through stuttering first line
-        for (i = 0; i < timeout && py.mPy->isRunning() && ! childout.contains("\n"); ++i)
+        ensure("couldn't get first line", wait_until([&]
         {
-            yield();
-        }
-        ensure("couldn't get first line", i < timeout);
+            return childout.contains("\n") || !py.mPy->isRunning();
+        }));
         // disconnect from listener
         listener.mConnection.disconnect();
         // finish out the run
@@ -1220,6 +1475,14 @@ namespace tut
         LLProcess::ReadPipe& childout(py.mPy->getReadPipe(LLProcess::STDOUT));
         EventListener listener(childout.getPump());
         waitfor(*py.mPy);
+        // On Windows the pipe-close EOF notification can trail the process exit
+        // status by a short interval, so keep pumping for up to 1 second
+        // (20 * 50 ms) until it arrives.
+        for (int i = 0; i < EOF_EVENT_RETRY_COUNT && listener.mHistory.empty(); ++i)
+        {
+            std::this_thread::sleep_for(EOF_EVENT_RETRY_DELAY);
+            LLEventPumps::instance().obtain("mainloop").post(LLSD());
+        }
         // We can't be positive there will only be a single event, if the OS
         // (or any other intervening layer) does crazy buffering. What we want
         // to ensure is that there was exactly ONE event with "eof" true, and
@@ -1366,15 +1629,11 @@ namespace tut
         LLProcess::id childid(py.mPy->getProcessID());
         // Don't use waitfor(), which calls isRunning(); instead wait for an
         // event on pumpname.
-        int i, timeout = 60;
-        for (i = 0; i < timeout && listener.mHistory.empty(); ++i)
-        {
-            yield();
-        }
+        wait_until([&] { return !listener.mHistory.empty(); });
         listener.checkHistory(
-            [i, timeout, childid](const EventListener::Listory& history)
+            [childid](const EventListener::Listory& history)
             {
-                ensure("no postend event", i < timeout);
+                ensure("no postend event", !history.empty());
                 ensure_equals("number of postend events", history.size(), 1);
                 LLSD postend(history.front());
                 ensure_equals("id",    postend["id"].asInteger(), childid);
@@ -1430,5 +1689,393 @@ namespace tut
                                  "partial line");
         waitfor(*py.mPy);
         ensure("postend never triggered", listener.mTriggered);
+    }
+
+    template<> template<>
+    void object::test<25>()
+    {
+        set_test_name("large stdin write");
+        PythonProcessLauncher py(get_test_name(),
+                                 "import sys\n"
+                                 "expected = int(sys.argv[1])\n"
+                                 "data = sys.stdin.buffer.read(expected)\n"
+                                 "if len(data) != expected:\n"
+                                 "    print('short read %s' % len(data))\n"
+                                 "elif data != (b'x' * expected):\n"
+                                 "    print('payload mismatch')\n"
+                                 "else:\n"
+                                 "    print('ok')\n");
+        const std::size_t payload_size = 1024 * 1024;
+        const std::string payload(payload_size, 'x');
+        py.mParams.args.add(stringize(payload_size));
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdin
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdout
+        py.launch();
+
+        LLProcess::ReadPipe& childout(py.mPy->getReadPipe(LLProcess::STDOUT));
+        std::ostream& childin(py.mPy->getWritePipe(LLProcess::STDIN).get_ostream());
+        childin.write(payload.data(), payload.size());
+        childin.flush();
+
+        ensure("large stdin write timed out", wait_until([&]
+        {
+            return childout.contains("\n") || !py.mPy->isRunning();
+        }, 20));
+        ensure("child never replied", childout.contains("\n"));
+        ensure_equals("large stdin ack", childout.getline(), "ok");
+        waitfor(*py.mPy);
+        ensure_equals("bad child termination", py.mPy->getStatus().mState, LLProcess::EXITED);
+        ensure_equals("bad child exit code", py.mPy->getStatus().mData, 0);
+    }
+
+    template<> template<>
+    void object::test<26>()
+    {
+        set_test_name("all three pipes active");
+        PythonProcessLauncher py(get_test_name(),
+                                 "import sys\n"
+                                 "sys.stdout.write('stdout message\\n')\n"
+                                 "sys.stderr.write('stderr message\\n')\n"
+                                 "sys.stdout.flush()\n"
+                                 "sys.stderr.flush()\n"
+                                 "input_data = sys.stdin.readline()\n"
+                                 "sys.stdout.write('received: ' + input_data)\n");
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdin
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdout
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stderr
+        py.launch();
+
+        LLProcess::ReadPipe& childout = py.mPy->getReadPipe(LLProcess::STDOUT);
+        LLProcess::ReadPipe& childerr = py.mPy->getReadPipe(LLProcess::STDERR);
+
+        // Wait for initial output
+        ensure("initial output timeout", wait_until([&]
+        {
+            return childout.contains("\n") && childerr.contains("\n");
+        }));
+
+        ensure_equals("stdout message", childout.getline(), "stdout message");
+        ensure_equals("stderr message", childerr.getline(), "stderr message");
+
+        py.mPy->getWritePipe().get_ostream() << "test input" << std::endl;
+
+        waitfor(*py.mPy);
+        ensure("script never replied", childout.contains("\n"));
+        ensure_equals("echo response", childout.getline(), "received: test input");
+    }
+
+    template<> template<>
+    void object::test<27>()
+    {
+        set_test_name("process state transitions");
+        PythonProcessLauncher py(get_test_name(),
+                                 "import time\n"
+                                 "time.sleep(1)\n");
+
+        py.launch();
+
+        // Immediately after launch
+        LLProcess::Status status = py.mPy->getStatus();
+        ensure_equals("post-launch state", status.mState, LLProcess::RUNNING);
+        ensure("process is running", py.mPy->isRunning());
+
+        // After completion
+        waitfor(*py.mPy);
+        status = py.mPy->getStatus();
+        ensure_equals("post-completion state", status.mState, LLProcess::EXITED);
+        ensure("process is not running", !py.mPy->isRunning());
+    }
+
+    template<> template<>
+    void object::test<28>()
+    {
+        set_test_name("ReadPipe limit with rapid data");
+        PythonProcessLauncher py(get_test_name(),
+                             "import sys\n"
+                             "for i in range(100):\n"
+                             "    sys.stdout.write('line %d\\n' % i)\n"
+                             "    sys.stdout.flush()\n");
+        py.mParams.files.add(LLProcess::FileParam()); // stdin
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdout
+        py.launch();
+
+        LLProcess::ReadPipe& childout = py.mPy->getReadPipe(LLProcess::STDOUT);
+        childout.setLimit(50); // Small limit
+
+        EventListener listener(childout.getPump());
+        waitfor(*py.mPy);
+
+        // Verify that events respect the limit
+        listener.checkHistory(
+            [](const EventListener::Listory& history)
+            {
+                bool saw_data = false;
+                for (const LLSD& event : history)
+                {
+                    const std::string data = event["data"].asString();
+                    ensure("event data within limit", data.length() <= 50);
+                    saw_data = saw_data || !data.empty();
+                }
+                ensure("saw at least one data event", saw_data);
+            });
+    }
+
+    template<> template<>
+    void object::test<29>()
+    {
+        set_test_name("nonexistent executable");
+        LLProcess::Params params;
+        params.executable = "/path/to/nonexistent/executable";
+        std::string pumpname("postend_invalid");
+        params.postend = pumpname;
+
+        EventListener listener(LLEventPumps::instance().obtain(pumpname));
+
+        LLProcessPtr child = LLProcess::create(params);
+        ensure("should not create invalid process", !child);
+
+        listener.checkHistory(
+            [](const EventListener::Listory& history)
+            {
+                ensure_equals("got failure event", history.size(), 1);
+                LLSD event = history.front();
+                ensure_equals("state is UNSTARTED",
+                             event["state"].asInteger(), LLProcess::UNSTARTED);
+                ensure("has error string", !event["string"].asString().empty());
+            });
+    }
+
+    template<> template<>
+    void object::test<30>()
+    {
+        set_test_name("process ID and handle validity");
+        PythonProcessLauncher py(get_test_name(),
+                             "import time\n"
+                             "time.sleep(1)\n");
+        py.launch();
+
+        LLProcess::id pid = py.mPy->getProcessID();
+        LLProcess::handle handle = py.mPy->getProcessHandle();
+
+        ensure("PID is valid", pid != 0);
+        ensure("handle is valid", handle != 0);
+
+#if LL_WINDOWS
+        // On Windows, verify handle is a valid process handle
+        DWORD exitCode;
+        ensure("GetExitCodeProcess succeeds",
+               GetExitCodeProcess(handle, &exitCode) != 0);
+        ensure_equals("process still running", exitCode, STILL_ACTIVE);
+#else
+        // On POSIX, PID and handle should be the same
+        ensure_equals("PID equals handle", pid, handle);
+        ensure("process still running", py.mPy->isRunning());
+#endif
+
+        waitfor(*py.mPy);
+    }
+
+    template<> template<>
+    void object::test<31>()
+    {
+        set_test_name("ReadPipe search at boundaries");
+        PythonProcessLauncher py(get_test_name(),
+                             "import sys\n"
+                             "sys.stdout.write('abcdefghijklmnopqrstuvwxyz')\n");
+        py.mParams.files.add(LLProcess::FileParam()); // stdin
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdout
+        py.launch();
+
+        LLProcess::ReadPipe& childout = py.mPy->getReadPipe(LLProcess::STDOUT);
+        waitfor(*py.mPy);
+
+        // Test find at exact end
+        ensure("find at end succeeds",
+               childout.find("xyz", 23) != LLProcess::ReadPipe::npos);
+        ensure("find past end returns npos",
+               childout.find("a", 30) == LLProcess::ReadPipe::npos);
+
+        // Test empty string search
+        ensure("contains empty string", childout.contains(""));
+
+        // Test single char at boundaries
+        ensure_equals("find 'a' at 0", childout.find('a', 0), 0);
+        ensure_equals("find 'z' at end", childout.find('z'), 25);
+
+        // Test peek at boundaries
+        ensure_equals("peek at exact size", childout.peek(26), "");
+        ensure_equals("peek past end", childout.peek(30, 10), "");
+    }
+
+    template<> template<>
+    void object::test<32>()
+    {
+        set_test_name("rapid process lifecycle");
+        const int ITERATIONS = 10;
+
+        for (int i = 0; i < ITERATIONS; ++i)
+        {
+            PythonProcessLauncher py(STRINGIZE(get_test_name() << " " << i),
+                                     "import sys\n"
+                                     "sys.exit(0)\n");
+            py.run();
+            ensure_equals("quick exit status",
+                     py.mPy->getStatus().mState, LLProcess::EXITED);
+            ensure_equals("quick exit code",
+                     py.mPy->getStatus().mData, 0);
+            // Let the process object destroy
+        }
+
+        // Give time for cleanup
+        yield(0);
+    }
+
+    template<> template<>
+    void object::test<33>()
+    {
+        set_test_name("process with no output");
+        PythonProcessLauncher py(get_test_name(),
+            "import time\n"
+            "time.sleep(1)\n"
+            "# Produce no output\n");
+        py.mParams.files.add(LLProcess::FileParam()); // stdin
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stdout
+        py.mParams.files.add(LLProcess::FileParam("pipe")); // stderr
+        py.launch();
+
+        LLProcess::ReadPipe& childout = py.mPy->getReadPipe(LLProcess::STDOUT);
+        LLProcess::ReadPipe& childerr = py.mPy->getReadPipe(LLProcess::STDERR);
+
+        EventListener outListener(childout.getPump());
+        EventListener errListener(childerr.getPump());
+
+        waitfor(*py.mPy);
+        // On Windows the pipe-close EOF notification can trail the process exit
+        // status by a short interval, so keep pumping for up to 1 second
+        // (20 * 50 ms) until both pipes report it.
+        for (int i = 0;
+             i < EOF_EVENT_RETRY_COUNT &&
+             (outListener.mHistory.empty() || errListener.mHistory.empty());
+             ++i)
+        {
+            std::this_thread::sleep_for(EOF_EVENT_RETRY_DELAY);
+            LLEventPumps::instance().obtain("mainloop").post(LLSD());
+        }
+
+        ensure_equals("stdout size", childout.size(), 0);
+        ensure_equals("stderr size", childerr.size(), 0);
+        ensure_equals("process exited", py.mPy->getStatus().mState, LLProcess::EXITED);
+
+        auto check_eof = [](const EventListener::Listory& history, const std::string& which)
+        {
+            ensure_equals(STRINGIZE(which << " events"), history.size(), 1);
+            const LLSD& event = history.front();
+            ensure(STRINGIZE(which << " eof event"), event["eof"].asBoolean());
+            ensure_equals(STRINGIZE(which << " len"), event["len"].asInteger(), 0);
+        };
+
+        outListener.checkHistory(
+            [&](const EventListener::Listory& history)
+            {
+                check_eof(history, "stdout");
+            });
+
+        errListener.checkHistory(
+            [&](const EventListener::Listory& history)
+            {
+                check_eof(history, "stderr");
+            });
+    }
+
+    template<> template<>
+    void object::test<34>()
+    {
+        set_test_name("tick() completes quickly after kill()");
+        // Regression test: tick() must not block after kill() is called.
+        // The old Windows code called WaitForSingleObject(..., 100) in tick(),
+        // causing a 100 ms stall on the main thread. This test ensures that a
+        // mainloop tick completes well under that threshold even when the child
+        // process has been killed and may still be exiting.
+        PythonProcessLauncher py(get_test_name(),
+                                 "import time\n"
+                                 "time.sleep(120)\n");
+        py.launch();
+
+        // Wait for the process to start up
+        yield();
+        ensure("process started", py.mPy->isRunning());
+
+        // Send the kill signal
+        py.mPy->kill();
+
+        // Sleep longer than the tick threshold to ensure the child has had
+        // time to exit at the OS level, so the next tick is likely to enter
+        // the "process just exited" code path that used to block for 100 ms.
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+        // Time a single mainloop tick: it must not block
+        auto start = std::chrono::steady_clock::now();
+        LLEventPumps::instance().obtain("mainloop").post(LLSD());
+        auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - start).count();
+
+        ensure(STRINGIZE("tick() took " << elapsed_ms << " ms, expected < 75 ms"),
+               elapsed_ms < 75);
+
+        // Let the process fully exit so cleanup is orderly
+        waitfor(*py.mPy);
+    }
+
+    template<> template<>
+    void object::test<35>()
+    {
+        set_test_name("LLProcess destructor completes quickly after kill()");
+        // Regression test: after an explicit kill() call the destructor must
+        // not perform a blocking wait.  The old Windows code called
+        // WaitForSingleObject(..., 100) in the destructor, causing a 100 ms
+        // stall on the main thread.  With mKillCalled set to true, the
+        // destructor skips the termination/wait block entirely.
+        PythonProcessLauncher py(get_test_name(),
+                                 "import time\n"
+                                 "time.sleep(120)\n");
+        py.launch();
+
+        // Wait for the process to start up
+        yield();
+        ensure("process started", py.mPy->isRunning());
+
+        // Kill the process (sets mKillCalled = true)
+        py.mPy->kill();
+
+        // Time how long the destructor takes
+        auto start = std::chrono::steady_clock::now();
+        py.mPy.reset();  // explicit destruction
+        auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - start).count();
+
+        ensure(STRINGIZE("destructor took " << elapsed_ms << " ms, expected < 75 ms"),
+               elapsed_ms < 75);
+    }
+
+    template<> template<>
+    void object::test<36>()
+    {
+        set_test_name("autokill ensures child termination on parent exit");
+#if !LL_WINDOWS
+        skip("Windows-specific test");
+#else
+        verify_autokill_on_helper_exit(get_test_name(), 1);
+#endif
+    }
+
+    template<> template<>
+    void object::test<37>()
+    {
+        set_test_name("multiple processes with autokill");
+#if !LL_WINDOWS
+        skip("Windows-specific test");
+#else
+        verify_autokill_on_helper_exit(get_test_name(), 2);
+#endif
     }
 } // namespace tut

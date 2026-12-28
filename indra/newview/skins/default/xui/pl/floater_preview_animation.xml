@@ -10,6 +10,14 @@
 		<button label="Uruchom publicznie" label_selected="Zatrzymaj" name="Inworld" tool_tip="Uruchom animację tak, aby widzieli ją pozostali Rezydenci"/>
 		<button label="Uruchom prywatnie" label_selected="Zatrzymaj" name="Locally" tool_tip="Uruchom animację tak, aby była ona widoczna tylko dla Ciebie"/>
 		<button name="btn_expand" tool_tip="Rozwiń, aby zobaczyć zaawansowane informacje o tej animacji" />
+		<button name="btn_play_pause" tool_tip="Odtwórz lub wstrzymaj animację uruchomioną prywatnie" />
+		<button name="btn_loop" tool_tip="Powtarzaj pętlę animacji lub wyłącz, aby odtworzyć ją do końca" />
+		<slider_bar name="playback_slider" tool_tip="Przeciągnij, aby przewijać animację" />
+		<text name="speed_label">
+			Szybk.:
+		</text>
+		<button name="btn_slower" tool_tip="Odtwarzaj wolniej" />
+		<button name="btn_faster" tool_tip="Odtwarzaj szybciej" />
 	</panel>
 	<panel name="advanced_info_panel">
 		<text name="AdvancedStatsLeft">

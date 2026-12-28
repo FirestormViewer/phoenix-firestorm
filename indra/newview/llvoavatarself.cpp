@@ -1099,6 +1099,31 @@ bool LLVOAvatarSelf::setVisualParamWeight(S32 index, F32 weight, bool upload_bak
 }
 
 // <FS:Ansariel> [Legacy Bake]
+//bool LLVOAvatarSelf::setVisualParamWeight(S32 index, S32 type, F32 weight)
+bool LLVOAvatarSelf::setVisualParamWeight(S32 index, S32 type, F32 weight, bool upload_bake)
+{
+    LLViewerVisualParam* param = (LLViewerVisualParam*)LLCharacter::getVisualParam(index);
+    if (!param)
+    {
+        return false;
+    }
+    if (param->getWearableType() == type)
+    {
+        // <FS:Ansariel> [Legacy Bake]
+        //return setParamWeight(param, weight);
+        return setParamWeight(param, weight, upload_bake);
+    }
+    else
+    {
+        // setVisualParamWeight at the moment is only used in writeToAvatar.
+        // The type is supposed to match since wearable is a subset of avatar by type.
+        llassert(false);
+        LL_WARNS() << "Visual param index " << index << " is not of type " << type << LL_ENDL;
+    }
+    return false;
+}
+
+// <FS:Ansariel> [Legacy Bake]
 //bool LLVOAvatarSelf::setParamWeight(const LLViewerVisualParam *param, F32 weight)
 bool LLVOAvatarSelf::setParamWeight(const LLViewerVisualParam *param, F32 weight, bool upload_bake)
 {
@@ -1476,7 +1501,11 @@ void LLVOAvatarSelf::updateAttachmentVisibility(U32 camera_mode)
             switch (camera_mode)
             {
                 case CAMERA_MODE_MOUSELOOK:
-                    if ((LLVOAvatar::sVisibleInFirstPerson && attachment->getVisibleInFirstPerson()) || gPipeline.mHeroProbeManager.isMirrorPass())
+                    // Flycam entered from mouselook stops hiding the avatar once
+                    // it's out of view (see LLAgentCamera::mFlycamHidingAvatar).
+                    if (!gAgentCamera.isHidingAvatarForFirstPerson()
+                        || (LLVOAvatar::sVisibleInFirstPerson && attachment->getVisibleInFirstPerson())
+                        || gPipeline.mHeroProbeManager.isMirrorPass())
                     {
 // [RLVa:KB] - Checked: RLVa-2.0.2
                         attachment->setAttachmentVisibility(fRlvCanShowAttachment);
@@ -3360,17 +3389,21 @@ bool LLVOAvatarSelf::sendAppearanceMessage(LLMessageSystem *mesgsys) const
 
 
     // <ClientTag> hack -- Zwagoth
-    LL_INFOS() << "Setting clientTag" << LL_ENDL;
-    LLTextureEntry* entry = getTE(0);
-    //You edit this to change the tag in your client. Yes.
-    const char* tag_client = "Firestorm";
-    LLUUID client_name;
-    strncpy((char*)&client_name.mData[0], tag_client, UUID_BYTES);
-    static LLCachedControl<LLColor4> tag_color(gSavedPerAccountSettings, "FirestormTagColor", LLColor4(1,0,1,1));
-    entry->setColor(tag_color);
-    //This glow is used to tell if the tag color is set or not.
-    entry->setGlow(0.1f);
-    entry->setID(client_name);
+    // <FS:Trish /> Client tags are only read outside Second Life.
+    if (!LLGridManager::getInstance()->isInSecondLife())
+    {
+        LL_INFOS() << "Setting clientTag" << LL_ENDL;
+        LLTextureEntry* entry = getTE(0);
+        //You edit this to change the tag in your client. Yes.
+        const char* tag_client = "Firestorm";
+        LLUUID client_name;
+        strncpy((char*)&client_name.mData[0], tag_client, UUID_BYTES);
+        static LLCachedControl<LLColor4> tag_color(gSavedPerAccountSettings, "FirestormTagColor", LLColor4(1,0,1,1));
+        entry->setColor(tag_color);
+        //This glow is used to tell if the tag color is set or not.
+        entry->setGlow(0.1f);
+        entry->setID(client_name);
+    }
 
     // Need to reset these if you turn off the tag system without relogging, they persist otherwise.
     //

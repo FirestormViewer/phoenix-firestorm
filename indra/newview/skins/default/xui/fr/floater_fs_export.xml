@@ -5,6 +5,7 @@
 	<floater.string name="title_inventory">Sauvegarde de [OBJECT] en cours - Récupération des données de l'inventaire...</floater.string>
 	<floater.string name="title_assets">Sauvegarde de [OBJECT] en cours - Récupération des actifs...</floater.string>
 	<floater.string name="title_textures">Sauvegarde de [OBJECT] en cours - Récupération des textures...</floater.string>
+	<floater.string name="nothing_exportable">Aucun élément de la sélection ne peut être sauvegardé (vous devez en être l'auteur et le propriétaire).</floater.string>
 	<layout_stack name="resizing_stack">
 		<layout_panel name="control_panel">
 			<text name="SelectionInfoText">Informations sur la sélection</text>

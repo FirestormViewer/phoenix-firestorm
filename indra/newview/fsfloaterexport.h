@@ -40,11 +40,13 @@
 
 class LLObjectSelection;
 
+class FSFloaterObjectExport;
+
 struct FSAssetResourceData
 {
     std::string name;
     std::string description;
-    void* user_data;
+    LLHandle<FSFloaterObjectExport> floater; // the floater can be closed before the asset arrives
     LLUUID uuid;
 };
 
@@ -114,6 +116,8 @@ private:
     LLSD getLinkSet(LLSelectNode* node);
     void addPrim(LLViewerObject* object, bool root);
     bool exportTexture(const LLUUID& texture_id);
+    static bool canExportTexture(const LLUUID& texture_id, std::string& name, std::string& description);
+    static LLUUID getReplacementTexture();
 
     void onIdle();
     void removeRequestedAsset(LLUUID asset_uuid);
@@ -128,11 +132,14 @@ private:
     bool mExported;
     bool mAborted;
     bool mDirty;
+    bool mSelectionPending{ false };    // some selected object's properties haven't arrived yet
 
     typedef std::vector<LLUUID> id_list_t;
     typedef std::vector<std::string> string_list_t;
     id_list_t mTextures;
     string_list_t mTextureNames;
+    id_list_t mPreviewTextures;         // textures currently shown in mTexturePanel
+    string_list_t mPreviewTextureNames;
 
     uuid_vec_t mInventoryRequests;
     uuid_vec_t mAssetRequests;
@@ -149,7 +156,7 @@ private:
     private:
         LLPointer<LLImageFormatted> mFormattedImage;
         LLUUID mID;
-        FSFloaterObjectExport* mParent;
+        LLHandle<FSFloaterObjectExport> mParent;
     };
 };
 

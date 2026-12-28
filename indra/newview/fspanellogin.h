@@ -58,6 +58,7 @@ public:
     static void setFields(LLPointer<LLCredential> credential, bool from_startup = false);
 
     static void getFields(LLPointer<LLCredential>& credential, bool& remember);
+    static void setCredentialFields(const std::string& username, const std::string& password);
 
     static bool isCredentialSet() { return sCredentialSet; }
 
@@ -99,6 +100,9 @@ private:
     void onLocationSLURL();
     void onUsernameTextChanged();
     void syncShowHidePasswordButton();          // Update which button is shown based on mShowPassword
+    void matchUserToGrid(const std::string& grid);
+    static std::string userOfGrid(const std::string& grid);
+    static std::string gridOfCredential(const std::string& credential_name);
 
     static void onClickConnect(void*);
     static void onClickNewAccount(void*);
@@ -116,6 +120,8 @@ private:
 
 private:
     boost::signals2::connection mGridListChangedCallbackConnection;
+    boost::signals2::connection mStartLocationFocusLostConnection;
+    boost::signals2::connection mUsernameFocusLostConnection;
 
     void updateLoginButtons();
 

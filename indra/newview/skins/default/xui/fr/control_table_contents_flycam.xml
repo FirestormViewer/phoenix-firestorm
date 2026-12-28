@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<contents>
+<rows name="flycam_move_forward">
+	<columns name="lst_action" value="Flycam avant" />
+</rows>
+<rows name="flycam_move_backward">
+	<columns name="lst_action" value="Flycam arrière" />
+</rows>
+<rows name="flycam_truck_left">
+	<columns name="lst_action" value="Travelling gauche" />
+</rows>
+<rows name="flycam_truck_right">
+	<columns name="lst_action" value="Travelling droite" />
+</rows>
+<rows name="flycam_move_up">
+	<columns name="lst_action" value="Flycam haut" />
+</rows>
+<rows name="flycam_move_down">
+	<columns name="lst_action" value="Flycam bas" />
+</rows>
+<rows name="flycam_yaw_left">
+	<columns name="lst_action" value="Flycam gauche (rotation)" />
+</rows>
+<rows name="flycam_yaw_right">
+	<columns name="lst_action" value="Flycam droite (rotation)" />
+</rows>
+<rows name="flycam_pitch_up">
+	<columns name="lst_action" value="Flycam : inclinaison vers le haut" />
+</rows>
+<rows name="flycam_pitch_down">
+	<columns name="lst_action" value="Flycam : inclinaison vers le bas" />
+</rows>
+<rows name="flycam_unroll">
+	<columns name="lst_action" tool_tip="Remettre la vidéo de la caméra aérienne à zéro pour la remettre à niveau" value="Flycam : déroulement" />
+</rows>
+<rows name="toggle_flycam">
+	<columns name="lst_action" tool_tip="Activer ou désactiver la Flycam" value="Activer/désactiver la Flycam" />
+</rows>
+</contents>

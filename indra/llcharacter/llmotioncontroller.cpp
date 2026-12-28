@@ -36,6 +36,7 @@
 #include "lltimer.h"
 #include "llanimationstates.h"
 #include "llstl.h"
+#include <cmath> // <FS:AR/> [FIRE-33029] Animation preview playback controls
 
 // This is why LL_CHARACTER_MAX_ANIMATED_JOINTS needs to be a multiple of 4.
 const S32 NUM_JOINT_SIGNATURE_STRIDES = LL_CHARACTER_MAX_ANIMATED_JOINTS / 4;
@@ -567,6 +568,8 @@ void LLMotionController::updateMotionsByType(LLMotion::LLMotionBlendType anim_ty
 
     memset(&last_joint_signature, 0, sizeof(U8) * LL_CHARACTER_MAX_ANIMATED_JOINTS);
 
+    LLMotion* playback_motionp = findMotion(mPlaybackID); // <FS:AR/> [FIRE-33029] Animation preview playback controls
+
     // iterate through active motions in chronological order
     for (motion_list_t::iterator iter = mActiveMotions.begin();
          iter != mActiveMotions.end(); )
@@ -699,7 +702,11 @@ void LLMotionController::updateMotionsByType(LLMotion::LLMotionBlendType anim_ty
         //**********************
         // MOTION ACTIVE
         //**********************
-        else if (mAnimTime > motionp->mActivationTimestamp + motionp->getEaseInDuration())
+        // <FS:AR> [FIRE-33029] Animation preview playback controls
+        //else if (mAnimTime > motionp->mActivationTimestamp + motionp->getEaseInDuration())
+        else if (mAnimTime > motionp->mActivationTimestamp + motionp->getEaseInDuration()
+                 || (mPlaybackFullWeight && motionp == playback_motionp))
+        // </FS:AR> [FIRE-33029]
         {
             posep->setWeight(motionp->getFadeWeight());
 
@@ -726,7 +733,14 @@ void LLMotionController::updateMotionsByType(LLMotion::LLMotionBlendType anim_ty
         //**********************
         else if (mAnimTime >= motionp->mActivationTimestamp)
         {
-            if (mLastTime < motionp->mActivationTimestamp)
+            // <FS:AR> [FIRE-33029] Animation preview playback controls
+            // A controlled motion's activation time moves back on every loop wrap, so it eases in
+            // over the time it has played and keeps the weight it started from
+            //if (mLastTime < motionp->mActivationTimestamp)
+            bool controlled = motionp == playback_motionp;
+            F32 ease_time = controlled ? mPlaybackElapsed : mAnimTime - motionp->mActivationTimestamp;
+            if (controlled ? mPlaybackElapsed == 0.f : mLastTime < motionp->mActivationTimestamp)
+            // </FS:AR> [FIRE-33029]
             {
                 motionp->mResidualWeight = motionp->getPose()->getWeight();
             }
@@ -737,7 +751,10 @@ void LLMotionController::updateMotionsByType(LLMotion::LLMotionBlendType anim_ty
             else
             {
                 // perform motion update
-                posep->setWeight(motionp->getFadeWeight() * motionp->mResidualWeight + (1.f - motionp->mResidualWeight) * cubic_step((mAnimTime - motionp->mActivationTimestamp) / motionp->getEaseInDuration()));
+                // <FS:AR> [FIRE-33029] Animation preview playback controls
+                //posep->setWeight(motionp->getFadeWeight() * motionp->mResidualWeight + (1.f - motionp->mResidualWeight) * cubic_step((mAnimTime - motionp->mActivationTimestamp) / motionp->getEaseInDuration()));
+                posep->setWeight(motionp->getFadeWeight() * motionp->mResidualWeight + (1.f - motionp->mResidualWeight) * cubic_step(ease_time / motionp->getEaseInDuration()));
+                // </FS:AR> [FIRE-33029]
             }
             // perform motion update
             update_result = motionp->onUpdate(mAnimTime - motionp->mActivationTimestamp, last_joint_signature);
@@ -880,6 +897,8 @@ void LLMotionController::updateMotions(bool force_update)
 
     updateLoadingMotions();
 
+    updatePlaybackControl(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
+
     resetJointSignatures();
 
     if (mPaused && !force_update)
@@ -917,17 +936,217 @@ void LLMotionController::updateMotions(bool force_update)
 void LLMotionController::updateMotionsMinimal()
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_AVATAR;
-    // Always update mPrevTimerElapsed
-    mPrevTimerElapsed = mTimer.getElapsedTimeF32();
+    // Keep the animation clock moving while the pose work is skipped, otherwise
+    // the avatar resumes from its old animation state once it is updated again.
+    F32 cur_time = mTimer.getElapsedTimeF32();
+    F32 delta_time = cur_time - mPrevTimerElapsed;
+    mPrevTimerElapsed = cur_time;
+    mLastTime = mAnimTime;
+    if (!mPaused)
+    {
+        mAnimTime += delta_time * mTimeFactor;
+    }
 
     purgeExcessMotions();
     updateLoadingMotions();
+    updatePlaybackControl(); // <FS:AR/> [FIRE-33029] Animation preview playback controls
     resetJointSignatures();
 
-    deactivateStoppedMotions();
+    if (mPaused)
+    {
+        // The clock is stopped, so stopped motions would never finish easing out
+        deactivateStoppedMotions();
+    }
+    else
+    {
+        // Catch non-looping anims that stop in this frame, stopped motions are
+        // deactivated once their ease out is over
+        updateIdleActiveMotions();
+    }
 
     mHasRunOnce = true;
 }
+
+// <FS:AR> [FIRE-33029] Animation preview playback controls
+//-----------------------------------------------------------------------------
+// startPlaybackControl()
+//-----------------------------------------------------------------------------
+void LLMotionController::startPlaybackControl(const LLUUID& id, F32 speed)
+{
+    stopPlaybackControl(mPlaybackID);
+
+    mPlaybackID = id;
+    mPlaybackSpeed = speed;
+    mPlaybackTime = 0.f;
+    mPlaybackElapsed = 0.f;
+    mPlaybackPaused = false;
+    mPlaybackScrubbing = false;
+    mPlaybackLoop = true;
+    mPlaybackInTail = false;
+    mPlaybackStarting = true;
+    mPlaybackFullWeight = false;
+}
+
+//-----------------------------------------------------------------------------
+// stopPlaybackControl()
+//-----------------------------------------------------------------------------
+void LLMotionController::stopPlaybackControl(const LLUUID& id)
+{
+    if (!hasPlaybackControl(id))
+    {
+        return;
+    }
+
+    // a motion that doesn't loop has to be able to end by itself again
+    LLMotion* motionp = findMotion(mPlaybackID);
+    if (motionp)
+    {
+        motionp->setPlaybackTail(false);
+        if (motionp->isActive())
+        {
+            // a short loop may still be within its ease in time, don't let it blend in again
+            motionp->mResidualWeight = motionp->getPose()->getWeight();
+        }
+    }
+    if (motionp && motionp->isActive() && !motionp->isStopped()
+        && motionp->getDuration() != 0.f && !motionp->getLoop())
+    {
+        motionp->mSendStopTimestamp = motionp->mActivationTimestamp
+            + llmax(motionp->getDuration() - motionp->getEaseOutDuration(), 0.f);
+    }
+
+    mPlaybackID.setNull();
+    mPlaybackFullWeight = false;
+}
+
+//-----------------------------------------------------------------------------
+// setPlaybackPaused()
+//-----------------------------------------------------------------------------
+void LLMotionController::setPlaybackPaused(bool paused)
+{
+    mPlaybackPaused = paused;
+    if (paused)
+    {
+        mPlaybackFullWeight = true;
+    }
+    else
+    {
+        // playing from the end of a motion that isn't repeating starts it over
+        LLMotion* motionp = findMotion(mPlaybackID);
+        if (motionp && !(motionp->getLoop() && mPlaybackLoop) && mPlaybackTime >= motionp->getDuration())
+        {
+            mPlaybackTime = 0.f;
+            mPlaybackInTail = false;
+        }
+    }
+}
+
+//-----------------------------------------------------------------------------
+// setPlaybackTime()
+//-----------------------------------------------------------------------------
+void LLMotionController::setPlaybackTime(F32 time)
+{
+    mPlaybackTime = llmax(time, 0.f);
+    mPlaybackFullWeight = true;
+
+    // only moving there puts a looping motion past its loop out point, playing never does
+    LLMotion* motionp = findMotion(mPlaybackID);
+    mPlaybackInTail = motionp && motionp->getLoop() && mPlaybackTime > motionp->getPlaybackEnd();
+}
+
+//-----------------------------------------------------------------------------
+// updatePlaybackControl()
+// Moves the controlled motion's activation time so that it is at the requested
+// position when the motions are updated
+//-----------------------------------------------------------------------------
+void LLMotionController::updatePlaybackControl()
+{
+    if (mPlaybackID.isNull())
+    {
+        return;
+    }
+
+    LLMotion* motionp = findMotion(mPlaybackID);
+    if (!motionp || isMotionLoading(motionp))
+    {
+        return;
+    }
+
+    if (mPlaybackStarting)
+    {
+        if (!motionp->isActive())
+        {
+            return;
+        }
+        // very short motions are already flagged as stopped when activated
+        motionp->setStopped(false);
+        mPlaybackStarting = false;
+    }
+    else if (!motionp->isActive() || motionp->isStopped())
+    {
+        // stopped by something else, let it ease out
+        mPlaybackID.setNull();
+        mPlaybackFullWeight = false;
+        return;
+    }
+    else if (!mPlaybackPaused && !mPlaybackScrubbing)
+    {
+        F32 delta = (mAnimTime - mLastTime) * mPlaybackSpeed;
+        mPlaybackTime += delta;
+        mPlaybackElapsed += delta;
+    }
+
+    F32 end = motionp->getPlaybackEnd();
+    F32 duration = motionp->getDuration();
+    if (mPlaybackElapsed >= motionp->getEaseInDuration())
+    {
+        // don't ease in again when a loop wraps around
+        mPlaybackFullWeight = true;
+    }
+
+    if (mPlaybackScrubbing)
+    {
+        // dragging to the end must not wrap around or pause
+        mPlaybackTime = llmin(mPlaybackTime, duration);
+    }
+
+    bool repeat = motionp->getLoop() && mPlaybackLoop;
+    if (motionp->getLoop() && !mPlaybackLoop)
+    {
+        mPlaybackInTail = mPlaybackTime > end;
+    }
+
+    // after getting past loop out, play on to the end before looping again
+    F32 limit = (repeat && !mPlaybackInTail) ? end : duration;
+    if (mPlaybackTime > limit)
+    {
+        if (repeat)
+        {
+            F32 start = motionp->getPlaybackStart();
+            mPlaybackTime = end > start ? start + fmodf(mPlaybackTime - limit, end - start) : end;
+            mPlaybackInTail = false;
+        }
+        else
+        {
+            // hold the last frame
+            mPlaybackTime = duration;
+            mPlaybackInTail = motionp->getLoop() && duration > end;
+            mPlaybackPaused = true;
+            mPlaybackFullWeight = true;
+        }
+    }
+
+    F32 activation_time = mAnimTime - mPlaybackTime;
+    if (mAnimTime - activation_time > mPlaybackTime)
+    {
+        // rounding must not push the motion past its end
+        activation_time = std::nextafter(activation_time, mAnimTime);
+    }
+    motionp->setPlaybackTail(mPlaybackInTail);
+    motionp->mActivationTimestamp = activation_time;
+    motionp->mSendStopTimestamp = F32_MAX;
+}
+// </FS:AR> [FIRE-33029]
 
 //-----------------------------------------------------------------------------
 // activateMotionInstance()

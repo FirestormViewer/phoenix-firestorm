@@ -2,7 +2,7 @@
 <panel
  border="true"
  follows="all"
- height="480"
+ height="514"
  layout="topleft"
  left="1"
  top="1"
@@ -312,6 +312,11 @@ Settings groups to be restored (backup will always save all):
             <column type="checkbox" name="restore_global_folders_check" value="true" />
             <column name="restore_global_folders_label">Custom Spell Check</column>
             <column name="value">dictionaries</column>
+        </row>
+        <row name="restore_folders_row_fonts">
+            <column type="checkbox" name="restore_global_folders_check" value="true" />
+            <column name="restore_global_folders_label">Custom Fonts</column>
+            <column name="value">fonts</column>
         </row>
         <!-- We must have this entry before the other windlight entries to have the
              windlight/ base folder created. Since we can't hide rows make it so the

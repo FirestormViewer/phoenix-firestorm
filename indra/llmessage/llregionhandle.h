@@ -48,8 +48,8 @@ inline U64 to_region_handle(const LLVector3d& pos_global, const LLVector3d& agen
     U32 agent_region_origin_x { static_cast<U32>( agent_region_origin.mdV[VX] ) };
     U32 agent_region_origin_y { static_cast<U32>( agent_region_origin.mdV[VY] ) };
 
-    if( agent_region_origin_x <  global_x && ( agent_region_origin_x + width ) > global_x &&
-        agent_region_origin_y <  global_y && ( agent_region_origin_y + width ) > global_y )
+    if( agent_region_origin_x <= global_x && ( agent_region_origin_x + width ) > global_x &&
+        agent_region_origin_y <= global_y && ( agent_region_origin_y + width ) > global_y )
     {
         // target is local to current region we can make a more informed guess
         return to_region_handle( agent_region_origin_x, agent_region_origin_y );

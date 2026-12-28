@@ -238,7 +238,10 @@ void LLViewerAudio::stopInternetStreamWithAutoFade()
     if (!gSavedSettings.getBOOL("FSFadeAudioStream"))
     {
         mNextStreamURI = LLStringUtil::null;
-        gAudiop->stopInternetStream();
+        if (gAudiop)
+        {
+            gAudiop->stopInternetStream();
+        }
         return;
     }
     // </FS:Ansariel>

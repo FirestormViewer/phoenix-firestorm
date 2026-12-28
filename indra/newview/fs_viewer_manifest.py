@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import subprocess
 import tarfile
 
@@ -23,6 +24,26 @@ class FSViewerManifest:
         return self.args['viewer_flavor'] == 'oss' #Havok would be hvk
     def fs_is_avx2(self):
         return self.args['avx2'] == 'ON' 
+
+    def fs_mac_dmg_template(self):
+        """Select and validate the DMG artwork for this channel and flavor."""
+        prefix = 'firestormos' if self.fs_is_opensim() else 'firestorm'
+        template = os.path.join('installers', 'darwin',
+                                '%s-%s-dmg' % (prefix, self.channel_type()))
+        print("Trying template directory", template)
+        if not os.path.isdir(self.src_path_of(template)):
+            # Alpha, Manual and Profiling have no dedicated artwork. Use the
+            # release template for the same flavor, not the obsolete release-dmg.
+            template = os.path.join('installers', 'darwin', '%s-release-dmg' % prefix)
+            print("Not found, trying template directory", template)
+
+        missing = [self.src_path_of(os.path.join(template, name))
+                   for name in ('background.png', '_DS_Store', '_VolumeIcon.icns',
+                                'Applications-alias.r')
+                   if not os.path.isfile(self.src_path_of(os.path.join(template, name)))]
+        if missing:
+            raise FileNotFoundError("Missing macOS DMG template assets: " + ', '.join(missing))
+        return template
 
     def fs_splice_grid_substitution_strings( self, subst_strings ):
         ret = subst_strings
@@ -129,6 +150,34 @@ class FSViewerManifest:
 
         self.fs_save_symbols("linux")
 
+    def fs_flatten_linux_library_symlinks(self):
+        """Point staged library aliases directly at their packaged binaries."""
+        lib_dir = Path(self.dst_path_of("lib"))
+        if lib_dir.is_symlink() or not lib_dir.is_dir():
+            return
+        lib_dir = lib_dir.resolve()
+
+        for link in lib_dir.iterdir():
+            if not (link.name.endswith(".so") or ".so." in link.name) or not link.is_symlink():
+                continue
+            target = link
+            seen = set()
+            try:
+                while target not in seen and target.is_symlink():
+                    seen.add(target)
+                    next_target = target.parent / os.readlink(target)
+                    parent = next_target.parent.resolve(strict=True)
+                    # Keep each hop inside lib and avoid symlinked directories.
+                    if (parent != Path(os.path.normpath(next_target.parent))
+                            or (parent != lib_dir and lib_dir not in parent.parents)):
+                        break
+                    target = parent / next_target.name
+                if len(seen) < 2 or target in seen or not link.is_file():
+                    continue
+            except (OSError, RuntimeError):
+                continue
+            self.relsymlinkf(target, link, catch=False)
+
     def fs_linux_tar_excludes(self):
         installer_name_components = ['Phoenix',self.app_name(),self.args.get('arch'),'.'.join(self.args['version'])]
         installer_name = "_".join(installer_name_components)
@@ -208,28 +257,40 @@ class FSViewerManifest:
         import subprocess
         from shutil import move
 
+        # bin/ also contains JSON, certificates, CEF data and plugin directories.
+        # dump_syms accepts ELF binaries, regardless of their filename suffix.
+        if not isfile(aFile):
+            return
+        with open(aFile, "rb") as binary:
+            if binary.read(4) != b"\x7fELF":
+                return
+
         dumpSym = join( self.args["build"], "..", "packages", "bin", "dump_syms" )
         if not isfile( dumpSym ):
             return
 
         symbolFile = aFile +".sym"
+        try:
+            with open(symbolFile, "w") as outfile:
+                result = subprocess.run([dumpSym, aFile], stdout=outfile,
+                                        stderr=subprocess.PIPE, text=True)
+            if result.returncode:
+                raise RuntimeError("dump_syms failed for %s (exit %s): %s" %
+                                   (aFile, result.returncode, result.stderr.strip()))
+            if result.stderr:
+                print("dump_syms diagnostics for %s: %s" % (aFile, result.stderr.strip()))
 
-        with open( symbolFile, "w") as outfile:
-            subprocess.call( [dumpSym, aFile ], stdout=outfile )
-
-        firstline = open( symbolFile ).readline().strip()
-
-        if firstline != "":
-            module, os, bitness, hash, filename = firstline.split(" ")
-            symbolDir = join( "symbols", filename, hash )
-            try:
-                makedirs( symbolDir )
-            except:
-                pass
-            move( symbolFile, symbolDir )
-
-        if isfile( symbolFile ):
-            remove( symbolFile )
+            with open(symbolFile) as symbols:
+                header = symbols.readline().strip().split(" ", 4)
+            if len(header) != 5 or header[0] != "MODULE":
+                raise RuntimeError("dump_syms produced no valid MODULE record for %s" % aFile)
+            _, platform, bitness, module_id, filename = header
+            symbolDir = join("symbols", filename, module_id)
+            makedirs(symbolDir, exist_ok=True)
+            move(symbolFile, join(symbolDir, filename + ".sym"))
+        finally:
+            if isfile(symbolFile):
+                remove(symbolFile)
 
     def fs_save_breakpad_symbols(self, osname):
         from glob import glob
@@ -258,6 +319,6 @@ class FSViewerManifest:
             for a in self.args:
                 print("%s: %s" % (a, self.args[a]))
 
-            fTar = tarfile.open( symbolsName, "w:bz2")
-            fTar.add("symbols", arcname=".")
-            fTar.add( join( self.args["dest"], "build_data.json" ), arcname="build_data.json" )
+            with tarfile.open(symbolsName, "w:bz2") as fTar:
+                fTar.add("symbols", arcname=".")
+                fTar.add(join(self.args["dest"], "build_data.json"), arcname="build_data.json")

@@ -10,6 +10,14 @@
 		<button label="Reproduzir inworld" label_selected="Parar" name="Inworld" tool_tip="Reproduz esta animação para que outros possam vê-la."/>
 		<button label="Reproduzir localmente" label_selected="Parar" name="Locally" tool_tip="Reproduz esta animação para que apenas você a veja."/>
 		<button name="btn_expand" tool_tip="Expandir para ver informações avançadas sobre esta animação."/>
+		<button name="btn_play_pause" tool_tip="Reproduzir ou pausar a animação local"/>
+		<button name="btn_loop" tool_tip="Repetir o loop, ou desativar para reproduzir até o fim"/>
+		<slider_bar name="playback_slider" tool_tip="Arraste para percorrer a animação"/>
+		<text name="speed_label">
+			Velocidade:
+		</text>
+		<button name="btn_slower" tool_tip="Reproduzir mais devagar"/>
+		<button name="btn_faster" tool_tip="Reproduzir mais rápido"/>
 	</panel>
 	<panel name="advanced_info_panel">
 		<text name="AdvancedStatsLeft">

@@ -93,11 +93,22 @@ class ViewerManifest(LLManifest,FSViewerManifest):
             self.path("xui")
         # </FS:Ansariel>
 
+        # ... and the lsl/lua script definition files (needed at build time and packaging)
+        pkgdir = os.path.join(self.args['build'], os.pardir, 'packages')
+        with self.prefix(src=os.path.join(pkgdir, 'lsl_definitions'), dst="app_settings/syntax_default"):
+            self.path("*.txt")
+            self.path("*.yaml")
+            self.path("*.xml")
+            self.path("*.json")
+            self.path("*.luau")
+            self.path("*.yml")
+
         if self.is_packaging_viewer():
             with self.prefix(src_dst="app_settings"):
                 self.exclude("logcontrol.xml")
                 self.exclude("logcontrol-dev.xml")
                 self.path("*.ini")
+                self.path("*.txt")
                 self.path("*.xml")
 
                 # include the entire shaders directory recursively
@@ -137,7 +148,7 @@ class ViewerManifest(LLManifest,FSViewerManifest):
                 self.path("fs_static_assets")
                 # </FS:Beq>
 
-                # include the extracted packages information (see BuildPackagesInfo.cmake)
+                # include the extracted packages information
                 self.path(src=os.path.join(self.args['build'],"packages-info.txt"), dst="packages-info.txt")
                 # CHOP-955: If we have "sourceid" or "viewer_channel" in the
                 # build process environment, generate it into
@@ -178,6 +189,9 @@ class ViewerManifest(LLManifest,FSViewerManifest):
                                  "settings_install.xml",
                                  src="environment")
 
+            # Include the full Luau license in the packaged viewer.
+            with self.prefix(src=pkgdir):
+                self.path("LICENSES/luau.txt")
 
             with self.prefix(src_dst="character"):
                 self.path("*.llm")
@@ -701,6 +715,7 @@ class Windows_x86_64_Manifest(ViewerManifest):
 
             # These need to be installed as a SxS assembly, currently a 'private' assembly.
             # See http://msdn.microsoft.com/en-us/library/ms235291(VS.80).aspx
+            self.path_optional("concrt140.dll") # <FS:Ansariel> Support for concurrency features
             self.path("msvcp140.dll")
             self.path_optional("msvcp140_1.dll")
             self.path_optional("msvcp140_2.dll")
@@ -709,6 +724,9 @@ class Windows_x86_64_Manifest(ViewerManifest):
             self.path("vcruntime140.dll")
             self.path_optional("vcruntime140_1.dll")
             self.path_optional("vcruntime140_threads.dll")
+
+            # SDL3
+            self.path("SDL3.dll")
 
             # <FS:TJ> Keep Vivox only for OpenSim viewers
             if self.fs_is_opensim():
@@ -1498,6 +1516,7 @@ class Darwin_x86_64_Manifest(ViewerManifest):
             # Remember where we parked this car.
             with self.prefix(src=relpkgdir, dst="Frameworks"):
                 self.path("libndofdev.dylib")
+                self.path("libSDL3.dylib") # gamecontrol
 
                 if self.args.get('bugsplat'):
                     self.path2basename(relpkgdir, "BugsplatMac.framework")
@@ -1756,6 +1775,8 @@ class Darwin_x86_64_Manifest(ViewerManifest):
 
     def package_finish(self):
         global CHANNEL_VENDOR_BASE
+        # Check the installer resources before creating or mounting a disk image.
+        dmg_template = self.fs_mac_dmg_template()
         # MBW -- If the mounted volume name changes, it breaks the .DS_Store's background image and icon positioning.
         #  If we really need differently named volumes, we'll need to create multiple DS_Store file images, or use some other trick.
 
@@ -1789,25 +1810,6 @@ class Darwin_x86_64_Manifest(ViewerManifest):
             # Copy everything in to the mounted .dmg
 
             app_name = self.app_name()
-
-            # Hack:
-            # Because there is no easy way to coerce the Finder into positioning
-            # the app bundle in the same place with different app names, we are
-            # adding multiple .DS_Store files to svn. There is one for release,
-            # one for release candidate and one for first look. Any other channels
-            # will use the release .DS_Store, and will look broken.
-            # - Ambroff 2008-08-20
-            #<FS:TS> Select proper directory based on flavor and build type
-            dmg_template_prefix = 'firestorm'
-            if self.fs_is_opensim():
-                dmg_template_prefix = 'firestormos'
-            dmg_template = os.path.join(
-                'installers', 'darwin', '%s-%s-dmg' % (dmg_template_prefix, self.channel_type()))
-            print ("Trying template directory", dmg_template)
-
-            if not os.path.exists (self.src_path_of(dmg_template)):
-                dmg_template = os.path.join ('installers', 'darwin', 'release-dmg')
-                print ("Not found, trying template directory", dmg_template)
 
             for s,d in list({self.get_dst_prefix():app_name + ".app",
                         #os.path.join(dmg_template, "_VolumeIcon.icns"): ".VolumeIcon.icns",
@@ -2144,6 +2146,9 @@ class LinuxManifest(ViewerManifest):
         self.args["actions"] = savedActions # Restore old actions
 
         pkgdir = os.path.join(self.args['build'], os.pardir, 'packages')
+        if "package_dir" in self.args:
+            pkgdir = self.args['package_dir']
+
         relpkgdir = os.path.join(pkgdir, "lib", "release")
         debpkgdir = os.path.join(pkgdir, "lib", "debug")
 
@@ -2155,22 +2160,20 @@ class LinuxManifest(ViewerManifest):
         self.path("LGPL-license.txt")
         self.path("res/firestorm_icon.png","firestorm_icon.png")
         with self.prefix("linux_tools"):
-            self.path("client-readme.txt","README-linux.txt")
             self.path("FIRESTORM_DESKTOPINSTALL.txt","FIRESTORM_DESKTOPINSTALL.txt")
-            self.path("client-readme-voice.txt","README-linux-voice.txt")
-            self.path("client-readme-joystick.txt","README-linux-joystick.txt")
             self.path("wrapper.sh","firestorm")
             with self.prefix(dst="etc"):
                 self.path("handle_secondlifeprotocol.sh")
                 self.path("register_secondlifeprotocol.sh")
                 self.path("refresh_desktop_app_entry.sh")
-                self.path("launch_url.sh")
             self.path("install.sh")
 
         with self.prefix(dst="bin"):
             self.path( os.path.join(os.pardir,'build_data.json'), "build_data.json" )
             self.path("firestorm-bin","do-not-directly-run-firestorm-bin")
-            self.path("../linux_crash_logger/linux-crash-logger","linux-crash-logger.bin")
+            # <FS:Beq> Package the independent crash reporter at the path the viewer launches.
+            self.path("../linux_crash_logger/linux-crash-logger", "linux-crash-logger.bin")
+            # </FS:Beq>
             self.path2basename("../llplugin/slplugin", "SLPlugin")
             #this copies over the python wrapper script, associated utilities and required libraries, see SL-321, SL-322 and SL-323
             # <FS:Ansariel> Remove VMP
@@ -2181,6 +2184,8 @@ class LinuxManifest(ViewerManifest):
         # recurses, packaged again
         self.path("res-sdl")
 
+        # We  copy ll_icon.BMP in CMakeLists.txt to newview/res-sdl and this will let the above self.path step take  care of copying
+        # the correct branded icon
         # Get the icons based on the channel type
         icon_path = self.icon_path()
         print("DEBUG: icon_path '%s'" % icon_path)
@@ -2189,12 +2194,29 @@ class LinuxManifest(ViewerManifest):
             #with self.prefix(dst="res-sdl") :
             #    self.path("firestorm_256.bmp","ll_icon.BMP")
 
-        # plugins
-        with self.prefix(src=os.path.join(self.args['build'], os.pardir, 'media_plugins'), dst="bin/llplugin"):
-            self.path("gstreamer10/libmedia_plugin_gstreamer10.so", "libmedia_plugin_gstreamer.so")
-            self.path("cef/libmedia_plugin_cef.so", "libmedia_plugin_cef.so" )
+        with self.prefix(src=os.path.join(self.args['build'], os.pardir, "llwebrtc" ), dst="lib"):
+            self.path("libllwebrtc.so")
 
-        # CEF files 
+        # plugins
+        with self.prefix(dst="bin/llplugin"):
+            with self.prefix(src=os.path.join(self.args['build'], os.pardir, 'media_plugins')):
+                with self.prefix(src='cef'):
+                    self.path("libmedia_plugin_cef.so")
+
+                # Media plugins - LibVLC
+                with self.prefix(src='libvlc'):
+                    self.path("libmedia_plugin_libvlc.so")
+
+                # GStreamer 1.0 Media Plugin
+                with self.prefix(src='gstreamer10'):
+                    self.path("libmedia_plugin_gstreamer10.so")
+
+                # Media plugins - Example (useful for debugging - not shipped with release viewer)
+                if self.channel_type() != 'release':
+                    with self.prefix(src='example'):
+                        self.path("libmedia_plugin_example.so")
+
+
         with self.prefix(src=os.path.join(pkgdir, 'lib', 'release'), dst="lib"):
             self.path( "libcef.so" )
             self.path( "libEGL*" )
@@ -2250,7 +2272,7 @@ class LinuxManifest(ViewerManifest):
             #self.path("libssl.so*")
             #self.path("libGLOD.so")
             #self.fs_path("libminizip.so")
-            self.path("libuuid.so*")
+            #self.path("libuuid.so*")        # <FS:Zi> no longer used
             self.path("libSDL*.so*")
             self.path_optional("libdirectfb*.so*")
             self.path_optional("libfusion*.so*")
@@ -2296,7 +2318,7 @@ class LinuxManifest(ViewerManifest):
         # <FS:TJ> Keep Vivox only for OpenSim viewers
         if self.fs_is_opensim():
             # Vivox runtimes
-            # Currentelly, the 32-bit ones will work with a 64-bit client.
+            # currently, the 32-bit ones will work with a 64-bit client.
             with self.prefix(src=os.path.join(pkgdir, 'bin32' ), dst="bin"):
                 self.path("SLVoice")
             with self.prefix(src=os.path.join(pkgdir ), dst="bin"):
@@ -2313,6 +2335,9 @@ class LinuxManifest(ViewerManifest):
     def package_finish(self):
         # a standard map of strings for replacing in the templates
 
+        # When running as a GitHub Action job, RUNNER_TEMP is defined as the tmp dir
+        RUNNER_TEMP = os.getenv('RUNNER_TEMP')
+
         # <FS:TJ> Make sure all our package names look similar
         #installer_name = self.installer_base_name()
         installer_name = self.fs_installer_basename()
@@ -2322,6 +2347,7 @@ class LinuxManifest(ViewerManifest):
         self.fs_delete_linux_symbols() # <FS:ND/> Delete old syms
         self.strip_binaries()
         self.fs_save_linux_symbols() # <FS:ND/> Package symbols, add debug link
+        self.fs_flatten_linux_library_symlinks() # <FS:Beq/> 7-Zip can reject chained library symlinks
 
         # Fix access permissions
         self.run_command(['find', self.get_dst_prefix(),
@@ -2335,8 +2361,18 @@ class LinuxManifest(ViewerManifest):
         # temporarily move directory tree so that it has the right
         # name in the tarfile
         realname = self.get_dst_prefix()
-        tempname = self.build_path_of(installer_name)
-        self.run_command(["mv", realname, tempname])
+        versionedName = self.build_path_of(installer_name)
+
+        tarName = versionedName + ".tar.xz"
+
+        # If using a github runner we divert packaging a little. Considering this wil be a VM/docker image
+        # we can just pack the final installer into RUNNER_TEMP and not into the usual stop we'd pick when
+        # not building a GHA release
+        if RUNNER_TEMP:
+            tarName = os.path.join(RUNNER_TEMP, self.package_file)
+
+        self.run_command(["mv", realname, versionedName])
+
         try:
             # only create tarball if it's a release build.
             if self.args['buildtype'].lower() == 'release':
@@ -2344,16 +2380,17 @@ class LinuxManifest(ViewerManifest):
                 # security etc.
                 self.run_command(['tar', '-C', self.get_build_prefix(),
                                   '--numeric-owner', self.fs_linux_tar_excludes(), '-caf',
-                                 tempname + '.tar.xz', installer_name])
+                                 tarName, installer_name])
+                #self.set_github_output_path('viewer_app', tarName)
             else:
                 print("Skipping %s.tar.xz for non-Release build (%s)" % \
                       (installer_name, self.args['buildtype']))
         finally:
-            self.run_command(["mv", tempname, realname])
+            self.run_command(["mv", versionedName, realname])
 
     def strip_binaries(self):
         if self.args['buildtype'].lower() == 'release' and self.is_packaging_viewer():
-            print("* Going strip-crazy on the packaged binaries, since this is a RELEASE build")
+            print("* Going strip-crazy on the packaged binaries, since this is a Release build")
             # makes some small assumptions about our packaged dir structure
             self.run_command(
                 ["find"] +
@@ -2362,65 +2399,40 @@ class LinuxManifest(ViewerManifest):
                 # ['-type', 'f', '!', '-name', '*.py',
                 ['-type', 'f', "!", "-name", "*.dat", "!", "-name", "*.pak", "!", "-name", "*.bin", "!", "-name", "*.lib", "!", "-name", "*.pdb",
                 # </FS:Ansariel> Remove VMP
+                 '!', '-name', '*.pak',
+                 '!', '-name', '*.bin',
+                 '!', '-name', '*.dat',
+                 '!', '-name', '*.crt',
+                 '!', '-name', '*.dll',
+                 '!', '-name', '*.lib',
+                 '!', '-name', '*.json',
                  '!', '-name', 'update_install', '-exec', 'strip', '-S', '{}', ';'])
 
-class Linux_i686_Manifest(LinuxManifest):
-    address_size = 32
+class Linux_x86_64_Manifest(LinuxManifest):
+    address_size = 64
 
     def construct(self):
-        super(Linux_i686_Manifest, self).construct()
+        super(Linux_x86_64_Manifest, self).construct()
 
         pkgdir = os.path.join(self.args['build'], os.pardir, 'packages')
+        if "package_dir" in self.args:
+            pkgdir = self.args['package_dir']
+
         relpkgdir = os.path.join(pkgdir, "lib", "release")
-        debpkgdir = os.path.join(pkgdir, "lib", "debug")
+        #debpkgdir = os.path.join(pkgdir, "lib", "debug")
 
         with self.prefix(src=relpkgdir, dst="lib"):
-            self.path("libdb*.so")
-            self.path("libGLOD.so")
-            self.path("libuuid.so*")
-            self.path("libSDL-1.2.so.*")
-            self.path("libdirectfb-1.*.so.*")
-            self.path("libfusion-1.*.so.*")
-            self.path("libdirect-1.*.so.*")
-            #self.path("libopenjp2.so*")
-            self.path("libdirectfb-1.4.so.5")
-            self.path("libfusion-1.4.so.5")
-            self.path("libdirect-1.4.so.5*")
+            self.path("libSDL*.so.*")
+
             self.path("libalut.so*")
             self.path("libopenal.so*")
 
             # <FS:ND> Linking this breaks voice as stock openal.so does not have alcGetMixedBuffer
             #self.path("libopenal.so", "libvivoxoal.so.1") # vivox's sdk expects this soname
             # </FS:ND>
-            
-            # KLUDGE: As of 2012-04-11, the 'fontconfig' package installs
-            # libfontconfig.so.1.4.4, along with symlinks libfontconfig.so.1
-            # and libfontconfig.so. Before we added support for library-file
-            # wildcards, though, this self.path() call specifically named
-            # libfontconfig.so.1.4.4 WITHOUT also copying the symlinks. When I
-            # (nat) changed the call to self.path("libfontconfig.so.*"), we
-            # ended up with the libfontconfig.so.1 symlink in the target
-            # directory as well. But guess what! At least on Ubuntu 10.04,
-            # certain viewer fonts look terrible with libfontconfig.so.1
-            # present in the target directory. Removing that symlink suffices
-            # to improve them. I suspect that means we actually do better when
-            # the viewer fails to find our packaged libfontconfig.so*, falling
-            # back on the system one instead -- but diagnosing and fixing that
-            # is a bit out of scope for the present project. Meanwhile, this
-            # particular wildcard specification gets us exactly what the
-            # previous call did, without having to explicitly state the
-            # version number.
-            # self.path("libfontconfig.so.*.*")    # <FS:PC> fontconfig and freetype should be taken from the user's system
 
-            # Include libfreetype.so. but have it work as libfontconfig does.
-            self.path("libfreetype.so.*.*")
-
-            try:
-                self.path("libtcmalloc.so*") #formerly called google perf tools
-                pass
-            except:
-                print("tcmalloc files not found, skipping")
-                pass
+            if self.args['discord'] == 'ON':
+                self.path("libdiscord_partner_sdk.so*")
 
             # if self.args['fmodstudio'] == 'ON':
             if self.args['fmodstudio'].lower() == 'on':
@@ -2432,56 +2444,8 @@ class Linux_i686_Manifest(LinuxManifest):
                     print("Skipping libfmod.so - not found")
                     pass
 
-        # <FS:TJ> Keep Vivox only for OpenSim viewers
-        if self.fs_is_opensim():
-            # Vivox runtimes
-            with self.prefix(src=relpkgdir, dst="bin"):
-                self.path("SLVoice")
-            with self.prefix(src=relpkgdir, dst="lib"):
-                self.path("libortp.so")
-                self.path("libsndfile.so.1")
-                #self.path("libvivoxoal.so.1") # no - we'll re-use the viewer's own OpenAL lib
-                self.path("libvivoxsdk.so")
-        # </FS:TJ>
-
-        self.fs_delete_linux_symbols() # <FS:ND/> Delete old syms
-        self.strip_binaries()
-
-
-class Linux_x86_64_Manifest(LinuxManifest):
-    address_size = 64
-
-    def construct(self):
-        super(Linux_x86_64_Manifest, self).construct()
-
-        pkgdir = os.path.join(self.args['build'], os.pardir, 'packages')
-        relpkgdir = os.path.join(pkgdir, "lib", "release")
-        debpkgdir = os.path.join(pkgdir, "lib", "debug")
-
-        with self.prefix(src=os.path.join(pkgdir, 'lib', 'release'), dst="lib"):
-            #self.path("libffi*.so*")
-            # vivox 32-bit hack.
-            # one has to extract libopenal.so from the 32-bit openal package, or official LL viewer, and rename it to libopenal32.so
-            # and place it in the prebuilt lib/release directory
-            # <FS:TS> No, we don't need to dink with this. A usable library
-            # is now in the slvoice package, and we need to just use it as is.
-            # self.path("libopenal32.so", "libvivoxoal.so.1") # vivox's sdk expects this soname
-
-            # if self.args['fmodstudio'] == 'ON':
-            if self.args['fmodstudio'].lower() == 'on':
-                try:
-                    self.path("libfmod.so")
-                    self.path("libfmod.so*")
-                    pass
-                except:
-                    print ("Skipping libfmod.so - not found")
-                    pass
-
-        with self.prefix(dst="bin"):
-            self.path2basename("../llplugin/slplugin", "SLPlugin")
-
-        self.path("secondlife-i686.supp")
-
+        # package_finish() extracts Breakpad symbols before stripping the staged
+        # binaries. Keep DWARF information intact during the copy phase.
 ################################################################
 # <FS:Ansariel> Added back for Mac compatibility reason
 def symlinkf(src, dst):

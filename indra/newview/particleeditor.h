@@ -74,13 +74,15 @@ protected:
     std::string lslVector(F32 x, F32 y, F32 z);
     std::string lslColor(const LLColor4& color);
 
-    LLViewerObject*        mObject{ nullptr };
+    LLPointer<LLViewerObject> mObject;
     LLViewerTexture*       mTexture{ nullptr };
     LLViewerInventoryItem* mParticleScriptInventoryItem{ nullptr };
 
     LLViewerTexture* mDefaultParticleTexture{ nullptr };
 
     LLPartSysData mParticles;
+
+    bool mPicking{ false };
 
     std::map<std::string, U8>          mPatternMap;
     std::map<std::string, std::string> mScriptPatternMap;

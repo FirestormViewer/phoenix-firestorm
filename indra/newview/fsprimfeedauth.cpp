@@ -100,7 +100,16 @@ void FSPrimfeedAuthResponse(LLSD const &aData, Callback callback)
     LLSD resultLLSD;
     if(!result.empty())
     {
-        resultLLSD = LlsdFromJson(boost::json::parse(result));
+        boost::system::error_code ec;
+        boost::json::value root = boost::json::parse(result, ec);
+        if (ec.failed())
+        {
+            LL_WARNS("Primfeed") << "Could not parse Primfeed response as JSON: " << ec.message() << LL_ENDL;
+        }
+        else
+        {
+            resultLLSD = LlsdFromJson(root);
+        }
     }
     callback((status.getType() == HTTP_OK ||
             status.getType() == HTTP_NO_CONTENT), resultLLSD);
@@ -120,8 +129,12 @@ void FSPrimfeedAuth::initiateAuthRequest()
     }
     // If no token stored, begin the login request; otherwise check user status.
     sPrimfeedAuth = FSPrimfeedAuth::create(
-        [](bool success, const LLSD &response) 
+        [](bool success, const LLSD &response)
         {
+            if (!success)
+            {
+                FSPrimfeedConnect::instance().setConnectionState(FSPrimfeedConnect::PRIMFEED_DISCONNECTED);
+            }
             LLSD event_data = response;
             event_data["responseType"] = "primfeed_auth_response";
             event_data["success"] = success;
@@ -153,7 +166,6 @@ FSPrimfeedAuth::FSPrimfeedAuth(authorized_callback_t callback)
 {
     mChatMessageConnection = LLNotificationsUI::LLNotificationManager::instance().getChatHandler()->addNewChatCallback(
         [this](const LLSD &message) {
-            LL_DEBUGS("FSPrimfeedAuth") << "Received chat message: " << message["message"].asString() << LL_ENDL;
             this->onChatMessage(message);
         });
 }
@@ -265,6 +277,11 @@ void FSPrimfeedAuth::beginLoginRequest()
 
 void FSPrimfeedAuth::gotRequestId(bool success, const LLSD &response)
 {
+    if (sPrimfeedAuth.get() != this)
+    {
+        // The resident disconnected while the login request was pending: do not open the browser.
+        return;
+    }
     if (!success)
     {
         LLNotificationsUtil::add("PrimfeedLoginRequestFailed");
@@ -305,7 +322,7 @@ void FSPrimfeedAuth::onChatMessage(const LLSD& message)
     if (msg.find(std::string(oauth_msg_prefix)) == 0)
     {
         std::string_view oauth_token(msg.data() + oauth_msg_prefix.size(), msg.size() - oauth_msg_prefix.size());
-        LL_DEBUGS("Primfeed") << "Received OAuth token: " << msg << "extracted:<" << oauth_token << ">" << LL_ENDL;
+        LL_DEBUGS("Primfeed") << "Received OAuth token, length " << oauth_token.size() << LL_ENDL;
         onOauthTokenReceived(oauth_token);
     }
 }
@@ -337,9 +354,9 @@ void FSPrimfeedAuth::validateRequest()
     const auto end(pHeader->end());
     for (auto it(pHeader->begin()); end != it; ++it)
     {
-        LL_DEBUGS("Primfeed") << "Header: " << it->first << " = " << it->second << LL_ENDL;
+        LL_DEBUGS("Primfeed") << "Header: " << it->first << " = " << (it->first == "Authorization" ? std::string("<redacted>") : it->second) << LL_ENDL;
     }
-    
+
     auto self = shared_from_this();
     try
     {
@@ -405,20 +422,33 @@ void FSPrimfeedAuth::checkUserStatus()
     options->setRetries(0);
     options->setTimeout(PRIMFEED_CONNECT_TIMEOUT);
 
+    // Keep this object alive until the reply arrives; resetAuthStatus() may drop sPrimfeedAuth meanwhile.
+    auto self = shared_from_this();
+
     // Make the HTTP GET request, passing in the headers and options.
     FSCoreHttpUtil::callbackHttpGetRaw(
         url,
-        [this](LLSD const &aData) {
+        [self](LLSD const &aData) {
             LL_DEBUGS("FSPrimfeedAuth") << "Check-user-status response: " << aData << LL_ENDL;
-            FSPrimfeedAuthResponse(aData, [this](bool success, const LLSD &response) {
-                this->gotUserStatus(success, response);
+            FSPrimfeedAuthResponse(aData, [self](bool success, const LLSD &response) {
+                self->gotUserStatus(success, response);
             });
         },
-        [this](LLSD const &aData) {
+        [self](LLSD const &aData) {
             LL_INFOS("FSPrimfeedAuth") << "Check-user-status response (failure): " << aData << LL_ENDL;
+            // Primfeed rejected the stored token (expired or revoked): forget it.
+            const LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(
+                aData[LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS]);
+            if (status.getType() == HTTP_UNAUTHORIZED || status.getType() == HTTP_FORBIDDEN)
+            {
+                gSavedPerAccountSettings.setString("FSPrimfeedOAuthToken", "");
+                gSavedPerAccountSettings.setString("FSPrimfeedProfileLink", "");
+                gSavedPerAccountSettings.setString("FSPrimfeedPlan", "");
+                gSavedPerAccountSettings.setString("FSPrimfeedUsername", "");
+            }
             // Optionally, call the same processing for failure or handle separately.
-            FSPrimfeedAuthResponse(aData, [this](bool success, const LLSD &response){
-                this->gotUserStatus(success, response);
+            FSPrimfeedAuthResponse(aData, [self](bool success, const LLSD &response){
+                self->gotUserStatus(success, response);
             });
         },
         pHeader,
@@ -430,6 +460,12 @@ void FSPrimfeedAuth::checkUserStatus()
 void FSPrimfeedAuth::gotUserStatus(bool success, const LLSD &response) const
 {
     LL_INFOS("Primfeed") << "User status: " << response << "(" << success << ")" << LL_ENDL;
+    if (sPrimfeedAuth.get() != this)
+    {
+        // The resident disconnected while this check was pending: do not store the token again.
+        LL_INFOS("Primfeed") << "Ignoring user status for a cancelled authorization." << LL_ENDL;
+        return;
+    }
     if (success && response.has("plan") && response.has("username") && response.has("link"))
     {
         gSavedPerAccountSettings.setString("FSPrimfeedOAuthToken", mOauthToken);

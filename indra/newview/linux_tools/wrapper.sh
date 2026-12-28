@@ -1,75 +1,59 @@
 #!/bin/bash
 
-exportMutliArchDRIPath() {
-	MULTIARCH="$(dpkg-architecture -a$1 -qDEB_HOST_MULTIARCH 2>/dev/null)"
-	MULTIARCH_ERR=$?
-	if [ $MULTIARCH_ERR -eq 0 ]; then
-		echo "Multi-arch support detected for $1."
-		MULTIARCH_GL_DRIVERS="/usr/lib/${MULTIARCH}/dri"
-		if [ -z ${LIBGL_DRIVERS_PATH}  ]
-		then
-			export LIBGL_DRIVERS_PATH="${MULTIARCH_GL_DRIVERS}"
-		else
-			export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH}:${MULTIARCH_GL_DRIVERS}"
-		fi
-	fi
-}
+## Here are some configuration options for Linux Client Users.
 
-
-## Here are some configuration options for Linux Client Testers.
-## These options are for self-assisted troubleshooting during this beta
-## testing phase; you should not usually need to touch them.
-
-## - Avoids using any FMOD STUDIO audio driver.
-#export LL_BAD_FMODSTUDIO_DRIVER=x
 ## - Avoids using any OpenAL audio driver.
 #export LL_BAD_OPENAL_DRIVER=x
 
-## - Avoids using the FMOD Studio PulseAudio audio driver.
-#export LL_BAD_FMOD_PULSEAUDIO=x
-## - Avoids using the FMOD Studio ALSA audio driver.
-#export LL_BAD_FMOD_ALSA=x
+## GL Driver Options
+export mesa_glthread=true
 
-## - Avoids the optional OpenGL extensions which have proven most problematic
-##   on some hardware.  Disabling this option may cause BETTER PERFORMANCE but
-##   may also cause CRASHES and hangs on some unstable combinations of drivers
-##   and hardware.
-## NOTE: This is now disabled by default.
-#export LL_GL_BASICEXT=x
+# Cache NVIDIA display-hardware detection without requiring diagnostic tools.
+# Require the NVIDIA driver too; Nouveau uses Mesa and does not need this policy.
+has_nvidia_gpu=false
+for pci_device in /sys/bus/pci/devices/*; do
+    [[ -r "$pci_device/vendor" && -r "$pci_device/class" ]] || continue
+    if [[ "$(< "$pci_device/vendor")" == "0x10de" &&
+          "$(< "$pci_device/class")" == 0x03* &&
+          "$(readlink -- "$pci_device/driver" 2>/dev/null)" == */nvidia ]]; then
+        has_nvidia_gpu=true
+        break
+    fi
+done
 
-## - Avoids *all* optional OpenGL extensions.  This is the safest and least-
-##   exciting option.  Enable this if you experience stability issues, and
-##   report whether it helps in the Linux Client Testers forum.
-#export LL_GL_NOEXT=x
+# Leave SDL backend selection and NVIDIA-specific variables alone on other GPUs.
+if "$has_nvidia_gpu"; then
+    # Detect the desktop session and read SDL's preferred backend once.
+    is_wayland=false
+    if [[ -n "${WAYLAND_DISPLAY:-}" || "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
+        is_wayland=true
+    fi
+    sdl_video_driver="${SDL_VIDEO_DRIVER:-${SDL_VIDEODRIVER:-}}"
 
-## - For advanced troubleshooters, this lets you disable specific GL
-##   extensions, each of which is represented by a letter a-o.  If you can
-##   narrow down a stability problem on your system to just one or two
-##   extensions then please post details of your hardware (and drivers) to
-##   the Linux Client Testers forum along with the minimal
-##   LL_GL_BLACKLIST which solves your problems.
-#export LL_GL_BLACKLIST=abcdefghijklmno
+    # On Wayland, default to X11/XWayland without replacing an explicit backend.
+    if "$is_wayland" && [[ -z "$sdl_video_driver" ]]; then
+        export SDL_VIDEO_DRIVER=x11
+        export SDL_VIDEODRIVER=x11
+        sdl_video_driver=x11
+    fi
 
-## - Some ATI/Radeon users report random X server crashes when the mouse
-##   cursor changes shape.  If you suspect that you are a victim of this
-##   driver bug, try enabling this option and report whether it helps:
-#export LL_ATI_MOUSE_CURSOR_BUG=x
+    # Respect explicit backends; otherwise assume X11 outside Wayland sessions.
+    is_using_x11_sdl=false
+    if [[ -n "$sdl_video_driver" ]]; then
+        if [[ "$sdl_video_driver" == "x11" ]]; then
+            is_using_x11_sdl=true
+        fi
+    elif ! "$is_wayland"; then
+        is_using_x11_sdl=true
+    fi
 
-## Help fontconfig find its default configuration file, otherwise the viewer will stall
-## with Fontconfig error: Cannot load default config file
-# export FONTCONFIG_PATH=/etc/fonts
-
-## - Enable NVidia's threaded optimization by default. If you experience
-##   weird behavior starting with the 6.6.17 Firestorm release that you
-##   can verify not to be present in earlier versions, comment out the
-##   next line. Thanks to Jira user Pazako Karu on FIRE-33398 to make us
-##   aware of this option!
-export __GL_THREADED_OPTIMIZATIONS=1
-
-if [ "`uname -m`" = "x86_64" ]; then
-    echo '64-bit Linux detected.'
+    # Native Wayland and ambiguous fallback lists keep NVIDIA threading disabled.
+    if "$is_using_x11_sdl"; then
+        export __GL_THREADED_OPTIMIZATIONS=1
+    else
+        export __GL_THREADED_OPTIMIZATIONS=0
+    fi
 fi
-
 
 ## Everything below this line is just for advanced troubleshooters.
 ##-------------------------------------------------------------------
@@ -81,39 +65,15 @@ fi
 ##   an unstripped binary before you run.
 #export LL_WRAPPER='gdb --args'
 #export LL_WRAPPER='valgrind --smc-check=all --error-limit=no --log-file=secondlife.vg --leak-check=full --suppressions=/usr/lib/valgrind/glibc-2.5.supp --suppressions=secondlife-i686.supp'
+#export ASAN_OPTIONS="halt_on_error=0 detect_leaks=1 symbolize=1"
+#export UBSAN_OPTIONS="print_stacktrace=1 print_summary=1 halt_on_error=0"
 
-## - Avoids an often-buggy X feature that doesn't really benefit us anyway.
-export SDL_VIDEO_X11_DGAMOUSE=0
-
-## - Works around a problem with misconfigured 64-bit systems not finding GL
-exportMutliArchDRIPath "amd64"
-
-if [ -z ${LIBGL_DRIVERS_PATH} ]
+FSJEMALLOC="$(pwd)/lib/libjemalloc.so"
+if [ -f ${FSJEMALLOC} ]
 then
-	export LIBGL_DRIVERS_PATH="/usr/lib64/dri:/usr/lib/dri:/usr/lib/x86_64-linux-gnu/dri"
-else
-	export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH}:/usr/lib64/dri:/usr/lib/dri:/usr/lib/x86_64-linux-gnu/dri"
+        echo "Using jemalloc"
+        export LD_PRELOAD="${LD_PRELOAD}:${FSJEMALLOC}"
 fi
-
-export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH}:/usr/lib64/xorg/modules/dri"
-
-echo "LIBGL_DRIVERS_PATH is ${LIBGL_DRIVERS_PATH}"
-
-## - The 'scim' GTK IM module widely crashes the viewer.  Avoid it.
-if [ "$GTK_IM_MODULE" = "scim" ]; then
-    export GTK_IM_MODULE=xim
-fi
-if [ "$XMODIFIERS" = "" ]; then
-    ## IME is valid only for fcitx, not when using ibus
-    export XMODIFIERS="@im=fcitx"
-fi
-
-## - Automatically work around the ATI mouse cursor crash bug:
-## (this workaround is disabled as most fglrx users do not see the bug)
-#if lsmod | grep fglrx &>/dev/null ; then
-#	export LL_ATI_MOUSE_CURSOR_BUG=x
-#fi
-
 
 ## Nothing worth editing below this line.
 ##-------------------------------------------------------------------
@@ -123,45 +83,20 @@ RUN_PATH=`dirname "${SCRIPTSRC}" || echo .`
 echo "Running from ${RUN_PATH}"
 cd "${RUN_PATH}"
 
-# Re-register hop:// and secondlife:// protocol handler every launch, for now.
-test -x ./etc/register_hopprotocol.sh && ./etc/register_hopprotocol.sh
-test -x ./etc/register_secondlifeprotocol.sh && ./etc/register_secondlifeprotocol.sh
+# Re-register the secondlife:// protocol handler every launch, for now.
+./etc/register_secondlifeprotocol.sh
 
+# <FS:Beq> [FIRE-37144] Install the menu entry from install.sh or on explicit request.
 # Re-register the application with the desktop system every launch, for now.
-# AO: Disabled don't install by default
-#./etc/refresh_desktop_app_entry.sh
+# ./etc/refresh_desktop_app_entry.sh
+# </FS:Beq>
 
 ## Before we mess with LD_LIBRARY_PATH, save the old one to restore for
 ##  subprocesses that care.
 export SAVED_LD_LIBRARY_PATH="${LD_LIBRARY_PATH}"
 
-
-if ! test -f FS_No_LD_Hacks.txt; then
-
+# Add our library directory
 export LD_LIBRARY_PATH="$PWD/lib:${LD_LIBRARY_PATH}"
-# AO: experimentally removing to allow --settings on the command line w/o error. FIRE-1031
-#export SL_OPT="`cat etc/gridargs.dat` $@"
-
-# <FS:ND> [blerg] set LD_PRELOAD so plugins will pick up the correct sll libs, otherwise they will pick up the system versions.
-LLCRYPTO="`pwd`/lib/libcrypto.so.1.0.0"
-LLSSL="`pwd`/lib/libssl.so.1.0.0"
-if [ -f ${LLCRYPTO} ]
-then
-	export LD_PRELOAD="${LD_PRELOAD}:${LLCRYPTO}"
-fi
-if [ -f ${LLSSL} ]
-then
-	export LD_PRELOAD="${LD_PRELOAD}:${LLSSL}"
-fi
-
-fi
-
-FSJEMALLOC="$(pwd)/lib/libjemalloc.so"
-if [ -f ${FSJEMALLOC} ]
-then
-	echo "Using jemalloc"
-	export LD_PRELOAD="${LD_PRELOAD}:${FSJEMALLOC}"
-fi
 
 # Copy "$@" to ARGS array specifically to delete the --skip-gridargs switch.
 # The gridargs.dat file is no more, but we still want to avoid breaking

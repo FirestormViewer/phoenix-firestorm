@@ -2,7 +2,7 @@
 <panel
  border="true"
  follows="all"
- height="480"
+ height="514"
  layout="topleft"
  left="1"
  top="1"
@@ -227,6 +227,19 @@
          left="10"
          width="500"
          tool_tip="Restores the current environment settings after next login."/>
+        <!-- <FS:Trish> FIRE-31115 -->
+        <check_box
+         top_pad="5"
+         control_name="SwitchToSharedEnvAfterTeleport"
+         follows="left|top"
+         height="16"
+         initial_value="false"
+         name="SwitchToSharedEnvAfterTeleport"
+         label="Switch to the shared environment after teleport"
+         left="10"
+         width="500"
+         tool_tip="Discards any personal environment after each teleport and uses the region/parcel environment instead."/>
+        <!-- </FS:Trish> -->
         <check_box
          top_pad="5"
          control_name="FSRepeatedEnvTogglesShared"
@@ -1234,7 +1247,7 @@
          bevel_style="in"
          top_delta="20"
          follows="left|top"
-         height="16"
+         height="24"
          left_delta="0"
          mouse_opaque="false"
          name="embed_item_drop_target_rect"
@@ -1247,20 +1260,20 @@
          font="SansSerifSmall"
          h_pad="0"
          halign="center"
-         height="16"
+         height="24"
          left_delta="0"
          mouse_opaque="true"
          name="embed_item"
          tool_tip="Drop an inventory item here."
-         v_pad="2"
+         v_pad="4"
          width="255">
          Drop an inventory item here.
         </fs_embedded_item_drop_target>
         <view_border
          bevel_style="in"
-         top_delta="18"
+         top_delta="26"
          follows="left|top"
-         height="16"
+         height="26"
          left_delta="0"
          mouse_opaque="false"
          name="build_item_add_disp_rect"
@@ -1273,12 +1286,12 @@
          font="SansSerifSmall"
          h_pad="0"
          halign="center"
-         height="16"
+         height="24"
          left_delta="0"
          mouse_opaque="true"
          name="build_item_add_disp_rect_txt"
          tool_tip=""
-         v_pad="2"
+         v_pad="4"
          width="255">
          Currently set to: [ITEM]
         </text>
@@ -1317,10 +1330,10 @@
          left_delta="0"
          mouse_opaque="true"
          name="custom_script"
-         tool_tip="Drop a script from your inventory here."
+         tool_tip="Drop an LSL or Lua script from your inventory here."
          v_pad="2"
          width="250">
-         Drop a script here.
+         Drop an LSL or Lua script here.
         </fs_embedded_item_drop_target>
         <view_border
          bevel_style="in"
@@ -1346,7 +1359,33 @@
          tool_tip=""
          v_pad="2"
          width="250">
-         Currently set to: [SCRIPT]
+         LSL script: [SCRIPT]
+        </text>
+        <view_border
+         bevel_style="in"
+         top_delta="18"
+         follows="left|top"
+         height="16"
+         left_delta="0"
+         mouse_opaque="false"
+         name="custom_lua_script_disp_rect"
+         width="250"/>
+        <text
+         bg_visible="false"
+         border_visible="false"
+         top_delta="0"
+         follows="left|top"
+         font="SansSerifSmall"
+         h_pad="0"
+         halign="center"
+         height="16"
+         left_delta="0"
+         mouse_opaque="true"
+         name="custom_lua_script_disp_rect_txt"
+         tool_tip=""
+         v_pad="2"
+         width="250">
+         Lua script: [SCRIPT]
         </text>
 
         <button
@@ -1356,7 +1395,7 @@
          layout="topleft"
          name="fs_default_creation_permissions"
          left="8"
-         top="185"
+         top="200"
          width="250">
          <button.commit_callback
              function="Pref.PermsDefault" />
@@ -1516,7 +1555,7 @@
          control_name="FSTextureDefaultSaveAsFormat"/>
 
         <text
-         top="185"
+         top="200"
          left_delta="377"
          follows="left|top"
          height="10"
@@ -1612,6 +1651,14 @@
          tool_tip="When checked, you will be able to grab and move objects with your mouse and CTRL key."
          name="FSEnableGrab"
          control_name="EnableGrab"/>
+        <check_box
+         top_pad="8"
+         follows="left|top"
+         height="16"
+         label="Use Ctrl+mouse to move HUDs on screen"
+         tool_tip="When checked, you can hold Ctrl and drag a HUD you can modify to move it across the screen, without opening the build tools."
+         name="FSCtrlDragHUDs"
+         control_name="FSCtrlDragHUDs"/>
         <check_box
          top_pad="8"
          follows="left|top"
@@ -1801,7 +1848,7 @@
          height="16"
          follows="left|top"
          name="text_box_scripting_font"
-         width="100">
+         width="105">
           Script Editor Font:
         </text>
         <combo_box
@@ -1819,20 +1866,29 @@
              <combo_item name="Scripting" value="Scripting" label="Scripting"/>
              <combo_item name="Cascadia" value="Cascadia" label="Cascadia Code"/>
         </combo_box>
+        <text
+         top_delta="5"
+         left_pad="10"
+         height="16"
+         follows="left|top"
+         name="text_box_scripting_font_size"
+         width="30">
+          Size:
+        </text>
         <combo_box
          allow_text_entry="false"
-         top_delta="0"
+         top_delta="-5"
          left_pad="5"
          follows="left|top"
-         max_chars="20"
+         max_chars="30"
          mouse_opaque="true"
          name="FSScriptingFontSize"
-         width="100"
+         width="150"
          control_name="FSScriptingFontSize"
          tool_tip="Size of the font used in the LSL script editor">
-             <combo_item name="Monospace" value="Monospace" label="Monospace"/>
-             <combo_item name="Scripting" value="Scripting" label="Scripting"/>
-             <combo_item name="Cascadia" value="Cascadia" label="Cascadia Code"/>
+             <combo_item name="Monospace" value="Monospace" label="Monospace default"/>
+             <combo_item name="Scripting" value="Scripting" label="Scripting default"/>
+             <combo_item name="Cascadia" value="Cascadia" label="Cascadia Code default"/>
              <combo_item name="Small" value="Small" label="Small"/>
              <combo_item name="Medium" value="Medium" label="Medium"/>
              <combo_item name="Large" value="Large" label="Large"/>
@@ -1847,13 +1903,57 @@
          tool_tip="When checked, editing a script directly from inventory and then saving it saves as Mono instead of LSL."
          name="FSSaveInventoryScriptsAsMono_toggle"
          control_name="FSSaveInventoryScriptsAsMono"/>
+        <check_box
+         control_name="ExternalWebsocketSyncEnable"
+         follows="top|left"
+         height="20"
+         label="Enable WebSocket Sync"
+         layout="topleft"
+         left="10"
+         name="websocket_sync_enable"
+         width="200" />
+        <text
+         enabled_control="ExternalWebsocketSyncEnable"
+         follows="top|left"
+         height="15"
+         layout="topleft"
+         left="25"
+         name="websocket_tip"
+         top_pad="5"
+         width="140"
+         wrap="false">
+         WebSocket Listen Port:
+        </text>
+        <line_editor
+         enabled_control="ExternalWebsocketSyncEnable"
+         control_name="ExternalWebsocketSyncPort"
+         follows="top|left"
+         height="23"
+         initial_value="9020"
+         layout="topleft"
+         left_pad="5"
+         name="websocket_port"
+         top_delta="-5"
+         value="9020"
+         width="120" />
+        <check_box
+         control_name="ExternalWebsocketForwardDebug"
+         enabled_control="ExternalWebsocketSyncEnable"
+         follows="top|left"
+         height="20"
+         label="Forward script errors and debug messages to WebSocket clients"
+         layout="topleft"
+         left="22"
+         name="websocket_forward_debug"
+         top_pad="0"
+         width="400" />
 
         <view_border
          bevel_style="none"
          border_thickness="1"
-         top_pad="15"
+         top_pad="10"
          follows="top|left"
-         height="155"
+         height="175"
          left="10"
          name="PreprocBox"
          width="515" />
@@ -1976,6 +2076,16 @@
          <button.commit_callback
           function="Pref.SetExternalEditor" />
         </button>
+        <check_box
+         control_name="ExternalEditorTightIntegration"
+         follows="top|left"
+         height="20"
+         label="VS Code Tight Integration"
+         layout="topleft"
+         left="17"
+         name="tight_integration"
+         top_pad="7"
+         width="256" />
     </panel>
 
     <!--Uploads-->

@@ -45,7 +45,7 @@ LLUrlRegistry::LLUrlRegistry()
 {
 //  mUrlEntry.reserve(20);
 // [RLVa:KB] - Checked: 2010-11-01 (RLVa-1.2.2a) | Added: RLVa-1.2.2a
-    mUrlEntry.reserve(32);
+    mUrlEntry.reserve(38);
 // [/RLVa:KB]
 
     // Urls are matched in the order that they were registered
@@ -93,11 +93,16 @@ LLUrlRegistry::LLUrlRegistry()
     registerUrl(new LLUrlEntryRegion());
     registerUrl(new LLUrlEntryWorldMap());
     registerUrl(new LLUrlEntryObjectIM());
+    // <FS:Trish> Camera links: must be before LLUrlEntryPlace
+    registerUrl(new FSUrlEntryCamera());
+    // </FS:Trish>
     registerUrl(new LLUrlEntryPlace());
     registerUrl(new LLUrlEntryInventory());
     registerUrl(new LLUrlEntryExperienceProfile());
     mUrlEntryKeybinding = new LLUrlEntryKeybinding();
     registerUrl(mUrlEntryKeybinding);
+    mUrlEntryGameController = new LLUrlEntryGameController();
+    registerUrl(mUrlEntryGameController);
     registerUrl(new FSHelpDebugUrlEntrySL()); // <FS:Ansariel> FS Help SLUrl
     // <FS:Ansariel> Wear folder SLUrl
     mUrlEntryWear = new FSUrlEntryWear();
@@ -254,6 +259,17 @@ static bool stringHasUrl(const std::string &text)
 static bool stringHasJira(const std::string &text)
 {
     // same as above, but for jiras
+    // They all have a dash and a digit after the project name, and most text doesn't
+    size_t dash = text.find('-');
+    while (dash != std::string::npos && (dash + 1 == text.size() || !LLStringOps::isDigit(text[dash + 1])))
+    {
+        dash = text.find('-', dash + 1);
+    }
+    if (dash == std::string::npos)
+    {
+        return false;
+    }
+
     // <FS:CR> Please make sure to sync these with the items in LLUrlEntryJira::LLUrlEntryJira() if you make a change
     return (text.find("ARVD") != std::string::npos ||
             text.find("BUG") != std::string::npos ||
@@ -526,8 +542,16 @@ bool LLUrlRegistry::isUrl(const LLWString &text)
 
 void LLUrlRegistry::setKeybindingHandler(LLKeyBindingToStringHandler* handler)
 {
-    LLUrlEntryKeybinding *entry = (LLUrlEntryKeybinding*)mUrlEntryKeybinding;
-    entry->setHandler(handler);
+    LLUrlEntryKeybinding *keyEntry = (LLUrlEntryKeybinding*)mUrlEntryKeybinding;
+    keyEntry->setHandler(handler);
+    LLUrlEntryGameController *controllerEntry = (LLUrlEntryGameController*)mUrlEntryGameController;
+    controllerEntry->setKeyHandler(handler);
+}
+
+void LLUrlRegistry::setGameControllerHandler(LLGameControllerBindingToStringHandler* handler)
+{
+    LLUrlEntryGameController *controllerEntry = (LLUrlEntryGameController*)mUrlEntryGameController;
+    controllerEntry->setControllerHandler(handler);
 }
 
 bool LLUrlRegistry::containsAgentMention(const std::string& text)

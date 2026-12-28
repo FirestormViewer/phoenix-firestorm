@@ -4,7 +4,7 @@
  *
  * $LicenseInfo:firstyear=2002&license=viewerlgpl$
  * Second Life Viewer Source Code
- * Copyright (C) 2010, Linden Research, Inc.
+ * Copyright (C) 2026, Linden Research, Inc.
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -30,8 +30,6 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <errno.h>
-#else
-#include <direct.h>
 #endif
 
 #include "lldir.h"
@@ -43,7 +41,6 @@
 #include "lldiriterator.h"
 #include "stringize.h"
 #include "llstring.h"
-#include <boost/filesystem.hpp>
 #include "llprocess.h"
 #include <boost/bind.hpp>
 #include <algorithm>
@@ -98,66 +95,67 @@ LLDir::~LLDir()
 
 std::vector<std::string> LLDir::getFilesInDir(const std::string &dirname)
 {
-    //Returns a vector of fullpath filenames.
-
-#ifdef LL_WINDOWS // or BOOST_WINDOWS_API
-    boost::filesystem::path p(ll_convert<std::wstring>(dirname));
-#else
-    boost::filesystem::path p(dirname);
-#endif
-
+    // Returns a vector of filenames in the directory.
+    fsyspath dir_path(dirname);
     std::vector<std::string> v;
-
-    boost::system::error_code ec;
-    if (exists(p, ec) && !ec.failed())
+    std::error_code ec;
+    if (std::filesystem::is_directory(dir_path, ec))
     {
-        if (is_directory(p, ec) && !ec.failed())
+        std::filesystem::directory_iterator end_iter;
+        try
         {
-            boost::filesystem::directory_iterator end_iter;
-            for (boost::filesystem::directory_iterator dir_itr(p);
+            for (std::filesystem::directory_iterator dir_itr(dir_path);
                  dir_itr != end_iter;
                  ++dir_itr)
             {
-                if (boost::filesystem::is_regular_file(dir_itr->status()))
+                try
                 {
-                    v.push_back(dir_itr->path().filename().string());
+                    if (std::filesystem::is_regular_file(dir_itr->status()))
+                    {
+                        v.push_back(fsyspath(dir_itr->path().filename()).string());
+                    }
+                }
+                catch (const std::system_error& e)
+                {
+                    LL_WARNS() << "Exception accessing directory entry: " << e.what() << LL_ENDL;
                 }
             }
+        }
+        catch (const std::system_error& e)
+        {
+            LL_WARNS() << "Exception iterating directory: " << e.what() << LL_ENDL;
         }
     }
     return v;
 }
 
 // <FS:TJ> For CEF cache purging in a background thread
-std::vector<std::string> LLDir::getDirectoriesInDir(const std::string &dirname)
+std::vector<std::string> LLDir::getDirectoriesInDir(const std::string& dirname)
 {
-    //Returns a vector of directory names.
+    // Returns a vector of directory names.
 
-#ifdef LL_WINDOWS // or BOOST_WINDOWS_API
-    boost::filesystem::path p(ll_convert<std::wstring>(dirname));
-#else
-    boost::filesystem::path p(dirname);
-#endif
-
+    std::filesystem::path    p = fsyspath(dirname);
     std::vector<std::string> v;
+    std::error_code          ec;
 
-    boost::system::error_code ec;
-    if (exists(p, ec) && !ec.failed())
+    if (!std::filesystem::exists(p, ec) || ec)
+        return{};
+
+    if (!std::filesystem::is_directory(p, ec) || ec)
+        return{};
+
+    std::filesystem::directory_iterator end_iter;
+    for (std::filesystem::directory_iterator dir_itr(p, ec); dir_itr != end_iter && !ec;)
     {
-        if (is_directory(p, ec) && !ec.failed())
+        if (auto status = dir_itr->status(ec); !ec && std::filesystem::is_directory(status))
         {
-            boost::filesystem::directory_iterator end_iter;
-            for (boost::filesystem::directory_iterator dir_itr(p);
-                 dir_itr != end_iter;
-                 ++dir_itr)
-            {
-                if (boost::filesystem::is_directory(dir_itr->status()))
-                {
-                    v.push_back(dir_itr->path().filename().string());
-                }
-            }
+            // Return UTF-8 names even when the native narrow code page cannot represent them.
+            v.push_back(fsyspath(dir_itr->path().filename()).string());
         }
+
+        dir_itr.increment(ec);
     }
+
     return v;
 }
 // </FS:TJ>
@@ -230,29 +228,29 @@ U32 LLDir::deleteDirAndContents(const std::string& dir_name)
 
     try
     {
-#ifdef LL_WINDOWS // or BOOST_WINDOWS_API
-        boost::filesystem::path dir_path(ll_convert<std::wstring>(dir_name));
-#else
-        boost::filesystem::path dir_path(dir_name);
-#endif
-
-       if (boost::filesystem::exists(dir_path))
+       fsyspath dir_path(dir_name);
+       if (std::filesystem::is_directory(dir_path))
        {
-          if (!boost::filesystem::is_empty(dir_path))
+          if (!std::filesystem::is_empty(dir_path))
           {   // Directory has content
-             num_deleted = (U32)boost::filesystem::remove_all(dir_path);
+             num_deleted = (U32)std::filesystem::remove_all(dir_path);
           }
           else
           {   // Directory is empty
-             boost::filesystem::remove(dir_path);
+             std::filesystem::remove(dir_path);
           }
        }
     }
-    catch (boost::filesystem::filesystem_error &er)
+    catch (std::filesystem::filesystem_error &er)
     {
         LL_WARNS() << "Failed to delete " << dir_name << " with error " << er.code().message() << LL_ENDL;
     }
     return num_deleted;
+}
+
+bool LLDir::fileExists(const std::string& filename) const
+{
+    return LLFile::exists(filename);
 }
 
 const std::string LLDir::findFile(const std::string &filename,
@@ -1186,7 +1184,7 @@ bool LLDir::setCacheDir(const std::string &path)
     {
         LLFile::mkdir(path);
         std::string tempname = add(path, "temp");
-        LLFILE* file = LLFile::fopen(tempname,"wt");
+        LLFILE* file = LLFile::fopen(tempname, LLFILE_MODE("wt"));
         if (file)
         {
             fclose(file);
@@ -1215,7 +1213,7 @@ bool LLDir::setSoundCacheDir(const std::string& path)
     {
         LLFile::mkdir(path);
         std::string tempname = add(path, "temp");
-        LLFILE* file = LLFile::fopen(tempname,"wt");
+        LLFILE* file = LLFile::fopen(tempname, LLFILE_MODE("wt"));
         if (file)
         {
             fclose(file);
@@ -1352,21 +1350,39 @@ void LLDir::openDir(const std::string& filepath)
         LL_INFOS() << "Opened file browser for: " << filepath << LL_ENDL;
     }
 }
+#if LL_VELOPACK
+const char* const LLDir::PORTABLE_USER_DATA_DIRNAME = "UserData";
+
+// static
+bool LLDir::isPortableInstall(const std::string& install_root)
+{
+    // Todo: portable mac builds don't have a .portable marker file.
+    // Fix mac portable builds to include one.
+    if (install_root.empty())
+    {
+        return false;
+    }
+    fsyspath marker(install_root);
+    marker /= ".portable";
+    std::error_code ec;
+    return std::filesystem::is_regular_file(marker, ec);
+}
+#endif // LL_VELOPACK
 
 void dir_exists_or_crash(const std::string &dir_name)
 {
 #if LL_WINDOWS
     // *FIX: lame - it doesn't do the same thing on windows. not so
     // important since we don't deploy simulator to windows boxes.
-    LLFile::mkdir(dir_name, 0700);
+    LLFile::mkdir(dir_name);
 #else
-    struct stat dir_stat;
+    llstat dir_stat;
     if(0 != LLFile::stat(dir_name, &dir_stat))
     {
         S32 stat_rv = errno;
         if(ENOENT == stat_rv)
         {
-           if(0 != LLFile::mkdir(dir_name, 0700))       // octal
+           if(0 != LLFile::mkdir(dir_name))
            {
                LL_ERRS() << "Unable to create directory: " << dir_name << LL_ENDL;
            }

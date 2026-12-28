@@ -10,6 +10,14 @@
 		<button label="Inworld abspielen" label_selected="Stopp" name="Inworld" tool_tip="Diese Animation so wiedergeben, dass andere sie sehen können."/>
 		<button label="Lokal wiedergeben" label_selected="Stopp" name="Locally" tool_tip="Diese Animation so wiedergeben, dass nur Sie sie sehen."/>
 		<button name="btn_expand" tool_tip="Aufklappen, um erweiterte Informationen über diese Animation zu erhalten."/>
+		<button name="btn_play_pause" tool_tip="Lokale Animation abspielen oder pausieren"/>
+		<button name="btn_loop" tool_tip="In Schleife abspielen oder deaktivieren, um bis ans Ende abzuspielen"/>
+		<slider_bar name="playback_slider" tool_tip="Verschieben, um durch die Animation zu bewegen"/>
+		<text name="speed_label" width="100">
+			Geschwindigkeit:
+		</text>
+		<button name="btn_slower" tool_tip="Langsamer abspielen"/>
+		<button name="btn_faster" tool_tip="Schneller abspielen"/>
 	</panel>
 	<panel name="advanced_info_panel">
 		<text name="AdvancedStatsLeft">

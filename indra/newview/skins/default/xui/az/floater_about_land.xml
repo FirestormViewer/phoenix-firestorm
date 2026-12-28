@@ -352,7 +352,7 @@ Yalnız daha böyük kvadrata malik olan sahələr axtarışda çıxa bilər.
             </text>
             <check_box name="SeeAvatarsCheck" tool_tip="Digər sahələrin avatarlarına bu sahədəki avatarları görməyə və onlarla əlaqə saxlamağa icazə verin, siz də onları görə və onlarla əlaqə saxlaya bilərsiniz."/>
             <text name="landing_point">
-                Gəliş nöqtəsi: [ENDING]
+                Gəliş nöqtəsi: [LANDING]
             </text>
             <button label="Təyin et" name="Set" tool_tip="Avatarların çatacağı gəliş nöqtəsini təyin edir. Bu nöqtə saytdakı avatarınızın koordinatları ilə müəyyən edilir." />
             <button label="Təmizlə" label_selected="Təmizlə" name="Clear" tool_tip="Gəliş nöqtəsini təmizlə" width="65"/>

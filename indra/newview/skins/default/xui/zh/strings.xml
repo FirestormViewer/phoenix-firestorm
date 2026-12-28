@@ -5,7 +5,7 @@
      that are returned from one component and may appear in many places-->
 <strings>
 	<string name="SECOND_LIFE">
-		[當前伺服器]
+		[CURRENT_GRID]
 	</string>
 	<string name="APP_NAME">
 		Firestorm
@@ -403,6 +403,12 @@ support@secondlife.com.
 	<string name="LoggingOut">
 		正在登出...
 	</string>
+	<string name="CompressingInventoryCache">
+		正在壓縮庫存快取...
+	</string>
+	<string name="ShutdownCleanup">
+		正在釋放資源...
+	</string>
 	<string name="ShuttingDown">
 		正在關閉...
 	</string>
@@ -536,6 +542,9 @@ support@secondlife.com.
 		矩陣
 	</string>
 	<!-- Tooltip -->
+	<string name="ReorderClothingTooltip">
+		拖曳以重新排列圖層，或使用箭頭
+	</string>
 	<string name="TooltipPerson">
 		人名
 	</string>
@@ -749,6 +758,9 @@ support@secondlife.com.
 	<string name="TooltipFSUrlEntryWear">
 		點擊穿戴當前檔案夾內物件
 	</string>
+	<string name="TooltipFSUrlEntryCamera">
+		點擊可將相機移到這個視角
+	</string>
 	<string name="CurrentURL" value=" CurrentURL: [CurrentURL]" />
 	<string name="TooltipEmail">
 		點擊建立電子郵件
@@ -809,6 +821,9 @@ support@secondlife.com.
 	</string>
 	<string name="BUTTON_SNOOZE">
 		休眠
+	</string>
+	<string name="BUTTON_PIN">
+		釘選位置與大小
 	</string>
 	<!-- ToolTips for notecards -->
 	<string name="TooltipNotecardNotAllowedTypeDrop">
@@ -1317,6 +1332,9 @@ support@secondlife.com.
 	<string name="ScriptQuestionCautionChatDenied">
 		物件「[OBJECTNAME]'」（所有者「[OWNERNAME]」，位於「[REGIONNAME]」，方位「[REGIONPOS]」）已獲得下列權限：[PERMISSIONS]。
 	</string>
+	<string name="ScriptTakeMoneyCaution">
+		物件「&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;」請求訪問你的林登幣賬戶，以便從中提取資金。如果你允許，它將能夠隨時提取你賬戶中的部分或全部資金，而不會再給出任何警告或請求。
+	</string>
 	<string name="AdditionalPermissionsRequestHeader">
 		如果你允許該物件存取你的帳戶，則該物件會:
 	</string>
@@ -1543,8 +1561,8 @@ support@secondlife.com.
 	<string name="Validator_ShouldBeASCII">
 		無效字元 [NR]: '[CH]' (應為ASCII字元)
 	</string>
-	<string name="Validator_ShouldBeNewLineOrASCII">
-		無效字元 [NR]: '[CH]' (應為ASCII字元或換行符)
+	<string name="Validator_ShouldBeNewLineOrASCIINoPipe">
+		位置 [NR] 的字元 [CH] 應為可列印的 ASCII（不含豎線）或換行
 	</string>
 	<!-- LSL Usage Hover Tips -->
 	<string name="LSLTipSleepTime" translate="false">
@@ -1801,7 +1819,7 @@ support@secondlife.com.
 	</string>
 	<!-- inventory -->
 	<string name="InventoryNoMatchingItems">
-		未找到你想要的？ 嘗試 [secondlife:///app/search/all/[SEARCH_TERM] 搜尋].
+		沒有符合的項目。
 	</string>
 	<string name="InventoryNoMatchingRecentItems">
 		未找到你想要的？ 嘗試 [secondlife:///app/inventory/filters 更改過濾器].
@@ -5715,6 +5733,12 @@ support@secondlife.com.
 	<string name="ExternalEditorFailedToRun">
 		執行外部編輯器失敗。
 	</string>
+	<string name="ExternalEditorFailedToStart">
+		無法啟動 WebSocket 伺服器。請確認已開啟 ExternalWebsocketSyncEnable 設定。
+	</string>
+	<string name="VSCodeLaunchFailed">
+		無法啟動 VS Code。請確認 'code' 指令已存在於系統的 PATH 中。
+	</string>
 	<!--  Machine translation of chat messahes -->
 	<string name="TranslationFailed">
 		無法轉譯：[REASON]
@@ -6112,6 +6136,12 @@ support@secondlife.com.
 	<string name="Command_Build_Label">
 		建造
 	</string>
+	<string name="Command_CameraBookmarks_Label">
+		相機書籤
+	</string>
+	<string name="Command_CameraBookmarks_Tooltip">
+		儲存相機視角並隨時回到該視角，或將其作為導覽播放
+	</string>
 	<string name="Command_Chat_Label">
 		聊天
 	</string>
@@ -6135,9 +6165,6 @@ support@secondlife.com.
 	</string>
 	<string name="Command_Grid_Status_Label">
 		類比網路狀態
-	</string>
-	<string name="Command_HowTo_Label">
-		簡易教學
 	</string>
 	<string name="Command_Inventory_Label">
 		庫存
@@ -6350,9 +6377,6 @@ support@secondlife.com.
 	</string>
 	<string name="Command_Grid_Status_Tooltip">
 		顯示當前類比網路狀態
-	</string>
-	<string name="Command_HowTo_Tooltip">
-		如何完成常常見任務
 	</string>
 	<string name="Command_Inventory_Tooltip">
 		檢視和使用你的物件 (CTRL+I)
@@ -6926,6 +6950,36 @@ SecondLife.com網站的「支援」部分
 	</string>
 	<string name="FSCameraPositionParseError">
 		無效的攝影機位置。格式應為：&lt;x, y, z&gt; 或 &lt;x, y, z&gt;|&lt;fx, fy, fz&gt;|roll（本地座標）。
+	</string>
+	<string name="FSCameraTourUnnamed">
+		導覽
+	</string>
+	<string name="FSCmdLineCamBookmarkUsage">
+		相機書籤（用法：cmd add [name]、cmd follow [name]、cmd followturn [name]、cmd go [name]、cmd print [name]、cmd tour [name]、cmd stop、cmd list）。print 會將目前視角或某個書籤的連結傳送到附近聊天中。follow 會讓相機保持相對於目前所對準的目標：Alt 點擊的焦點、選取的物件或您的化身；followturn 還會隨目標一起轉向。指令字即為 FSCmdLineCamBookmark 設定。
+	</string>
+	<string name="FSCmdLineCamBookmarkAdded">
+		已新增相機書籤「[NAME]」：[LINK]
+	</string>
+	<string name="FSCmdLineCamBookmarkGo">
+		正在前往相機書籤「[NAME]」。
+	</string>
+	<string name="FSCmdLineCamBookmarkNotFound">
+		沒有符合「[NAME]」的相機書籤。
+	</string>
+	<string name="FSCmdLineCamBookmarkRlvLocation">
+		無法輸出相機連結：區域名稱已被 RLVa 隱藏。
+	</string>
+	<string name="FSCmdLineCamTourNotFound">
+		沒有符合「[NAME]」的相機導覽。
+	</string>
+	<string name="FSCmdLineCamTourPlaying">
+		正在播放相機導覽「[NAME]」。按 ESC 結束。
+	</string>
+	<string name="FSCmdLineCamTourStopped">
+		相機導覽已停止。
+	</string>
+	<string name="FSCmdLineCamBookmarkList">
+		相機書籤：[BOOKMARKS]。相機導覽：[TOURS]。
 	</string>
 	<string name="FSCmdLineZOffsetUsage">
 		設定化身懸浮高度（用法：/zoffset value 或 +delta）。
@@ -7538,6 +7592,9 @@ SecondLife.com網站的「支援」部分
 	<string name="FSUrlEntryWearLabel">
 		穿戴庫存檔案夾
 	</string>
+	<string name="FSUrlEntryCameraLabel">
+		相機視角於
+	</string>
 	<string name="TexturePickerOutfitHeader">
 		物件圖片
 	</string>
@@ -7604,5 +7661,9 @@ SecondLife.com網站的「支援」部分
 	</string>
 	<string name="FSMacOSNewViewerInstance">
 		新查看器執行個體
+	</string>
+	<!-- 遊戲控制器 -->
+	<string name="UseGameControlInputs">
+		使用遊戲手把輸入。
 	</string>
 </strings>

@@ -149,8 +149,6 @@ static bool rlvParseGetStatusOption(const std::string& strOption, std::string& s
 // Checked: 2010-04-07 (RLVa-1.2.0d) | Modified: RLVa-1.0.1d
 RlvHandler::RlvHandler() : m_fCanCancelTp(true), m_posSitSource(), m_pGCTimer(NULL)
 {
-    gAgent.addListener(this, "new group");
-
     // Array auto-initialization to 0 is still not supported in VS2013
     memset(m_Behaviours, 0, sizeof(S16) * RLV_BHVR_COUNT);
 }
@@ -618,6 +616,10 @@ void RlvHandler::processRetainedCommands(ERlvBehaviour eBhvrFilter /*=RLV_BHVR_U
             m_Retained.erase(itCurCmd);
         }
     }
+
+    // Force wear and detach commands are only queued, so carry them out now
+    if (RlvForceWear::instanceExists())
+        RlvForceWear::instance().done();
 }
 
 ERlvCmdRet RlvHandler::processClearCommand(const RlvCommand& rlvCmd)
@@ -850,7 +852,7 @@ void RlvHandler::setActiveGroupRole(const LLUUID& idGroup, const std::string& st
 
     // Now that we have the correct group, check if we need to request the role information
     /*const*/ auto* pGroupData = LLGroupMgr::instance().getGroupData(idGroup);
-    if ( ((!pGroupData) && (gAgent.isInGroup(idGroup))) || (!pGroupData->isRoleDataComplete()) )
+    if ( (!pGroupData) ? gAgent.isInGroup(idGroup) : !pGroupData->isRoleDataComplete() )
     {
         if (m_PendingGroupChange.first.notNull())
             LLGroupMgr::instance().removeObserver(m_PendingGroupChange.first, this);
@@ -1555,6 +1557,8 @@ bool RlvHandler::setEnabled(bool fEnable)
     {
         RLV_INFOS << "Enabling Restrained Love API support - " << RlvStrings::getVersionAbout() << RLV_ENDL;
         m_fEnabled = true;
+
+        gAgent.addListener(RlvHandler::getInstance(), "new group");
 
         // Initialize static classes
         RlvSettings::initClass();

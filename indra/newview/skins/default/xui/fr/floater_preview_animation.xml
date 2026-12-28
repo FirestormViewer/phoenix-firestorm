@@ -4,9 +4,17 @@
 	<panel name="basic_info_panel" width="380">
 		<text name="desc txt">Description :</text>
 		<line_editor name="desc" width="230" />
-		<button label="Jouer devant tout le monde" width="160" label_selected="Arrêter" name="Inworld" tool_tip="Jouer cette animation de façon à ce que les autres la voient"/>
+		<button label="Jouer devant le monde" width="160" label_selected="Arrêter" name="Inworld" tool_tip="Jouer cette animation de façon à ce que les autres la voient"/>
 		<button label="Jouer localement" width="160" label_selected="Arrêter" name="Locally" tool_tip="Jouer cette animation de façon à ce que vous soyez la seule personne à la voir"/>
 		<button name="btn_expand" tool_tip="Développez pour voir des informations détaillées sur cette animation" />
+		 <button name="btn_play_pause" tool_tip="Lancer ou mettre en pause l'animation locale"/>
+		<button name="btn_loop" tool_tip="Répète la boucle ou la désactive pour écouter le morceau jusqu'à la fin"/>
+		<slider_bar name="playback_slider" tool_tip="Faites glisser pour parcourir l'animation"/>
+		<text name="speed_label">
+			Vitesse :
+		</text>
+		<button label="-" name="btn_slower" tool_tip="Jouer plus lentement"/>
+		<button name="btn_faster" tool_tip="Jouer plus vite"/>
 	</panel>
 	<panel name="advanced_info_panel">
 		<text name="AdvancedStatsLeft">

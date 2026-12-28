@@ -9,6 +9,8 @@
 	<menu_item_call label="Freund hinzufügen" name="add_friend"/>
 	<menu_item_call label="Zu Kontakt-Set hinzufügen..." name="Add to Set"/>
 	<menu_item_call label="Freund entfernen" name="remove_friend"/>
+	<menu_item_call label="Freund anheften" name="pin_friend"/>
+	<menu_item_call label="Freund abheften" name="unpin_friend"/>
 	<menu_item_call label="In Gruppe einladen..." name="invite_to_group"/>
 	<menu_item_call label="Hineinzoomen" name="zoom_in"/>
 	<menu_item_call label="Karte" name="map"/>

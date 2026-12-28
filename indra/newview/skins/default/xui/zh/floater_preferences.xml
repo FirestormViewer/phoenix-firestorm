@@ -15,6 +15,7 @@
 		<panel label="其他設定" name="input" />
 		<panel label="移動/相機" name="move" />
 		<panel label="按鍵設定" name="controls" />
+		<panel label="遊戲控制器" name="game_control"/>
 		<panel label="通知" name="msgs" />
 		<panel label="隱私" name="im" />
 		<panel label="進階" name="advanced1" />

@@ -4,7 +4,7 @@
  *
  * $LicenseInfo:firstyear=2002&license=viewerlgpl$
  * Second Life Viewer Source Code
- * Copyright (C) 2010, Linden Research, Inc.
+ * Copyright (C) 2026, Linden Research, Inc.
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -73,7 +73,6 @@
 #include "rlvlocks.h"
 // [/RLVa:KB]
 #include "llfloaterproperties.h" // <FS:Ansariel> Keep legacy properties floater
-#include "fsnewitemctrl.h" // <FS:mjr> [FIRE-36685] - Toolbox Window - Add new notecard button to Content tab
 
 const LLColor4U DEFAULT_WHITE(255, 255, 255);
 #include "tea.h" // <FS:AW opensim currency support>
@@ -1046,8 +1045,20 @@ public:
                        const std::string& name) :
         LLTaskInvFVBridge(panel, uuid, name) {}
 
+    LLUIImagePtr getIcon() const override;
+
     //static bool enableIfCopyable( void* userdata );
 };
+
+// virtual
+LLUIImagePtr LLTaskScriptBridge::getIcon() const
+{
+    // Pass the item's flags so the script subtype (e.g. SST_LUA) is honored
+    // and the correct icon (Inv_Script vs Inv_Script_Luau) is selected.
+    LLInventoryItem* item = findItem();
+    U32 misc_flag = item ? item->getFlags() : 0;
+    return LLInventoryIcon::getIcon(mAssetType, mInventoryType, misc_flag, false);
+}
 
 class LLTaskLSLBridge : public LLTaskScriptBridge
 {
@@ -1504,6 +1515,14 @@ LLPanelObjectInventory::LLPanelObjectInventory(const LLPanelObjectInventory::Par
 // Destroys the object
 LLPanelObjectInventory::~LLPanelObjectInventory()
 {
+    if (mFolders)
+    {
+        mFolders->cancelRenaming();
+        if (LLEditMenuHandler::gEditMenuHandler == mFolders)
+        {
+            LLEditMenuHandler::gEditMenuHandler = NULL;
+        }
+    }
     if (!gIdleCallbacks.deleteFunction(idle, this))
     {
         LL_WARNS() << "LLPanelObjectInventory::~LLPanelObjectInventory() failed to delete callback" << LL_ENDL;
@@ -1552,6 +1571,15 @@ void LLPanelObjectInventory::clearContents()
     }
 
     clearItemIDs();
+
+    if (mFolders)
+    {
+        mFolders->cancelRenaming();
+        if (LLEditMenuHandler::gEditMenuHandler == mFolders)
+        {
+            LLEditMenuHandler::gEditMenuHandler = NULL;
+        }
+    }
 
     if( mScroller )
     {
@@ -1798,11 +1826,6 @@ void LLPanelObjectInventory::createViewsForCategory(LLInventoryObject::object_li
 {
     LLUIColor item_color = LLUIColorTable::instance().getColor("MenuItemEnabledColor", DEFAULT_WHITE);
 
-    // <FS:mjr> [FIRE-36685] - Toolbox Window - Add new notecard button to Content tab
-    FSNewItemCtrl* new_item_ctrl = FSNewItemCtrl::getInstance();
-    // Reset the latest creation time, to allow for finding the newest item below.
-    new_item_ctrl->resetLatestCreationTime();
-    // </FS:mjr> [FIRE-36685]
     // Find all in the first pass
     std::vector<obj_folder_pair*> child_categories;
     for (const LLPointer<LLInventoryObject>& obj : *inventory)
@@ -1818,7 +1841,6 @@ void LLPanelObjectInventory::createViewsForCategory(LLInventoryObject::object_li
                     params.name = obj->getName();
                     params.root = mFolders;
                     params.listener = bridge;
-                    params.tool_tip = params.name;
                     params.font_color = item_color;
                     params.font_highlight_color = item_color;
 
@@ -1842,7 +1864,6 @@ void LLPanelObjectInventory::createViewsForCategory(LLInventoryObject::object_li
                     params.listener = bridge;
                     params.creation_date = bridge->getCreationDate();
                     params.rect = LLRect();
-                    params.tool_tip = params.name;
                     params.font_color = item_color;
                     params.font_highlight_color = item_color;
 
@@ -1856,10 +1877,6 @@ void LLPanelObjectInventory::createViewsForCategory(LLInventoryObject::object_li
                     // </FS:Ansariel>
 
                     view = LLUICtrlFactory::create<LLFolderViewItem>(params);
-                    // <FS:mjr> [FIRE-36685] - Toolbox Window - Add new notecard button to Content tab
-                    // Check the current object against the existing newest item
-                    new_item_ctrl->checkAgainstLatestObject(obj);
-                    // </FS:mjr> [FIRE-36685]
                 }
 
                 view->addToFolder(folder);
@@ -1875,15 +1892,6 @@ void LLPanelObjectInventory::createViewsForCategory(LLInventoryObject::object_li
         delete pair;
     }
     folder->setChildrenInited(true);
-    // <FS:mjr> [FIRE-36685] - Toolbox Window - Add new notecard button to Content tab
-    // Switch to the next state if not already done so.
-    // Check to see if the new item control is in the drag and drop inventory to object start state
-    if (new_item_ctrl->checkState(FSNewItemCtrl::EAddNewItemState::DND_INV_TO_OBJECT_START))
-    {
-        // If so, can move on to the next state
-        new_item_ctrl->setState(FSNewItemCtrl::EAddNewItemState::DND_INV_TO_OBJECT);
-    }
-    // </FS:mjr> [FIRE-36685]
 }
 
 void LLPanelObjectInventory::refresh()
@@ -2010,6 +2018,14 @@ void LLPanelObjectInventory::draw()
 
 void LLPanelObjectInventory::deleteAllChildren()
 {
+    if (mFolders)
+    {
+        mFolders->cancelRenaming();
+        if (LLEditMenuHandler::gEditMenuHandler == mFolders)
+        {
+            LLEditMenuHandler::gEditMenuHandler = NULL;
+        }
+    }
     mScroller = NULL;
     mFolders = NULL;
     LLView::deleteAllChildren();
@@ -2047,10 +2063,6 @@ void LLPanelObjectInventory::idle(void* user_data)
     {
         self->updateInventory();
     }
-    // <FS:mjr> [FIRE-36685] - Toolbox Window - Add new notecard button to Content tab
-    // Process the current state using the current LLPanelObjectInveotory
-    FSNewItemCtrl::getInstance()->processStates(self);
-    // <FS:mjr> [FIRE-36685]
 }
 
 void LLPanelObjectInventory::onFocusLost()

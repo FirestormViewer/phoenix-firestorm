@@ -279,7 +279,13 @@ void FSFloaterIMContainer::addFloater(LLFloater* floaterp,
 
             bool insert_at_top = gSavedSettings.getBOOL("FSAutoOrderIMTabsAtTop");
 
-            if (type == IM_SESSION_INVITE)
+            // distinguish between group chats and conference chats
+            const LLIMModel::LLIMSession* new_session = LLIMModel::getInstance()->findIMSession(floaterp->getKey());
+            if (new_session && new_session->mSessionType == LLIMModel::LLIMSession::ADHOC_SESSION)
+            {
+                type = IM_SESSION_CONFERENCE_START;
+            }
+            else if (type == IM_SESSION_INVITE)
             {
                 // make sure group IMs are always the same value
                 type = IM_SESSION_GROUP_START;
@@ -302,7 +308,12 @@ void FSFloaterIMContainer::addFloater(LLFloater* floaterp,
                 }
 
                 EInstantMessage session_type = session->mType;
-                if (session_type == IM_SESSION_INVITE)
+                // distinguish between group chats and conference chats
+                if (session->mSessionType == LLIMModel::LLIMSession::ADHOC_SESSION)
+                {
+                    session_type = IM_SESSION_CONFERENCE_START;
+                }
+                else if (session_type == IM_SESSION_INVITE)
                 {
                     // make sure group IMs are always the same value
                     session_type = IM_SESSION_GROUP_START;
@@ -462,7 +473,7 @@ void FSFloaterIMContainer::onNewMessageReceived(const LLSD& msg)
     LLFloater* current_floater = LLMultiFloater::getActiveFloater();
 
     // KC: Don't flash tab on friend status changes per setting
-    if (floaterp && current_floater && floaterp != current_floater
+    if (floaterp && floaterp != current_floater
         && (gSavedSettings.getBOOL("FSIMChatFlashOnFriendStatusChange") || !msg.has("from_id") || msg["from_id"].asUUID().notNull()))
     {
         startFlashingTab(floaterp, msg["message"].asString());

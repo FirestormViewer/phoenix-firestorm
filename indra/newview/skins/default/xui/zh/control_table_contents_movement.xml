@@ -33,6 +33,9 @@
 	<rows name="push_down">
 		<columns name="lst_action" value="下蹲" />
 	</rows>
+	<rows name="toggle_down">
+		<columns name="lst_action" value="切換向下" />
+	</rows>
 	<rows name="run_forward">
 		<columns name="lst_action" value="向前跑" />
 	</rows>
@@ -50,6 +53,9 @@
 	</rows>
 	<rows name="toggle_fly">
 		<columns name="lst_action" value="開始/停止飛行" />
+	</rows>
+	<rows name="toggle_flycam">
+		<columns name="lst_action" value="切換飛行相機" />
 	</rows>
 	<rows name="toggle_sit">
 		<columns name="lst_action" value="坐下/站起" />

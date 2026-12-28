@@ -42,6 +42,7 @@ LLMotion::LLMotionInitStatus FSPosingMotion::onInitialize(LLCharacter* character
         return STATUS_FAILURE;
 
     mJointPoses.clear();
+    mHistory.clear();
 
     LLJoint* targetJoint;
     for (S32 i = 0; (targetJoint = character->getCharacterJoint(i)); ++i)
@@ -276,10 +277,11 @@ bool FSPosingMotion::allStartingRotationsAreZero() const
 
 void FSPosingMotion::setAllRotationsToZeroAndClearUndo()
 {
+    mHistory.clear();
+
     for (auto poserJoint_iter = mJointPoses.begin(); poserJoint_iter != mJointPoses.end(); ++poserJoint_iter)
     {
-        poserJoint_iter->purgeUndoQueue();
-        poserJoint_iter->setPublicRotation(true, true, POSER_CHANGE_ROTATION, LLQuaternion::DEFAULT);
+        poserJoint_iter->setPublicRotation(true, true, LLQuaternion::DEFAULT);
     }
 }
 
@@ -292,6 +294,10 @@ bool FSPosingMotion::loadOtherMotionToBaseOfThisMotion(LLKeyframeMotion* motionT
 {
     FSPosingMotion* motionToLoadAsFsPosingMotion = static_cast<FSPosingMotion*>(motionToLoad);
     if (!motionToLoadAsFsPosingMotion)
+        return false;
+
+    // the motion's keyframe data may still be downloading, report failure so the load is retried
+    if (!motionToLoadAsFsPosingMotion->mJointMotionList)
         return false;
 
     LLJoint::JointPriority priority = motionToLoad->getPriority();
@@ -376,6 +382,8 @@ bool FSPosingMotion::motionAnimatesJoints(const std::vector<S32>& recapturedJoin
     {
         JointMotion* jm = mJointMotionList->getJointMotion(i);
         LLJoint*     joint = mCharacter->getJoint(jm->mJointName);
+        if (!joint) // animations can name joints this skeleton doesn't have
+            continue;
 
         if (std::find(recapturedJointNumbers.begin(), recapturedJointNumbers.end(), joint->getJointNum()) == recapturedJointNumbers.end())
             continue;

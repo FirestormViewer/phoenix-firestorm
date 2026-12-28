@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<contents>
+	<rows name="avatar_actions">
+		<columns label="Movimento do avatar" name="action"/>
+	</rows>
+	<rows name="push">
+		<columns name="action" value="Frente/trás" />
+	</rows>
+	<rows name="slide">
+		<columns name="action" value="Lateral" />
+	</rows>
+	<rows name="jump">
+		<columns name="action" value="Pular/subir" />
+	</rows>
+	<rows name="crouch">
+		<columns name="action" value="Agachar/descer" />
+	</rows>
+	<rows name="turn">
+		<columns name="action" value="Girar" />
+	</rows>
+	<rows name="look">
+		<columns name="action" value="Olhar cima/baixo" />
+	</rows>
+	<rows name="stop">
+		<columns name="action" value="Parar" />
+	</rows>
+	<rows name="toggle_run">
+		<columns name="action" value="Correr" />
+	</rows>
+	<rows name="toggle_fly">
+		<columns name="action" value="Voar" />
+	</rows>
+	<rows name="toggle_flycam">
+		<columns name="action" value="Flycam" />
+	</rows>
+</contents>

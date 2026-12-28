@@ -282,7 +282,7 @@ void FSFloaterAssetBlacklist::onRemoveAllTemporaryBtn()
 void FSFloaterAssetBlacklist::onSelectionChanged()
 {
     bool enabled = false;
-    if (size_t num_selected = mResultList->getAllSelected().size(); num_selected == 1)
+    if (size_t num_selected = mResultList->getAllSelected().size(); gAudiop && num_selected == 1)
     {
         const LLScrollListItem* item = mResultList->getFirstSelected();
         S32 name_column = mResultList->getColumn("asset_type")->mIndex;
@@ -298,6 +298,11 @@ void FSFloaterAssetBlacklist::onSelectionChanged()
 
 void FSFloaterAssetBlacklist::onPlayBtn()
 {
+    if (!gAudiop)
+    {
+        return;
+    }
+
     const LLScrollListItem* item = mResultList->getFirstSelected();
     S32 name_column = mResultList->getColumn("asset_type")->mIndex;
 
@@ -317,7 +322,7 @@ void FSFloaterAssetBlacklist::onPlayBtn()
 
 void FSFloaterAssetBlacklist::onStopBtn()
 {
-    if (mAudioSourceID.isNull())
+    if (mAudioSourceID.isNull() || !gAudiop)
     {
         return;
     }
@@ -371,7 +376,7 @@ bool FSFloaterAssetBlacklist::tick()
         return false;
     }
 
-    if (LLAudioSource* audio_source = gAudiop->findAudioSource(mAudioSourceID); !audio_source || audio_source->isDone())
+    if (LLAudioSource* audio_source = gAudiop ? gAudiop->findAudioSource(mAudioSourceID) : nullptr; !audio_source || audio_source->isDone())
     {
         childSetVisible("play_btn", true);
         childSetVisible("stop_btn", false);

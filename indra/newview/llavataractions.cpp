@@ -42,6 +42,7 @@
 #include "llconversationlog.h"
 #include "llfloateravatarpicker.h"  // for LLFloaterAvatarPicker
 #include "llfloaterconversationpreview.h"
+#include "llchatservicehistory.h"
 #include "llfloatergroupinvite.h"
 #include "llfloatergroups.h"
 #include "llfloaterreg.h"
@@ -468,6 +469,17 @@ void LLAvatarActions::showProfile(const LLUUID& avatar_id)
     {
         LLFloaterReg::showInstance("profile", LLSD().with("id", avatar_id));
     }
+}
+
+bool LLAvatarActions::myProfileVisible()
+{
+    LLFloater* floaterp = getProfileFloater(gAgentID);
+    return floaterp && floaterp->isInVisibleChain();
+}
+
+bool LLAvatarActions::myPicksTabVisible()
+{
+    return myProfileVisible() && isPickTabSelected(gAgentID);
 }
 
 // static
@@ -1063,6 +1075,13 @@ namespace action_give_inventory
                     break;
                 }
                 LLViewerInventoryItem* inv_item = gInventory.getItem(*it);
+                if (!inv_item)
+                {
+                    shared = false;
+                    LL_WARNS() << "Failed to share an item " << *it
+                        << ". Item was not found in inventory." << LL_ENDL;
+                    continue;
+                }
                 if (!inv_item->getPermissions().allowCopyBy(gAgentID))
                 {
                     if (!noncopy_item_names.empty())
@@ -1531,6 +1550,12 @@ void LLAvatarActions::inviteToGroup(const LLUUID& id)
 // static
 void LLAvatarActions::viewChatHistory(const LLUUID& id)
 {
+    // A pending account-wide deletion suppresses both transcript and service sources.
+    if (LLChatServiceHistory::historySuppressed())
+    {
+        return;
+    }
+
     const std::vector<LLConversation>& conversations = LLConversationLog::instance().getConversations();
     std::vector<LLConversation>::const_iterator iter = conversations.begin();
 
@@ -1562,6 +1587,7 @@ void LLAvatarActions::viewChatHistory(const LLUUID& id)
         extended_id[LL_FCP_COMPLETE_NAME] = avatar_name.getCompleteName();
         // <FS:Ansariel> [Legacy IM logfile names]
         //extended_id[LL_FCP_ACCOUNT_NAME] = avatar_name.getAccountName();
+        //extended_id[LL_FCP_PARTICIPANT_ID] = id;
         //LLFloaterReg::showInstance("preview_conversation", extended_id, true);
         if (gSavedSettings.getBOOL("UseLegacyIMLogNames"))
         {
@@ -1572,6 +1598,7 @@ void LLAvatarActions::viewChatHistory(const LLUUID& id)
         {
             extended_id[LL_FCP_ACCOUNT_NAME] = avatar_name.getAccountName();
         }
+        extended_id[LL_FCP_PARTICIPANT_ID] = id;
 
         if (gSavedSettings.getBOOL("FSUseBuiltInHistory"))
         {
@@ -2487,6 +2514,10 @@ void LLAvatarActions::estateBanMultiple(const uuid_vec_t& idAgents)
 bool LLAvatarActions::callbackEstateBan(const LLSD& notification, const LLSD& response)
 {
     LLViewerRegion* region = gAgent.getRegion();
+    if (!region)
+    {
+        return false;
+    }
     S32 idxOption = LLNotificationsUtil::getSelectedOption(notification, response);
 
     if (0 == idxOption || 1 == idxOption)
@@ -2555,6 +2586,10 @@ void LLAvatarActions::derenderMultiple(const uuid_vec_t& agent_ids, bool permane
 void LLAvatarActions::onDerenderAvatarNameLookup(const LLUUID& agent_id, const LLAvatarName& av_name, bool permanent)
 {
     FSAssetBlacklist::getInstance()->addNewItemToBlacklist(agent_id, av_name.getUserName(), "", LLAssetType::AT_PERSON, FSAssetBlacklist::eBlacklistFlag::NONE, permanent, permanent);
+    // <FS:Trish> FIRE-31254: Track like derendering from the nametag does, otherwise "Clear temporary" and
+    // clearing on teleport fail
+    gObjectList.addDerenderedItem(agent_id, permanent);
+    // </FS:Trish>
 
     LLViewerObject* av_obj = gObjectList.findObject(agent_id);
     if (av_obj)

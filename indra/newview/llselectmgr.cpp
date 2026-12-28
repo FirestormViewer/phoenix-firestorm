@@ -112,6 +112,7 @@
 #include "fsareasearch.h"
 #include "llglheaders.h"
 #include "llinventoryobserver.h"
+#include "llscripteditorws.h"
 #include "fscommon.h"
 
 LLViewerObject* getSelectedParentObject(LLViewerObject *object) ;
@@ -275,7 +276,6 @@ LLSelectMgr::LLSelectMgr()
 LLSelectMgr::~LLSelectMgr()
 {
     clearSelections();
-    mSlectionLodModChangedConnection.disconnect();
 }
 
 void LLSelectMgr::clearSelections()
@@ -1254,6 +1254,13 @@ void LLSelectMgr::highlightObjectOnly(LLViewerObject* objectp)
         return;
     }
     // </FS:Ansariel>
+
+    // <FS:Trish> [FIRE-17696] Option to select only locked objects, same check as in canSelectObject()
+    if (gSavedSettings.getBOOL("FSSelectLockedOnly") && objectp->permMove() && !objectp->isPermanentEnforced())
+    {
+        return;
+    }
+    // </FS:Trish>
 
     // <FS:Ansariel> FIRE-304: Option to exclude group owned objects
     if (objectp->permGroupOwner() && !gSavedSettings.getBOOL("FSSelectIncludeGroupOwned"))
@@ -6390,6 +6397,14 @@ void LLSelectMgr::processObjectProperties(LLMessageSystem* msg, void** user_data
             LLSelectMgr::instance().firePropertyReceived( node );
             // </FS:ND>
         }
+
+        // Published objects need property updates even when not selected.
+        LLScriptEditorWSServer::ptr_t ws_server = LLScriptEditorWSServer::getServer();
+        if (ws_server)
+        {
+            ws_server->onObjectPropertyChanged(id, name, desc, inv_serial);
+            ws_server->onObjectPermissionsReceived(id, owner_id, owner_mask, next_owner_mask);
+        }
     }
 
     dialog_refresh_all();
@@ -6485,6 +6500,12 @@ void LLSelectMgr::processObjectPropertiesFamily(LLMessageSystem* msg, void** use
     }
 
     dialog_refresh_all();
+
+    if (auto ws_server = LLScriptEditorWSServer::getServer())
+    {
+        ws_server->onObjectPropertyChanged(id, name, desc);
+        ws_server->onObjectPermissionsReceived(id, owner_id, owner_mask, next_owner_mask);
+    }
 }
 
 
@@ -6910,7 +6931,7 @@ void LLSelectMgr::renderSilhouettes(bool for_hud)
         gGL.popMatrix();
         gGL.popMatrix();
 
-        gGL.setLineWidth(1.f); // <FS> Line width OGL core profile fix by Rye Mutt
+        gGL.setLineWidth(1.f);
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         if (shader)
@@ -8208,6 +8229,9 @@ LLObjectSelection::~LLObjectSelection()
 
 void LLObjectSelection::cleanupNodes()
 {
+    std::for_each(mRemovedNodes.begin(), mRemovedNodes.end(), DeletePointer());
+    mRemovedNodes.clear();
+
     for (list_t::iterator iter = mList.begin(); iter != mList.end(); )
     {
         list_t::iterator curiter = iter++;
@@ -8303,6 +8327,7 @@ void LLObjectSelection::removeNode(LLSelectNode *nodep)
     }
     nodep->setObject(NULL); // Will get erased in cleanupNodes()
     mList.remove(nodep);
+    mRemovedNodes.push_back(nodep);
 }
 
 void LLObjectSelection::deleteAllNodes()
@@ -8311,6 +8336,9 @@ void LLObjectSelection::deleteAllNodes()
     mList.clear();
     mSelectNodeMap.clear();
     mPrimaryObject = NULL;
+
+    std::for_each(mRemovedNodes.begin(), mRemovedNodes.end(), DeletePointer());
+    mRemovedNodes.clear();
 
     // <FS:Zi> Fix for crash while selecting objects with derendered child prims
     std::for_each(mFailedNodesList.begin(),mFailedNodesList.end(),DeletePointer());

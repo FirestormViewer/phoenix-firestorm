@@ -24,19 +24,8 @@
  * $/LicenseInfo$
  */
 
-#include <deque>
 #include "fsposingmotion.h"
 #include "llcharacter.h"
-
-/// <summary>
-/// The maximum length of the undo queue; adding new members preens older ones.
-/// </summary>
-constexpr size_t MaximumUndoQueueLength = 20;
-
-/// <summary>
-/// The constant time interval, in seconds, specifying whether an 'undo' value should be added.
-/// </summary>
-constexpr std::chrono::duration<double> UndoUpdateInterval = std::chrono::duration<double>(0.8);
 
 FSJointPose::FSJointPose(LLJoint* joint, U32 usage, bool isCollisionVolume)
 {
@@ -53,107 +42,47 @@ FSJointPose::FSJointPose(LLJoint* joint, U32 usage, bool isCollisionVolume)
 
 void FSJointPose::setPublicPosition(const LLVector3& pos)
 {
-    addStateToUndo(mCurrentState);
+    mModifiedThisSession = true;
     mCurrentState.mPosition.set(pos);
-    mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
 }
 
-void FSJointPose::setPublicRotation(bool zeroBase, bool zeroBaseAsUser, E_PoserChangeType changeType, const LLQuaternion& rot)
+void FSJointPose::setPublicRotation(bool zeroBase, bool zeroBaseAsUser, const LLQuaternion& rot)
 {
-    addStateToUndo(mCurrentState);
+    mModifiedThisSession = true;
 
     if (zeroBase)
         zeroBaseRotation(zeroBaseAsUser);
     else
-        mCurrentState.mUserSpecifiedBaseZero = POSER_CHANGE_DEFAULT;
+        mCurrentState.mUserSpecifiedBaseZero = false;
 
     mCurrentState.mRotation.set(rot);
-    mCurrentState.mPoserChangeType = changeType;
 }
 
 void FSJointPose::setPublicScale(const LLVector3& scale)
 {
-    addStateToUndo(mCurrentState);
+    mModifiedThisSession = true;
     mCurrentState.mScale.set(scale);
-    mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
 }
 
-E_PoserChangeType FSJointPose::undoLastChange()
+void FSJointPose::restoreState(const FSJointState& state)
 {
-    E_PoserChangeType changeType = mCurrentState.mPoserChangeType;
-    mCurrentState   = undoLastStateChange(mCurrentState);
-
-    return changeType;
-}
-
-E_PoserChangeType FSJointPose::redoLastChange()
-{
-    mCurrentState = redoLastStateChange(mCurrentState);
-
-    return mCurrentState.mPoserChangeType;
+    const bool worldLocked               = mCurrentState.mRotationIsWorldLocked;
+    mCurrentState                        = state;
+    mCurrentState.mRotationIsWorldLocked = worldLocked;
+    mModifiedThisSession                 = true;
 }
 
 void FSJointPose::resetJoint()
 {
-    addStateToUndo(mCurrentState);
-    mCurrentState.resetJoint();
-    mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
-}
-
-void FSJointPose::addStateToUndo(const FSJointState& stateToAddToUndo)
-{
     mModifiedThisSession = true;
-
-    auto now = std::chrono::system_clock::now();
-    auto timeIntervalSinceLastChange = now - mTimeLastUpdatedCurrentState;
-    mTimeLastUpdatedCurrentState     = now;
-
-    if (timeIntervalSinceLastChange < UndoUpdateInterval)
-        return;
-
-    if (mUndoneJointStatesIndex > 0)
-    {
-        for (size_t i = 0; i <= mUndoneJointStatesIndex; i++)
-            if (!mLastSetJointStates.empty())
-                mLastSetJointStates.pop_front();
-
-        mUndoneJointStatesIndex = 0;
-    }
-
-    mLastSetJointStates.push_front(stateToAddToUndo);
-
-    while (mLastSetJointStates.size() > MaximumUndoQueueLength)
-        mLastSetJointStates.pop_back();
+    mCurrentState.resetJoint();
+    mPinned = false;
 }
 
-FSJointPose::FSJointState FSJointPose::undoLastStateChange(const FSJointState& thingToSet)
+void FSJointPose::setPin(const LLVector3& position)
 {
-    if (mLastSetJointStates.empty())
-        return thingToSet;
-
-    if (mUndoneJointStatesIndex == 0)
-        mLastSetJointStates.push_front(thingToSet);
-
-    mUndoneJointStatesIndex += 1;
-    mUndoneJointStatesIndex = llclamp(mUndoneJointStatesIndex, 0, mLastSetJointStates.size() - 1);
-
-    return mLastSetJointStates.at(mUndoneJointStatesIndex);
-}
-
-FSJointPose::FSJointState FSJointPose::redoLastStateChange(const FSJointState& thingToSet)
-{
-    if (mLastSetJointStates.empty())
-        return thingToSet;
-    if (mUndoneJointStatesIndex == 0)
-        return thingToSet;
-
-    mUndoneJointStatesIndex -= 1;
-    mUndoneJointStatesIndex = llclamp(mUndoneJointStatesIndex, 0, mLastSetJointStates.size() - 1);
-    FSJointState result     = mLastSetJointStates.at(mUndoneJointStatesIndex);
-    if (mUndoneJointStatesIndex == 0)
-        mLastSetJointStates.pop_front();
-
-    return result;
+    mPinPosition = position;
+    mPinned      = true;
 }
 
 void FSJointPose::recaptureJoint()
@@ -162,7 +91,7 @@ void FSJointPose::recaptureJoint()
     if (!joint)
         return;
 
-    addStateToUndo(mCurrentState);
+    mModifiedThisSession = true;
 
     if (mIsCollisionVolume)
     {
@@ -171,13 +100,11 @@ void FSJointPose::recaptureJoint()
     }
 
     mCurrentState = FSJointState(joint);
-    mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
 }
 
 LLQuaternion FSJointPose::updateJointAsDelta(bool zeroBase, const LLQuaternion& rotation, const LLVector3& position, const LLVector3& scale)
 {
-    addStateToUndo(mCurrentState);
-    mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
+    mModifiedThisSession = true;
 
     return mCurrentState.updateFromJointProperties(zeroBase, rotation, position, scale);
 }
@@ -231,9 +158,8 @@ void FSJointPose::cloneRotationFrom(FSJointPose* fromJoint)
     if (!fromJoint)
         return;
 
-    addStateToUndo(FSJointState(mCurrentState));
+    mModifiedThisSession = true;
     mCurrentState.cloneRotationFrom(fromJoint->mCurrentState);
-    mCurrentState.mPoserChangeType = POSER_CHANGE_DEFAULT;
 }
 
 void FSJointPose::mirrorRotationFrom(FSJointPose* fromJoint)
@@ -284,20 +210,8 @@ bool FSJointPose::isBaseRotationZero() const
     return mCurrentState.baseRotationIsZero();
 }
 
-void FSJointPose::purgeUndoQueue()
-{
-    if (mIsCollisionVolume)
-        return;
-
-    mUndoneJointStatesIndex = 0;
-    mLastSetJointStates.clear();
-}
-
 bool FSJointPose::userHasSetBaseRotationToZero() const
 {
-    if (mIsCollisionVolume)
-        return false;
-
     return mCurrentState.mUserSpecifiedBaseZero;
 }
 
@@ -319,17 +233,4 @@ bool FSJointPose::getRotationMirrorState() const
 void FSJointPose::setRotationMirrorState(bool newState)
 {
     mCurrentState.mJointRotationIsMirrored = newState;
-}
-
-bool FSJointPose::canPerformUndo() const
-{
-    switch (mLastSetJointStates.size())
-    {
-        case 0: // nothing to undo
-            return false;
-        case 1: // there is only one change
-            return true;
-        default: // current state is not the bottom of the deque
-            return mUndoneJointStatesIndex != (mLastSetJointStates.size() - 1);
-    }
 }

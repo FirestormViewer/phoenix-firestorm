@@ -230,11 +230,11 @@ static void opj_free_user_data_write(void * user_data)
  */
 static U32 estimate_num_layers(U32 surface)
 {
-    if      (surface <= 1024)    return 2;  // Tiny (≤32×32)
-    else if (surface <= 16384)   return 3;  // Small (≤128×128)
-    else if (surface <= 262144)  return 4;  // Medium (≤512×512)
+    if      (surface <= 1024)    return 2;  // Tiny (<=32x32)
+    else if (surface <= 16384)   return 3;  // Small (<=128x128)
+    else if (surface <= 262144)  return 4;  // Medium (<=512x512)
     else if (surface <= 1048576) return 5;  // Up to ~1MP
-    else                         return 6;  // Up to ~1.5–2MP
+    else                         return 6;  // Up to ~1.5-2MP
 }
 
 /**
@@ -824,9 +824,10 @@ bool LLImageJ2COJ::decodeImpl(LLImageJ2C &base, LLImageRaw &raw_image, F32 decod
             U8 high_byte = c_data[position + 2];
             U8 low_byte = c_data[position + 3];
             S32 c_length = (high_byte * 256) + low_byte; // This size also counts the markers, 00 01 and itself
-            if (c_length > 200) // sanity check
+            if (c_length > 200 || c_length < 4) // sanity check
             {
                 // While comments can be very long, anything longer then 200 is suspect.
+                // Also ensure length is at least 4 to prevent negative length when assigning to mComment
                 break;
             }
 

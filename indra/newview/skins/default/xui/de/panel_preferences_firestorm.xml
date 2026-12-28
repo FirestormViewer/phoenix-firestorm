@@ -41,6 +41,7 @@
 		</combo_box>
 		<slider label="Überblendzeit für Umgebungseinstellungen:" tool_tip="Intervall in Sekunden in dem Änderungen an den Umgebungseinstellungen ineinander überblenden. 0 = direkt ohne Verzögerung" name="manual_environment_change_transition_period"/>
 		<check_box name="EnvironmentPersistAcrossLogin" label="Sitzungsübergreifende Umgebungseinstellungen aktivieren" tool_tip="Stellt die aktuellen Umgebungseinstellungen nach einem erneuten Login wieder her."/>
+		<check_box name="SwitchToSharedEnvAfterTeleport" label="Nach Teleport zu gemeinsamen Umgebungseinstellungen wechseln" tool_tip="Verwirft persönliche Umgebungseinstellungen nach jedem Teleport und verwendet stattdessen die Umgebungseinstellungen der Region/Parzelle."/>
 		<check_box name="FSRepeatedEnvTogglesShared" label="Tastenkombinationen für Umgebungseinstellungen sind An-Aus-Schalter" tool_tip="Wiederholtes Drücken von Tastenkombinationen schaltet zwischen der gewünschten Einstellung und gemeinsamer Umgebung um."/>
 		<text name="FSCloudColorLabel">
 			Avatar-Wolke beim Laden/Fehler beim Backen:
@@ -186,11 +187,14 @@
 			Aktuell gesetzt: [ITEM]
 		</text>
 		<check_box name="FSBuildPrefs_UseCustomScript" label="Benutzerdef. Skript für Button „Neues Skript“"/>
-		<fs_embedded_item_drop_target name="custom_script" tool_tip="Skript aus Inventar hier hinziehen und ablegen.">
-			Skript hier ablegen.
+		<fs_embedded_item_drop_target name="custom_script" tool_tip="LSL- oder Lua-Skript aus Inventar hier hinziehen und ablegen.">
+			LSL- oder Lua-Skript hier ablegen.
 		</fs_embedded_item_drop_target>
 		<text name="custom_script_disp_rect_txt">
-			Aktuell gesetzt: [SCRIPT]
+			LSL-Skript: [SCRIPT]
+		</text>
+		<text name="custom_lua_script_disp_rect_txt">
+			Lua-Skript: [SCRIPT]
 		</text>
 		<button label="Standard-Erstellungsberechtigungen" name="fs_default_creation_permissions"/>
 		<check_box label="Ausgewählte Primitive hervorheben" tool_tip="Deaktivieren, um die gelben und blauen Grundrisse nicht anzuzeigen. Verbessert die Performanz, wenn eine Vielzahl an Primitiven ausgewählt wird." name="FSBuildPrefsRenderHighlight_toggle"/>
@@ -211,7 +215,7 @@
 		<text name="MinObjectsForUnlinkConfirmText2">
 			Einzelobjekten bestätigen
 		</text>
-		<check_box label="Altes Verhalten für „Zum Verkauf:“ akt." tool_tip="Falls aktiviert wird die Änderung direkt gespeichert und es ist keine Bestätigung notwendig." name="FSCommitForSaleOnChange_toggle"/>
+		<check_box label="Altes Verhalten für „Zum Verkauf:“ aktivieren" tool_tip="Falls aktiviert wird die Änderung direkt gespeichert und es ist keine Bestätigung notwendig." name="FSCommitForSaleOnChange_toggle"/>
 		<check_box label="Texturen standardmäßig im PNG-Format anstelle von TGA speichern" tool_tip="Falls aktiviert, werden Texturen in der Vorschau standardmäßig im PNG-Format gespeichert" name="FSTextureDefaultSaveAsFormat"/>
 		<text name="text_box_pivotpoint" left_delta="362">
 			Drehpunkt
@@ -227,6 +231,7 @@
 	<!--Build 2-->
 	<panel label="Bauen 2" name="BuildTab2">
 		<check_box label="Strg+Maus zum Greifen und Manipulieren von Objekten verwenden" tool_tip="Falls aktiviert, können Objekte durch Bewegen der Maus bei gleichzeitig gedrückter Strg-Taste gegriffen und bewegt werden." name="FSEnableGrab"/>
+		<check_box label="Strg+Maus zum Verschieben von HUDs auf dem Bildschirm verwenden" tool_tip="Falls aktiviert, können HUD-Objekte durch Bewegen der Maus bei gleichzeitig gedrückter Strg-Taste gegriffen und auf dem Bildschirm verschoben werden." name="FSCtrlDragHUDs"/>
 		<check_box label="Aktiviere Klicken-Ziehen od. Klicken-Skalieren (mit Caps Lock) einer Texturfläche" tool_tip="Falls aktiviert, wird Klicken-Ziehen oder Klicken-Skalieren (mit Caps Lock) einer Texturfläche im Baumodus aktiviert. Dieses ist eine experimentelle Funktion und sollte mit Vorsicht benutzt werden." name="FSExperimentalDragTexture"/>
 		<check_box label="Vorschau von Animation beim Upload am eigenen Avatar" tool_tip="Falls aktiviert, werden Animationen in der Vorschau am eigenen Avatar abgespielt" name="FSUploadAnimationOnOwnAvatar"/>
 		<check_box label="Immer erweiterte Informationen zu Animationen anzeigen" tool_tip="Erweiterte Informationen zu Animation im Eigentschaftsfenster anzeigen" name="FSAnimationPreviewExpanded"/>
@@ -248,15 +253,23 @@
 		<text name="text_box_scripting_font" width="140">
 			Schrift für Skript-Editor:
 		</text>
+		<text name="text_box_scripting_font_size" width="40">
+			Größe:
+		</text>
+		<check_box label="WebSocket-Synchronisierung aktivieren" name="websocket_sync_enable"/>
+		<text name="websocket_tip">
+			WebSocket Listen-Port:
+		</text>
+		<check_box label="Skriptfehler und Debug-Meldungen an WebSocket-Clients weiterleiten" name="websocket_forward_debug"/>
 		<combo_box name="FSScriptingFontName" tool_tip="Name der Schrift, die für den Skript-Editor verwendet wird">
 			<combo_item name="Monospace" label="Monospace"/>
 			<combo_item name="Scripting" label="Scripting"/>
 			<combo_item name="Cascadia" label="Cascadia Code"/>
 		</combo_box>
 		<combo_box name="FSScriptingFontSize" tool_tip="Größe der Schrift, die für den Skript-Editor verwendet wird">
-			<combo_item name="Monospace" label="Monospace"/>
-			<combo_item name="Scripting" label="Scripting"/>
-			<combo_item name="Cascadia" label="Cascadia Code"/>
+			<combo_item name="Monospace" label="Monospace Standard"/>
+			<combo_item name="Scripting" label="Scripting Standard"/>
+			<combo_item name="Cascadia" label="Cascadia Code Standard"/>
 			<combo_item name="Small" label="Klein"/>
 			<combo_item name="Medium" label="Mittel"/>
 			<combo_item name="Large" label="Groß"/>
@@ -275,6 +288,7 @@
 			Externer Editor:
 		</text>
 		<button label="Durchsuchen" label_selected="Durchsuchen" name="SetExternalEditor"/>
+		<check_box label="Enge VS Code Integration" name="tight_integration"/>
 	</panel>
 
 	<!--Uploads-->

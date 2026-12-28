@@ -152,6 +152,12 @@ public:
 
 bool NACLFloaterExploreSounds::tick()
 {
+    // Closing the window only hides it, and the timer keeps running
+    if (!mHistoryScroller->isInVisibleChain())
+    {
+        return false;
+    }
+
     static const std::string str_playing =  getString("Playing");
     static const std::string str_not_playing = getString("NotPlaying");
     static const std::string str_type_ui =  getString("Type_UI");

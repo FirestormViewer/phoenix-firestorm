@@ -234,6 +234,13 @@
 					Urządzenie wyjściowe:
 				</text>
 			</panel>
+			<text name="bluetooth_lbl">
+				Tylko Bluetooth
+			</text>
+			<radio_group name="bluetooth_behavior">
+				<radio_item label="Lepszy głos" name="better_voice" />
+				<radio_item label="Lepsze audio świata" name="better_audio" />
+			</radio_group>
 		</panel>
 		<panel name="Media Media Panel">
 			<text name="media_autoplay_label" width="150">
@@ -247,7 +254,7 @@
 			<check_box name="media_allowscript_btn" tool_tip="To ustawienie pozwala lub zabrania oskryptowanym primom kontrolować Twoje media" label="Pozwalaj skryptom w świecie odtwarzać media"/>
 			<check_box label="Uruchamiaj media dołączone do innych awatarów" name="media_show_on_others_btn" tool_tip="Odznacz tę funkcję by ukryć media załączone do awatarów w pobliżu"/>
 			<check_box name="media_huds_autoplay" tool_tip="Odznacz, aby HUDy stosowały się do standardowego ustawienia automatycznego odtwarzania mediów" label="Autoodtwarzanie mediów w HUDach" />
-			<check_box name="media_filter" tool_tip="Zaznacz tą opcję, aby móc wybierać, czy odtwarzać media z konkretnego hosta, czy nie" label="Włącz filtr mediów (zwiększone bezpieczeństwo)"/>
+			<check_box name="media_filter" tool_tip="Zaznacz tę opcję, aby móc wybierać, czy odtwarzać media z konkretnego hosta, czy nie" label="Włącz filtr mediów (zwiększone bezpieczeństwo)"/>
 			<button label="Zarządzaj witrynami" name="edit_media_lists_button"/>
 			<text tool_tip="To ustawienie kontroluje, które media (po załadowaniu) NIE wymagają pierwszego kliknięcia (aktywacji) przed rozpoczęciem interakcji. To ustawienie pozwala na przekazywanie kliknięć bezpośrednio do mediów, pomijając wymóg pierwszego kliknięcia aktywacyjnego." name="media_firstinteract_label">
 				Pomijaj kliknięcie aktywacyjne dla mediów:

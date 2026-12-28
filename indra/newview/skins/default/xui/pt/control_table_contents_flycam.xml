@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<contents>
+	<rows name="flycam_move_forward">
+		<columns name="lst_action" value="Flycam para frente" />
+	</rows>
+	<rows name="flycam_move_backward">
+		<columns name="lst_action" value="Flycam para trás" />
+	</rows>
+	<rows name="flycam_truck_left">
+		<columns name="lst_action" value="Flycam para a esquerda" />
+	</rows>
+	<rows name="flycam_truck_right">
+		<columns name="lst_action" value="Flycam para a direita" />
+	</rows>
+	<rows name="flycam_move_up">
+		<columns name="lst_action" value="Flycam para cima" />
+	</rows>
+	<rows name="flycam_move_down">
+		<columns name="lst_action" value="Flycam para baixo" />
+	</rows>
+	<rows name="flycam_yaw_left">
+		<columns name="lst_action" value="Flycam girar à esquerda" />
+	</rows>
+	<rows name="flycam_yaw_right">
+		<columns name="lst_action" value="Flycam girar à direita" />
+	</rows>
+	<rows name="flycam_pitch_up">
+		<columns name="lst_action" value="Flycam inclinar para cima" />
+	</rows>
+	<rows name="flycam_pitch_down">
+		<columns name="lst_action" value="Flycam inclinar para baixo" />
+	</rows>
+	<rows name="flycam_unroll">
+		<columns name="lst_action" tool_tip="Redefinir a rolagem da flycam para o nível" value="Flycam nivelar rolagem" />
+	</rows>
+	<rows name="toggle_flycam">
+		<columns name="lst_action" tool_tip="Ligar ou desligar a flycam" value="Alternar flycam" />
+	</rows>
+</contents>

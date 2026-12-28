@@ -145,7 +145,7 @@ void LLPanelGroup::onOpen(const LLSD& key)
                 if(tab_land->getDisplayChildren())
                     tab_land->changeOpenClose(tab_land->getDisplayChildren());
                 if(tab_experiences->getDisplayChildren())
-                    tab_experiences->changeOpenClose(tab_land->getDisplayChildren());
+                    tab_experiences->changeOpenClose(tab_experiences->getDisplayChildren());
 
                 tab_general->setSelected(false);
                 tab_roles->setSelected(false);

@@ -22,7 +22,6 @@ set(llcommon_SOURCE_FILES
     llapr.cpp
     llassettype.cpp
     llatomic.cpp
-    llbase32.cpp
     llbase64.cpp
     llbitpack.cpp
     llcallbacklist.cpp
@@ -69,7 +68,7 @@ set(llcommon_SOURCE_FILES
     llmortician.cpp
     llmutex.cpp
     llpointer.cpp
-    llptrto.cpp 
+    llptrto.cpp
     llpredicate.cpp
     llprocess.cpp
     llprocessor.cpp
@@ -86,7 +85,6 @@ set(llcommon_SOURCE_FILES
     llsdutil.cpp
     llsingleton.cpp
     llstacktrace.cpp
-    llstreamqueue.cpp
     llstreamtools.cpp
     llstring.cpp
     llstringtable.cpp
@@ -110,7 +108,7 @@ set(llcommon_SOURCE_FILES
     workqueue.cpp
     StackWalker.cpp
     )
-    
+
 set(llcommon_HEADER_FILES
     CMakeLists.txt
 
@@ -119,8 +117,6 @@ set(llcommon_HEADER_FILES
     chrono.h
     classic_callback.h
     commoncontrol.h
-    ctype_workaround.h
-    fix_macros.h
     fsyspath.h
     function_types.h
     indra_constants.h
@@ -132,7 +128,6 @@ set(llcommon_HEADER_FILES
     llapr.h
     llassettype.h
     llatomic.h
-    llbase32.h
     llbase64.h
     llbitpack.h
     llboost.h
@@ -164,6 +159,8 @@ set(llcommon_HEADER_FILES
     llexception.h
     llfasttimer.h
     llfile.h
+    fscpumicrocode.h # <FS:Beq/> microcode support for bugsplats
+    fsfiletime.h # <FS:Beq/> Portable filesystem clock conversion.
     llfindlocale.h
     llfixedbuffer.h
     llformat.h
@@ -220,7 +217,6 @@ set(llcommon_HEADER_FILES
     llsingleton.h
     llstacktrace.h
     llstl.h
-    llstreamqueue.h
     llstreamtools.h
     llstrider.h
     llstring.h
@@ -253,44 +249,38 @@ set(llcommon_HEADER_FILES
     threadpool.h
     threadpool_fwd.h
     threadsafeschedule.h
-    timer.h
     tuple.h
     u64.h
     workqueue.h
     StackWalker.h
     )
-    
+
 if (DARWIN)
   list(APPEND llcommon_HEADER_FILES llsys_objc.h)
   list(APPEND llcommon_SOURCE_FILES llsys_objc.mm)
+
+  set_source_files_properties(
+    llsys_objc.mm
+    PROPERTIES
+    SKIP_PRECOMPILE_HEADERS TRUE
+  )
 endif (DARWIN)
 
-# <FS:ND> Add all nd* files. memory pool, intrinsics, ...
-SET( llcommon_ND_SOURCE_FILES
-	 nd/ndexceptions.cpp
-	 nd/ndlogthrottle.cpp
-	 nd/ndetw.cpp
-	 )
-SET(  llcommon_ND_HEADER_FILES 
-	  nd/ndexceptions.h
-	  nd/ndlogthrottle.h
-	  nd/ndetw.h
-	  )
-
-SOURCE_GROUP( nd FILES ${llcommon_ND_SOURCE_FILES} ${llcommon_ND_HEADER_FILES} )
-
-list(APPEND llcommon_SOURCE_FILES  ${llcommon_ND_SOURCE_FILES} )
-list(APPEND llcommon_HEADER_FILES ${llcommon_ND_HEADER_FILES} )
-
-# </FS:ND>
-
 # <FS:ND> Add files from teapot (AW OpenSim currency support )
-list(APPEND llcommon_SOURCE_FILES  "tea.cpp" )
-list(APPEND llcommon_HEADER_FILES "tea.h" )
+list(APPEND llcommon_SOURCE_FILES "tea.cpp")
+list(APPEND llcommon_HEADER_FILES "tea.h")
 # </FS:ND>
 
 if (USE_TRACY)
   list(APPEND llcommon_SOURCE_FILES llprofiler.cpp)
+
+  # Skip precompiled headers on these files due to special compilation needs
+  set_source_files_properties(
+    llfasttimer.cpp
+    llprofiler.cpp
+    PROPERTIES
+    SKIP_PRECOMPILE_HEADERS TRUE
+  )
 endif ()
 
 list(APPEND llcommon_SOURCE_FILES ${llcommon_HEADER_FILES})
@@ -318,8 +308,12 @@ target_link_libraries(
         ll::sse2neon
     )
 
-target_include_directories(llcommon INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
-target_include_directories(llcommon PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(llcommon PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(llcommon PRIVATE ${CMAKE_SOURCE_DIR}/llmath)
+
+if (USE_PRECOMPILED_HEADERS)
+  target_precompile_headers(llcommon REUSE_FROM llprecompiled)
+endif ()
 
 add_dependencies(llcommon stage_third_party_libs)
 
@@ -337,28 +331,52 @@ if (LL_TESTS)
   LL_ADD_INTEGRATION_TEST(classic_callback "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(commonmisc "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lazyeventapi "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(llapp "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llbase64 "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llcond "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lldate "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lldeadmantimer "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lldependencies "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(lldoubledispatch "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llerror "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lleventcoro "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lleventdispatcher "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lleventfilter "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(llevents "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(llfile "" "${test_libs}")
+  # <FS:Beq> Extended non-ASCII path test coverage; temp discovery needs fresh processes.
+  LL_ADD_INTEGRATION_TEST(llfilepaths "" "${test_libs}"
+    "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/llfilepaths_test.py")
+  set_tests_properties(INTEGRATION_TEST_RUNNER_llfilepaths PROPERTIES TIMEOUT 100 LABELS "nonascii")
+  # </FS:Beq>
   LL_ADD_INTEGRATION_TEST(llframetimer "" "${test_libs}")
+  # <FS:Beq> Validate timestamp epochs against the native filesystem on each OS.
+  LL_ADD_INTEGRATION_TEST(fsfiletime "" "${test_libs}")
+  # </FS:Beq>
+  LL_ADD_INTEGRATION_TEST(llhttpdate "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llheteromap "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llinstancetracker "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llleap "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llmainthreadtask "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llpounceable "" "${test_libs}")
+  # <FS:Beq> Reinstate process lifecycle and pipe coverage, verified locally on Windows.
+  #LL_ADD_INTEGRATION_TEST(llprocess "" "${test_libs}")  RIDER: Test is a known failure.  Disabling for the moment.
   LL_ADD_INTEGRATION_TEST(llprocess "" "${test_libs}")
+  # Bound the full suite, including its existing latency and Windows-only cases.
+  set_tests_properties(INTEGRATION_TEST_RUNNER_llprocess PROPERTIES TIMEOUT 180)
+  # </FS:Beq>
+  # <FS:Beq> Exercise pending stdin buffer lifetime alongside the general process suite.
+  LL_ADD_INTEGRATION_TEST(llprocessstdin "" "${test_libs}")
+  set_tests_properties(INTEGRATION_TEST_RUNNER_llprocessstdin PROPERTIES TIMEOUT 45)
+  # </FS:Beq>
   LL_ADD_INTEGRATION_TEST(llprocessor "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llprocinfo "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llrand "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(llsd "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llsdserialize "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(llsdutil "" "llcommon;llmath")
   LL_ADD_INTEGRATION_TEST(llsingleton "" "${test_libs}")
-  LL_ADD_INTEGRATION_TEST(llstreamqueue "" "${test_libs}")
+  LL_ADD_INTEGRATION_TEST(llstreamtools "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(llstring "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lltrace "" "${test_libs}")
   LL_ADD_INTEGRATION_TEST(lltreeiterators "" "${test_libs}")
@@ -373,5 +391,12 @@ if (LL_TESTS)
 ## every build. It's to help a developer make implementation choices about
 ## throwing and catching exceptions.
 ##LL_ADD_INTEGRATION_TEST(llexception "" "${test_libs}")
+
+  # Skip precompiled header for tests that need special handling
+  set_source_files_properties(
+    tests/llsd_test.cpp
+    PROPERTIES
+    SKIP_PRECOMPILE_HEADERS TRUE
+  )
 
 endif (LL_TESTS)

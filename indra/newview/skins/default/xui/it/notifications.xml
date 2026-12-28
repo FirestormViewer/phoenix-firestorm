@@ -629,6 +629,8 @@ L&apos;oggetto potrebbe essere troppo lontano oppure essere stato cancellato.
 	<notification name="UnsupportedHardware">
 		Il computer non dispone dei requisiti minimi di sistema per [APP_NAME]. Il funzionamento può pertanto risultare ridotto. Purtroppo la pagina [SUPPORT_SITE] non può fornire assistenza tecnica in caso di problemi dovuti a configurazioni di sistema non compatibili.
 
+[MINSPECS]
+
 Visitare [_URL] per ulteriori informazioni?
 		<usetemplate ignoretext="L&apos;hardware di questo computer non è supportato" name="okcancelignore" notext="No" yestext="Si"/>
 	</notification>
@@ -1440,7 +1442,6 @@ Controlla la tua connessione e riprova fra qualche minuto, oppure clicca su Aiut
 		Il tuo avatar apparirà fra un attimo.
 
 Usa le frecce per muoverti.
-Premi F1 in qualunque momento per la guida o per apprendere altre cose su [CURRENT_GRID].
 Scegli un avatar maschile o femminile. Puoi sempre cambiare idea più tardi.
 		<usetemplate name="okcancelbuttons" notext="Femminile" yestext="Maschile"/>
 	</notification>
@@ -1648,16 +1649,22 @@ Scaricala dal sito https://www.firestormviewer.org/choose-your-platform/
 	</notification>
 	<notification name="PauseForUpdate">
 		Per effettuare l&apos;accesso è richiesta la versione [VERSION]. 
+Note sulla versione: [URL]
+
 Fai clic su OK per scaricarla e installarla.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="OptionalUpdateReady">
 		La versione [VERSION] è stata scaricata ed è pronta per essere installata. 
+Note sulla versione: [URL]
+
 Fai clic su OK per installarla.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="PromptOptionalUpdate">
 		La versione [VERSION] è stata scaricata ed è pronta per essere installata. 
+Note sulla versione: [URL]
+
 Vuoi procedere?
 		<usetemplate canceltext="Non adesso" name="yesnocancelbuttons" notext="Salta" yestext="Installa"/>
 	</notification>
@@ -2565,6 +2572,8 @@ Inserirlo in una pagina web per dare ad altri un accesso facile a questa ubicazi
 	<notification name="WLRegionApplyFail">
 		Queste impostazioni non possono essere applicate alla regione. Uscendo dalla regione e ritornandoci potrebbe risolvere il problema.  Il motivo fornito: [FAIL_REASON]
 	</notification>
+	<notification name="WLLocalTextureFixedBlock">Una texture Locale è in uso nel campo [FIELD].
+Utilizzando texture locali potrebbero non venire salvate le impostazioni.</notification>
 	<notification name="EnvCannotDeleteLastDayCycleKey">
 		Impossibile cancellare l&apos;ultimo punto in questo ciclo giornata. Il ciclo giornata non può essere vuoto. Invece di cancellare il punto restante, modificalo e quindi creane uno nuovo.
 	</notification>
@@ -3328,7 +3337,7 @@ Accettare?
 		</form>
 	</notification>
 	<notification name="ScriptQuestionCaution">
-		Avviso: L&apos;oggetto &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; ha richiesto accesso completo al tuo account in Dollari Linden. Se consenti l&apos;accesso, potrà rimuovere fondi dal tuo account in qualunque momento e anche svuotare completamente l&apos;account, per un periodo illimitato e senza ulteriori avvisi.
+		Avviso: [WARNINGS]
 
 Non consentire l&apos;accesso se non comprendi perfettamente il motivo per cui desidera accedere al tuo account.
 		<form name="form">
@@ -4941,12 +4950,6 @@ aggiungere un metodo di pagamento al checkout.
 			<button name="Cancel" text="Annulla" />
 		</form>
 	</notification>
-	<notification name="LSLColorCopiedToClipboard">
-		Il codice colore LSL è stato copiato negli appunti. Ora può essere incollato nello script.it.
-		<form name="form">
-			<ignore name="ignore" text="Un codice colore LSL è stato copiato negli appunti"/>
-		</form>
-	</notification>
 	<notification name="FSBWTooHigh">
 		Raccomandiamo vivamente di non impostare la larghezza di banda a più di 1500 KBPS. E' improbabile che funzioni bene e quasi certamente non migliora le prestazioni.
 	</notification>
@@ -5158,7 +5161,7 @@ per la regione &quot;[REGION]&quot;
 	<notification name="PickLimitReached">
 		E' stato raggiunto il numero massimo di preferiti. Non se ne possono aggiungere altri.
 	</notification>
-	<notification name="GlobalOnlineStatusToggle">
+	<notification name="GlobalOnlineStatusToggleInfo">
 		A causa del carico sul server, la modifica collettiva dello stato di visibilità può impiegare tempo per diventare efficace. Ci vuole pazienza.
 		<usetemplate ignoretext="Informa che la modifica dello stato di visibilità può essere ritardata" name="okignore" />
 	</notification>

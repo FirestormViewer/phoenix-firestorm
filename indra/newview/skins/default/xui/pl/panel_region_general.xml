@@ -16,6 +16,8 @@
 	<text name="grid_position_lbl">
 		Pozycja siatki:
 	</text>
+	<line_editor name="grid_position_x" default_text="n/d"/>
+	<line_editor name="grid_position_y" default_text="n/d"/>
 	<text name="version_channel_text_lbl">
 		Wersja:
 	</text>

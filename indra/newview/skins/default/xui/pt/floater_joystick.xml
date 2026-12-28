@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<floater name="Joystick" title="Configuração do joystick">
+<floater name="3Dconnexion Device" title="Configuração 3Dconnexion">
 	<string name="JoystickDisabled">
 		Nenhum
 	</string>
 	<text name="joystick_lbl">
-		Joystick:
+		Dispositivo:
 	</text>
 	<spinner label="Eixo X" name="JoystickAxis1"/>
 	<spinner label="Eixo Y" name="JoystickAxis2"/>
@@ -21,7 +21,7 @@
 	</text>
 	<check_box label="Avatar" name="JoystickAvatarEnabled"/>
 	<check_box label="Construir" name="JoystickBuildEnabled"/>
-	<check_box label="Flycam" name="JoystickFlycamEnabled"/>
+	<check_box label="Flycam" name="JoystickFlycamEnabled" tool_tip="Permite que este dispositivo controle a câmera em flycam."/>
 	<text name="joystick_monitor_label">
 		Monitor do joystick
 	</text>

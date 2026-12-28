@@ -33,6 +33,9 @@
 	<rows name="push_down">
 		<columns name="lst_action" value="Descer" />
 	</rows>
+	<rows name="toggle_down">
+		<columns name="lst_action" value="Alternar descer" />
+	</rows>
 	<rows name="run_forward">
 		<columns name="lst_action" value="Correr para frente" />
 	</rows>
@@ -50,6 +53,9 @@
 	</rows>
 	<rows name="toggle_fly">
 		<columns name="lst_action" value="Iniciar/parar vôo" />
+	</rows>
+	<rows name="toggle_flycam">
+		<columns name="lst_action" tool_tip="Ligar ou desligar a flycam" value="Alternar flycam" />
 	</rows>
 	<rows name="toggle_sit">
 		<columns name="lst_action" value="Sentar/levantar" />

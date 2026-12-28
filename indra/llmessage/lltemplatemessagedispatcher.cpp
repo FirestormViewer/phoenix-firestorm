@@ -24,6 +24,7 @@
  * $/LicenseInfo$
  */
 
+#include "linden_common.h"
 
 #include "lltemplatemessagedispatcher.h"
 
@@ -32,8 +33,6 @@
 #include "message.h"
 #include "llsd.h"
 #include "lltemplatemessagereader.h"
-
-#include "nd/ndexceptions.h" // <FS:ND/> For ndxran
 
 LLTemplateMessageDispatcher::LLTemplateMessageDispatcher(LLTemplateMessageReader &template_message_reader) :
     mTemplateMessageReader(template_message_reader)
@@ -64,7 +63,7 @@ void LLTemplateMessageDispatcher::dispatch(const std::string& msg_name,
         {
             mTemplateMessageReader.readMessage(data.data(),host);
         }
-        catch (nd::exceptions::xran& ex)
+        catch (const std::exception& ex)
         {
             LL_WARNS() << ex.what() << LL_ENDL;
         }

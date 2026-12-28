@@ -117,18 +117,6 @@ public:
     virtual void changed() { LLFloaterLand::refreshAll(); }
 };
 
-// class needed to get full access to textbox inside checkbox, because LLCheckBoxCtrl::setLabel() has string as its argument.
-// It was introduced while implementing EXT-4706
-class LLCheckBoxWithTBAcess : public LLCheckBoxCtrl
-{
-public:
-    LLTextBox* getTextBox()
-    {
-        return mLabel;
-    }
-};
-
-
 class LLPanelLandExperiences
     :   public LLPanel
 {
@@ -487,10 +475,6 @@ bool LLPanelLandGeneral::postBuild()
     mContentRating = getChild<LLTextBox>("ContentRatingText");
     mLandType = getChild<LLTextBox>("LandTypeText");
 
-    // <FS:Ansariel> Doesn't exists as of 2014-04-14
-    //mBtnProfile = getChild<LLButton>("Profile...");
-    //mBtnProfile->setClickedCallback(boost::bind(&LLPanelLandGeneral::onClickProfile, this));
-
 
     mTextGroupLabel = getChild<LLTextBox>("Group:");
     mTextGroup = getChild<LLTextBox>("GroupText");
@@ -624,9 +608,6 @@ void LLPanelLandGeneral::refresh()
     mTextOwner->setText(LLStringUtil::null);
     mContentRating->setText(LLStringUtil::null);
     mLandType->setText(LLStringUtil::null);
-    // <FS:Ansariel> Doesn't exists as of 2014-04-14
-    //mBtnProfile->setLabel(getString("profile_text"));
-    //mBtnProfile->setEnabled(false);
 
     mTextClaimDate->setText(LLStringUtil::null);
     mTextGroup->setText(LLStringUtil::null);
@@ -708,8 +689,6 @@ void LLPanelLandGeneral::refresh()
             mTextSalePending->setEnabled(false);
             mTextOwner->setText(getString("public_text"));
             mTextOwner->setEnabled(false);
-            // <FS:Ansariel> Doesn't exists as of 2014-04-14
-            //mBtnProfile->setEnabled(false);
             mTextClaimDate->setText(LLStringUtil::null);
             mTextClaimDate->setEnabled(false);
             mTextGroup->setText(getString("none_text"));
@@ -738,24 +717,14 @@ void LLPanelLandGeneral::refresh()
             //refreshNames();
             mTextOwner->setEnabled(true);
 
-            // We support both group and personal profiles
-            // <FS:Ansariel> Doesn't exists as of 2014-04-14
-            //mBtnProfile->setEnabled(true);
-
             if (parcel->getGroupID().isNull())
             {
-                // Not group owned, so "Profile"
-                // <FS:Ansariel> Doesn't exists as of 2014-04-14
-                //mBtnProfile->setLabel(getString("profile_text"));
 
                 mTextGroup->setText(getString("none_text"));
                 mTextGroup->setEnabled(false);
             }
             else
             {
-                // Group owned, so "Info"
-                // <FS:Ansariel> Doesn't exists as of 2014-04-14
-                //mBtnProfile->setLabel(getString("info_text"));
 
                 //mTextGroup->setText("HIPPOS!");//parcel->getGroupName());
                 mTextGroup->setEnabled(true);
@@ -1015,25 +984,6 @@ void LLPanelLandGeneral::onClickSetGroup()
         }
     }
 }
-
-// <FS:Ansariel> Doesn't exists as of 2014-04-14
-//void LLPanelLandGeneral::onClickProfile()
-//{
-//  LLParcel* parcel = mParcel->getParcel();
-//  if (!parcel) return;
-//
-//  if (parcel->getIsGroupOwned())
-//  {
-//      const LLUUID& group_id = parcel->getGroupID();
-//      LLGroupActions::show(group_id);
-//  }
-//  else
-//  {
-//      const LLUUID& avatar_id = parcel->getOwnerID();
-//      LLAvatarActions::showProfile(avatar_id);
-//  }
-//}
-// </FS:Ansariel>
 
 // public
 void LLPanelLandGeneral::setGroup(const LLUUID& group_id)
@@ -2339,12 +2289,11 @@ void LLPanelLandOptions::refresh()
             mMatureCtrl->setVisible(true);
             LLStyle::Params style;
             style.image(LLUI::getUIImage(gFloaterView->getParentFloater(this)->getString("maturity_icon_moderate")));
-            LLCheckBoxWithTBAcess* fullaccess_mature_ctrl = (LLCheckBoxWithTBAcess*)mMatureCtrl;
-            fullaccess_mature_ctrl->getTextBox()->setText(LLStringExplicit(""));
-            fullaccess_mature_ctrl->getTextBox()->appendImageSegment(style);
-            fullaccess_mature_ctrl->getTextBox()->appendText(getString("mature_check_mature"), false);
-            fullaccess_mature_ctrl->setToolTip(getString("mature_check_mature_tooltip"));
-            fullaccess_mature_ctrl->reshape(fullaccess_mature_ctrl->getRect().getWidth(), fullaccess_mature_ctrl->getRect().getHeight(), false);
+            mMatureCtrl->getTextBox()->setText(LLStringExplicit(""));
+            mMatureCtrl->getTextBox()->appendImageSegment(style);
+            mMatureCtrl->getTextBox()->appendText(getString("mature_check_mature"), false);
+            mMatureCtrl->setToolTip(getString("mature_check_mature_tooltip"));
+            mMatureCtrl->reshape(mMatureCtrl->getRect().getWidth(), mMatureCtrl->getRect().getHeight(), false);
 
             // they can see the checkbox, but its disposition depends on the
             // state of the region
@@ -2932,8 +2881,6 @@ void LLPanelLandAccess::refresh_ui()
     mTemporaryPassCombo->setEnabled(false);
     mTemporaryPassPriceSpin->setEnabled(false);
     mTemporaryPassHourSpin->setEnabled(false);
-    mListAccess->setEnabled(false);
-    mListBanned->setEnabled(false);
     mBtnAddAllowed->setEnabled(false);
     mBtnRemoveAllowed->setEnabled(false);
     mBtnAddBanned->setEnabled(false);
@@ -2982,7 +2929,6 @@ void LLPanelLandAccess::refresh_ui()
             }
             mTemporaryPassCheck->setEnabled(false);
             mTemporaryPassCombo->setEnabled(false);
-            mListAccess->setEnabled(false);
         }
         else
         {
@@ -3023,6 +2969,11 @@ void LLPanelLandAccess::refresh_ui()
         mBtnImportBanned->setEnabled(can_manage_banned && banned_list_count < PARCEL_MAX_ACCESS_LIST);
         // </FS:PP> Ban and access lists export/import
 
+    }
+    else
+    {
+        mListAccess->setEnabled(false);
+        mListBanned->setEnabled(false);
     }
 }
 

@@ -50,6 +50,8 @@
 		</menu>
 		<menu_item_check label="移動控制" name="Movement Controls" />
 		<menu_item_check label="相機控制" name="Camera Controls" />
+		<menu_item_call label="複製相機連結" name="Copy Camera Link"/>
+		<menu_item_check label="相機書籤" name="Camera Bookmarks"/>
 		<menu label="化身狀態" name="avhealth">
 			<menu_item_call label="停止我身上的動畫" name="Stop Animating My Avatar" />
 			<menu_item_call label="停止我身上的動畫 &amp; 取消指令碼權限" name="Stop Animating My Avatar With Revoke" />
@@ -147,9 +149,11 @@
 			<menu_item_check label="日落" name="Sunset" />
 			<menu_item_check label="午夜" name="Midnight" />
 			<menu_item_check label="使用共享環境" name="Use Shared Environment" />
+			<menu_item_check label="傳送後切換至共享環境" name="Switch to Shared after teleport" />
 			<menu_item_call label="我的環境" name="my_environs" />
 			<menu_item_call label="個人光照" name="adjustment_tool" />
 			<menu_item_check label="凍結雲層" name="pause_clouds" />
+			<menu_item_check label="靜音/取消靜音" name="toggle_sound" />
 			<menu label="批次匯入" name="WL Bulk Import">
 				<menu_item_call label="時間..." name="WL Bulk Import Days" />
 				<menu_item_call label="天空..." name="WL Bulk Import Skies" />
@@ -210,12 +214,15 @@
 		<menu label="指令碼" name="Scripts">
 			<menu_item_call label="指令碼警告/錯誤…" name="Script Debug" />
 			<menu_item_call label="指令碼資訊 (計數器)" name="Script Info" />
-			<menu_item_call label="重新編譯指令碼（Mono）" name="Mono" />
-			<menu_item_call label="重新編譯指令碼（LSL）" name="LSL" />
+			<menu_item_call label="重新編譯 LSL 指令碼（Mono）" name="Mono" />
+			<menu_item_call label="重新編譯 LSL 指令碼（傳統 LSL）" name="LSL" />
+			<menu_item_call label="重新編譯 LSL 指令碼（LSL on Lua）" name="LSL on Luau" />
+			<menu_item_call label="重新編譯 Lua 指令碼" name="Lua" />
 			<menu_item_call label="重設指令碼" name="Reset Scripts" />
 			<menu_item_call label="運行指令碼" name="Set Scripts to Running" />
 			<menu_item_call label="停止指令碼" name="Set Scripts to Not Running" />
 			<menu_item_call label="從選擇中移除指令碼" name="Remove Scripts From Selection" />
+			<menu_item_check label="指令碼編輯器伺服器" name="Script Editor Server" />
 		</menu>
 		<menu label="尋路" name="Pathfinding">
 			<menu_item_call label="區域物件" name="pathfinding_linksets_menu_item" />
@@ -284,7 +291,6 @@
 		<menu_item_call label="加入 Firestorm 支援小組" name="firestorm_support_group" />
 		<menu_item_call label="Firestorm 課程" name="Firestorm Classes Schedule" />
 		<menu_item_call label="Firestorm 活動日曆" name="Firestorm Events Calendar" />
-		<menu_item_check label="指南" name="How To" />
 		<menu_item_call label="[CURRENT_GRID] 幫助" name="current_grid_help" />
 		<menu_item_call label="關於 [CURRENT_GRID]" name="current_grid_about" />
 		<menu_item_call name="whitelist_folders" label="白名單顧問" />
@@ -313,6 +319,7 @@
 		<menu_item_check label="顯示重新導向的聊天輸入" name="Show Redirected Chat Typing" />
 		<menu_item_check label="分割長的重新導向聊天" name="Split Long Redirected Chat" />
 		<menu_item_check label="允許臨時附件" name="Allow Temporary Attachments" />
+		<menu_item_check label="點擊穿透受 @touchthis 影響的物件" name="Click Through TouchThis Objects"/>
 		<menu_item_check label="禁止自動進入#RLV檔案夾" name="Forbid Give to #RLV" />
 		<menu_item_check label="裝扮替換解鎖" name="Wear Replaces Unlocked" />
 		<menu_item_check label="控制台" name="Console" />
@@ -435,6 +442,7 @@
 			<menu_item_check label="顯示矩陣" name="Show Matrices" />
 			<menu_item_check label="顯示指標下的顏色" name="Show Color Under Cursor" />
 			<menu_item_check label="顯示記憶體" name="Show Memory" />
+			<menu_item_check label="顯示遊戲控制器狀態" name="Show Game Controller State"/>
 			<menu_item_check label="顯示物件更新" name="Show Updates" />
 		</menu>
 		<menu label="分析/遙測" name="Enable / Disable telemetry capture">
@@ -447,6 +455,7 @@
 			<menu_item_call label="強制產生LLError、資訊和崩潰" name="Force LLError Message And Crash" />
 			<menu_item_call label="強制讀取錯誤記憶體" name="Force Bad Memory Access" />
 			<menu_item_call label="強制讀取協程中的錯誤記憶體" name="Force Bad Memory Access in Coroutine" />
+			<menu_item_call label="強制觸發圖像配置失敗" name="Force Image Allocation Failure"/>
 			<menu_item_call label="強制無限循環" name="Force Infinite Loop" />
 			<menu_item_call label="強制驅動程式崩潰" name="Force Driver Carsh" />
 			<menu_item_call label="強制軟體異常" name="Force Software Exception" />
@@ -534,6 +543,7 @@
 			<menu_item_check label="彩現帶動畫的化身系統服裝" name="Render Avatar Cloth"/>
 			<menu_item_check label="當視訊記憶體已滿時減少繪製距離" name="Reduce Draw Distance when VRAM is full" />
 			<menu_item_check label="收集字型頂點緩衝區" name="Collect Font Vertex Buffers"/>
+			<menu_item_check label="收集UI圖像頂點緩衝區" name="Collect UI Image Vertex Buffers" />
 			<menu_item_check label="啟用著色器快取" name="Enable Shader Cache" />
 			<menu_item_call label="清除著色器快取" name="Shader Cache Clear" />
 		</menu>
@@ -656,7 +666,6 @@
 		<menu_item_call label="測試檔案壓縮" name="Compress File Test" />
 		<menu_item_call label="Primfeed授權測試" name="primfeed_auth_test"/>
 		<menu_item_call label="Primfeed重設授權" name="primfeed_auth_clear"/>
-		<menu_item_call label="啟用記憶體洩漏視覺偵測器" name="Enable Visual Leak Detector" />
 		<menu_item_check label="輸出除錯小型轉儲" name="Output Debug Minidump" />
 		<menu_item_check label="下次運行時顯示控制台視窗" name="Console Window" />
 		<menu label="設定記錄細節" name="Set Logging Level">

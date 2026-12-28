@@ -1189,6 +1189,19 @@
             <key>Value</key>
                 <string/>
         </map>
+    <key>FSBuildPrefs_CustomLuaScriptItem</key>
+        <map>
+            <key>HideFromEditor</key>
+                <integer>1</integer>
+            <key>Comment</key>
+                <string>Lua script UUID to use as template for New Script button</string>
+            <key>Persist</key>
+                <integer>1</integer>
+            <key>Type</key>
+                <string>String</string>
+            <key>Value</key>
+                <string/>
+        </map>
 	<key>FSllOwnerSayToScriptDebugWindow</key>
 		<map>
 			<key>Comment</key>
@@ -1284,30 +1297,6 @@
         <key>Value</key>
            <integer>0</integer>
         </map>
-    <key>FSCrouchToggle</key>
-        <map>
-        <key>Comment</key>
-            <string>Enables using the crouch key as a toggle.</string>
-        <key>Persist</key>
-            <integer>1</integer>
-        <key>Type</key>
-            <string>Boolean</string>
-        <key>Value</key>
-            <integer>0</integer>
-        </map>
-    <key>FSCrouchToggleStatus</key>
-        <map>
-        <key>Comment</key>
-            <string>Status of crouch toggle.</string>
-        <key>Persist</key>
-            <integer>1</integer>
-        <key>Type</key>
-            <string>Boolean</string>
-        <key>Value</key>
-            <integer>0</integer>
-        <key>Backup</key>
-            <integer>0</integer>
-        </map>
     <key>FSStaticEyes</key>
         <map>
         <key>Comment</key>
@@ -1389,6 +1378,17 @@
         <map>
         <key>Comment</key>
             <string>List of favorite/pinned group UUIDs</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>LLSD</string>
+        <key>Value</key>
+            <array></array>
+        </map>
+     <key>FSPinnedFriends</key>
+        <map>
+        <key>Comment</key>
+            <string>List of pinned friend avatar UUIDs</string>
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>
@@ -1537,7 +1537,7 @@
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>
-            <string>Integer</string>
+            <string>S32</string> <!-- </FS:Beq> Integer is not a supported control type. -->
         <key>Value</key>
             <integer>1</integer>
         </map>
@@ -1548,7 +1548,7 @@
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>
-            <string>Integer</string>
+            <string>S32</string> <!-- </FS:Beq> Integer is not a supported control type. -->
         <key>Value</key>
             <integer>1</integer>
         </map>

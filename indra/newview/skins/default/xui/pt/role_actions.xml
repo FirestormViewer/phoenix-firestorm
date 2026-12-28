@@ -71,6 +71,7 @@
 		<action description="Entrar no chat de grupo" longdescription="Membros em um cargo com esta habilidade podem entrar no chat de grupo e no voice chat de grupo." name="join group chat" value="16"/>
 		<action description="Entrar no voice chat de grupo" longdescription="Membros em um cargo com esta habilidade podem entrar no voice chat de grupo. OBSERVAÇÃO: você precisa da habilidade &quot;Entrar no chat de grupo&quot; para ter acesso a esta sessão de voice chat." name="join voice chat" value="27"/>
 		<action description="Moderar chat de grupo" longdescription="Membros em um cargo com esta habilidade podem controlar o acesso e a participação em sessões de chat de grupo e voice chat." name="moderate group chat" value="37"/>
+		<action description="Publicar links no chat" longdescription="Membros em um cargo com esta habilidade podem publicar links clicáveis (http:// e https://) no chat de grupo. Links publicados por membros sem esta habilidade são substituídos pelo texto '(Link removed by group moderators)' para todos os destinatários." name="chat post links" value="52"/>
 	</action_set>
 	<action_set description="Estas habilidades incluem permissão para alterar experiências pertencentes a este grupo." name="experience_tools_experience">
 		<action description="Administrador de experiência" longdescription="Membros em um cargo com esta habilidade podem alterar os metadados de uma experiência." name="experience admin" value="49"/>

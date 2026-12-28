@@ -1201,7 +1201,17 @@ void LLMeshRepoThread::run()
                     }
                     else
                     {
-                        LL_DEBUGS() << "mHeaderReqQ failed: " << req.mMeshParams << LL_ENDL;
+                        // too many fails -- can't get the header so none of the LODs will
+                        // be available either.  Without this, objects waiting on this
+                        // header never learn it's gone and stay at their placeholder
+                        // shape forever (mirrors LLMeshHeaderHandler::processFailure).
+                        LL_WARNS() << "mHeaderReqQ failed too many times: " << req.mMeshParams << " , skip" << LL_ENDL;
+
+                        LLMutexLock lock(mLoadedMutex);
+                        for (int i = 0; i < LLVolumeLODGroup::NUM_LODS; ++i)
+                        {
+                            mUnavailableQ.push_back(LODRequest(req.mMeshParams, i));
+                        }
                     }
                 }
             }
@@ -4385,15 +4395,17 @@ void LLMeshRepository::shutdown()
     delete mMeshMutex;
     mMeshMutex = NULL;
 
-    LL_INFOS(LOG_MESH) << "Shutting down decomposition system." << LL_ENDL;
-
     if (mDecompThread)
     {
         mDecompThread->shutdown();
         delete mDecompThread;
         mDecompThread = NULL;
     }
+}
 
+void LLMeshRepository::shutdownDecomposition()
+{
+    LL_INFOS(LOG_MESH) << "Shutting down decomposition system." << LL_ENDL;
     LLConvexDecomposition::quitSystem();
 }
 
@@ -4600,7 +4612,7 @@ void LLMeshRepository::notifyLoadedMeshes()
             args["VALUE"] = llformat("%d", meshMaxConcurrentRequests());
             args["MAX"] = llformat("%d", MESH_CONCURRENT_REQUEST_LIMIT);
             args["DEFAULT"] = llformat("%d", mesh_max_concurrent_requests_default);
-            args["DEBUGNAME"] = "MeshMaxConccurrentRequests";
+            args["DEBUGNAME"] = "MeshMaxConcurrentRequests";
             LLNotificationsUtil::add("MeshMaxConcurrentReqTooHigh", args);
             gSavedSettings.setU32("MeshMaxConcurrentRequests", mesh_max_concurrent_requests_default);
         }
@@ -4630,7 +4642,7 @@ void LLMeshRepository::notifyLoadedMeshes()
             args["VALUE"] = llformat("%d", mesh2MaxConcurrentRequests());
             args["MAX"] = llformat("%d", MESH2_CONCURRENT_REQUEST_LIMIT);
             args["DEFAULT"] = llformat("%d", mesh2_max_concurrent_requests_default);
-            args["DEBUGNAME"] = "Mesh2MaxConccurrentRequests";
+            args["DEBUGNAME"] = "Mesh2MaxConcurrentRequests";
             LLNotificationsUtil::add("MeshMaxConcurrentReqTooHigh", args);
             gSavedSettings.setU32("Mesh2MaxConcurrentRequests", mesh2_max_concurrent_requests_default);
         }
@@ -4744,7 +4756,7 @@ void LLMeshRepository::notifyLoadedMeshes()
             // erase from background thread
             mThread->mWorkQueue.post([=, this]()
                 {
-                    LLMutexLock(mThread->mSkinMapMutex);
+                    LLMutexLock skin_lock(mThread->mSkinMapMutex);
                     mThread->mSkinMap.erase(id);
                 });
         }
@@ -5804,41 +5816,8 @@ S32 LLPhysicsDecomp::llcdCallback(const char* status, S32 p1, S32 p2)
     return 1;
 }
 
-bool needTriangles( LLConvexDecomposition *aDC )
-{
-    if( !aDC )
-        return false;
-
-    LLCDParam const  *pParams(0);
-    int nParams = aDC->getParameters( &pParams );
-
-    if( nParams <= 0 )
-        return false;
-
-    for( int i = 0; i < nParams; ++i )
-    {
-        if( pParams[i].mName && strcmp( "nd_AlwaysNeedTriangles", pParams[i].mName ) == 0 )
-        {
-            if( LLCDParam::LLCD_BOOLEAN == pParams[i].mType && pParams[i].mDefault.mBool )
-                return true;
-            else
-                return false;
-        }
-    }
-
-    return false;
-}
-
 void LLPhysicsDecomp::setMeshData(LLCDMeshData& mesh, bool vertex_based)
 {
-    LLConvexDecomposition *pDeComp = LLConvexDecomposition::getInstance();
-
-    if( !pDeComp )
-        return;
-
-    if( vertex_based )
-        vertex_based = !needTriangles( pDeComp );
-
     mesh.mVertexBase = mCurRequest->mPositions[0].mV;
     mesh.mVertexStrideBytes = 12;
     mesh.mNumVertices = static_cast<int>(mCurRequest->mPositions.size());
