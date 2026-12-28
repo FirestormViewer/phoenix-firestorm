@@ -9,6 +9,9 @@
 	<floater.string name="OmnifilterCloneRuleSet">
 		SKLONOWANY ZESTAW REGUŁ
 	</floater.string>
+	<floater.string name="OmnifilterDropNotecardOnly">
+		Tylko notki Omnifiltra mogą być tu upuszczane.
+	</floater.string>
 	<panel name="needle_rule_set_controls">
 		<text name="lbl_ruleset" value="Zest. reguł:" />
 		<layout_stack name="rule_set_buttons_stack">
