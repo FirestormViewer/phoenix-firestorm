@@ -259,6 +259,17 @@ static bool stringHasUrl(const std::string &text)
 static bool stringHasJira(const std::string &text)
 {
     // same as above, but for jiras
+    // They all have a dash and a digit after the project name, and most text doesn't
+    size_t dash = text.find('-');
+    while (dash != std::string::npos && (dash + 1 == text.size() || !LLStringOps::isDigit(text[dash + 1])))
+    {
+        dash = text.find('-', dash + 1);
+    }
+    if (dash == std::string::npos)
+    {
+        return false;
+    }
+
     // <FS:CR> Please make sure to sync these with the items in LLUrlEntryJira::LLUrlEntryJira() if you make a change
     return (text.find("ARVD") != std::string::npos ||
             text.find("BUG") != std::string::npos ||
