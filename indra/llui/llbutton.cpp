@@ -1131,11 +1131,10 @@ void LLButton::draw()
     }
 
     // <FS:Zi> Add checkbox control toggle
-    if(mCheckboxControlPanel)
+    if (mCheckboxControlPanel && mCheckboxControlPanel->getRect() != getLocalRect())
     {
         mCheckboxControlPanel->setOrigin(0,0);
         mCheckboxControlPanel->reshape(getRect().getWidth(),getRect().getHeight());
-        mCheckboxControlPanel->draw();
     }
     // <FS:Zi>
 
