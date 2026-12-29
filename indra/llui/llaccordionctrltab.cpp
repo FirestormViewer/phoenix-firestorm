@@ -474,11 +474,8 @@ void LLAccordionCtrlTab::reshape(S32 width, S32 height, bool called_from_parent 
 {
     LLRect headerRect;
     // <FS:JJ> Outfit folders support
-    S32 indent = llclamp(mHeaderIndent, 0, llmax(0, width - 60));
-    // </FS:JJ>
-
-    // <FS:JJ> Outfit folders support
     // headerRect.setLeftTopAndSize(0, height, width, HEADER_HEIGHT);
+    S32 indent = llclamp(mHeaderIndent, 0, llmax(0, width - 60));
     headerRect.setLeftTopAndSize(indent, height, width - indent, HEADER_HEIGHT);
     // </FS:JJ>
     if (mHeader->getRect() != headerRect)
@@ -492,21 +489,18 @@ void LLAccordionCtrlTab::reshape(S32 width, S32 height, bool called_from_parent 
 
     LLRect childRect;
     // <FS:JJ> Outfit folders support
+    // childRect.setLeftTopAndSize(
+    //     getPaddingLeft(),
+    //     height - getHeaderHeight() - getPaddingTop(),
+    //     width - getPaddingLeft() - getPaddingRight(),
+    //     height - getHeaderHeight() - getPaddingTop() - getPaddingBottom() );
     S32 effective_left = mPaddingLeft + indent;
-    // </FS:JJ>
-
     childRect.setLeftTopAndSize(
-        // <FS:JJ> Outfit folders support
-        // getPaddingLeft(),
         effective_left,
-        // </FS:JJ>
         height - getHeaderHeight() - getPaddingTop(),
-        // <FS:JJ> Outfit folders support
-        // width - getPaddingLeft() - getPaddingRight(),
-        // height - getHeaderHeight() - getPaddingTop() - getPaddingBottom() );
         llmax(0, width - effective_left - getPaddingRight()),
         llmax(0, height - getHeaderHeight() - getPaddingTop() - getPaddingBottom()) );
-        // </FS:JJ>
+    // </FS:JJ>
 
     adjustContainerPanel(childRect);
 }
@@ -1021,21 +1015,20 @@ void LLAccordionCtrlTab::adjustContainerPanel()
     S32 height = getRect().getHeight();
 
     // <FS:JJ> Outfit folders support
+    // LLRect child_rect;
+    // child_rect.setLeftTopAndSize(
+    //     getPaddingLeft(),
+    //     height - getHeaderHeight() - getPaddingTop(),
+    //     width - getPaddingLeft() - getPaddingRight(),
+    //     height - getHeaderHeight() - getPaddingTop() - getPaddingBottom() );
     S32 effective_left = getEffectivePaddingLeft();
-    // </FS:JJ>
     LLRect child_rect;
     child_rect.setLeftTopAndSize(
-        // <FS:JJ> Outfit folders support
-        // getPaddingLeft(),
         effective_left,
-        // </FS:JJ>
         height - getHeaderHeight() - getPaddingTop(),
-        // <FS:JJ> Outfit folders support
-        // width - getPaddingLeft() - getPaddingRight(),
-        // height - getHeaderHeight() - getPaddingTop() - getPaddingBottom() );
         llmax(0, width - effective_left - getPaddingRight()),
         llmax(0, height - getHeaderHeight() - getPaddingTop() - getPaddingBottom()) );
-        // </FS:JJ>
+    // </FS:JJ>
 
     adjustContainerPanel(child_rect);
 }
@@ -1126,20 +1119,18 @@ void LLAccordionCtrlTab::onScrollPosChangeCallback(S32, LLScrollbar*)
     S32 height = getRect().getHeight();
 
     // <FS:JJ> Outfit folders support
+    // child_rect.setLeftTopAndSize(
+    //     getPaddingLeft(),
+    //     height - getHeaderHeight() - getPaddingTop(),
+    //     width - getPaddingLeft() - getPaddingRight(),
+    //     height - getHeaderHeight() - getPaddingTop() - getPaddingBottom() );
     S32 effective_left = getEffectivePaddingLeft();
-    // </FS:JJ>
     child_rect.setLeftTopAndSize(
-        // <FS:JJ> Outfit folders support
-        // getPaddingLeft(),
         effective_left,
-        // </FS:JJ>
         height - getHeaderHeight() - getPaddingTop(),
-        // <FS:JJ> Outfit folders support
-        // width - getPaddingLeft() - getPaddingRight(),
-        // height - getHeaderHeight() - getPaddingTop() - getPaddingBottom() );
         llmax(0, width - effective_left - getPaddingRight()),
         llmax(0, height - getHeaderHeight() - getPaddingTop() - getPaddingBottom()) );
-        // </FS:JJ>
+    // </FS:JJ>
 
     updateLayout(child_rect);
 }
@@ -1182,20 +1173,18 @@ void LLAccordionCtrlTab::draw()
         S32 height = getRect().getHeight();
 
         // <FS:JJ> Outfit folders support
+        // child_rect.setLeftTopAndSize(
+        //     getPaddingLeft(),
+        //     height - getHeaderHeight() - getPaddingTop(),
+        //     width - getPaddingLeft() - getPaddingRight(),
+        //     height - getHeaderHeight() - getPaddingTop() - getPaddingBottom());
         S32 effective_left = getEffectivePaddingLeft();
-        // </FS:JJ>
         child_rect.setLeftTopAndSize(
-            // <FS:JJ> Outfit folders support
-            // getPaddingLeft(),
             effective_left,
-            // </FS:JJ>
             height - getHeaderHeight() - getPaddingTop(),
-            // <FS:JJ> Outfit folders support
-            // width - getPaddingLeft() - getPaddingRight(),
-            // height - getHeaderHeight() - getPaddingTop() - getPaddingBottom());
             llmax(0, width - effective_left - getPaddingRight()),
             llmax(0, height - getHeaderHeight() - getPaddingTop() - getPaddingBottom()));
-            // </FS:JJ>
+        // </FS:JJ>
 
         LLLocalClipRect clip(child_rect);
         drawChild(root_rect,mContainerPanel);

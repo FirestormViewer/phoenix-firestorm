@@ -171,6 +171,9 @@ public:
 
 
     virtual void getCurrentCategories(uuid_vec_t& vcur) = 0;
+    // <FS:JJ> Outfit folders support
+    virtual void reconcileCategories() {}
+    // </FS:JJ>
     virtual void updateAddedCategory(LLUUID cat_id) = 0;
     virtual void updateRemovedCategory(LLUUID cat_id) = 0;
     virtual void updateChangedCategoryName(LLViewerInventoryCategory *cat, std::string name) = 0;
@@ -208,6 +211,8 @@ public:
     static S32  getFolderDepth(const LLUUID& cat_id, const LLUUID& root_id);
     static std::string getFolderPathLabel(const LLUUID& cat_id, const LLUUID& root_id);
     static void countFolderContents(const LLUUID& folder_id, S32& out_outfits, S32& out_subfolders);
+    static bool isFolderKnownEmpty(const LLUUID& folder_id);
+    static bool areSubfoldersComplete(const LLUUID& folder_id);
     static bool canMoveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id, std::string& tooltip_msg);
     static bool moveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id);
     static bool getCanRemoveOutfitFolder(const LLUUID& folder_id);
@@ -421,6 +426,7 @@ public:
     virtual void draw();
     virtual bool handleToolTip(S32 x, S32 y, MASK mask);
     // <FS:JJ> Outfit folders support
+    virtual void reshape(S32 width, S32 height, bool called_from_parent = true);
     virtual bool handleMouseDown(S32 x, S32 y, MASK mask);
     virtual bool handleHover(S32 x, S32 y, MASK mask);
     virtual bool handleMouseUp(S32 x, S32 y, MASK mask);
@@ -461,7 +467,11 @@ public:
     LLOutfitAccordionCtrlTab(const LLOutfitAccordionCtrlTab::Params &p)
         : LLAccordionCtrlTab(p),
           mFolderID(p.cat_id)
-    {}
+    // <FS:JJ> Outfit folders support
+    {
+        mAutoOpenTimer.stop();
+    }
+    // </FS:JJ>
     friend class LLUICtrlFactory;
 
     void updateTitleColor();
@@ -487,6 +497,7 @@ public:
     S32  mDragStartY = 0;
     S32  mDepth = 0;
     U32  mDragHoverFrame = 0;
+    U32  mAutoOpenHoverFrame = 0;
     U32  mFilterGeneration = 0;
     LLFrameTimer mAutoOpenTimer;
     // </FS:JJ>
@@ -578,6 +589,9 @@ private:
     //void computeDifference(const LLInventoryModel::cat_array_t& vcats, uuid_vec_t& vadded, uuid_vec_t& vremoved);
 
     void getCurrentCategories(uuid_vec_t& vcur);
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ void reconcileCategories();
+    // </FS:JJ>
 
     /**
      * Updates tab displaying outfit identified by category_id.

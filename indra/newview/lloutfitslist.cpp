@@ -107,8 +107,8 @@ static constexpr S32 OUTFIT_SORT_NEWEST_FIRST     = 0x2;
 // </FS:TP>
 
 // <FS:JJ> Outfit folders support
-static constexpr S32 OUTFIT_FOLDER_INDENT_STEP = 14;
-static constexpr S32 OUTFIT_FOLDER_INDENT_MAX  = 140;
+static constexpr S32 OUTFIT_FOLDER_INDENT_STEP = 8;
+static constexpr S32 OUTFIT_FOLDER_INDENT_MAX  = 80;
 static constexpr F32 OUTFIT_FOLDER_AUTO_OPEN_SEC = 0.8f;
 
 // Per-sort memoization cache for ancestor paths inside LLOutfitsList::sortOutfits().
@@ -409,21 +409,20 @@ bool LLOutfitsList::postBuild()
 void LLOutfitsList::initComparator()
 {
     S32 mode = gSavedSettings.getS32("FSOutfitListSortOrder");
-    // <FS:JJ> Outfit folders support
-    // // <FS:TP> [FIRE-36105] FSOutfitListSortOrder is a bitmask so
-    // // favorites-to-top and newest-first can be combined independently
-    // // if (mode == 0)
-    // // {
-    // //     mAccordion->setComparator(&OUTFIT_TAB_NAME_COMPARATOR);
-    // // }
-    // // else
-    // // {
-    // //     mAccordion->setComparator(&OUTFIT_TAB_FAV_COMPARATOR);
-    // // }
-    // </FS:JJ>
+    // <FS:TP> [FIRE-36105] FSOutfitListSortOrder is a bitmask so
+    // favorites-to-top and newest-first can be combined independently
+    // if (mode == 0)
+    // {
+    //     mAccordion->setComparator(&OUTFIT_TAB_NAME_COMPARATOR);
+    // }
+    // else
+    // {
+    //     mAccordion->setComparator(&OUTFIT_TAB_FAV_COMPARATOR);
+    // }
     bool favorites_to_top = (mode & OUTFIT_SORT_FAVORITES_TO_TOP) != 0;
     bool newest_first = (mode & OUTFIT_SORT_NEWEST_FIRST) != 0;
 
+    // <FS:JJ> Outfit folders support
     const LLAccordionCtrl::LLTabComparator* outfit_comp = &OUTFIT_TAB_NAME_COMPARATOR;
     if (newest_first && favorites_to_top)
     {
@@ -440,12 +439,15 @@ void LLOutfitsList::initComparator()
 
     mTreeComparator.configure(outfit_comp, getShowFolders(), favorites_to_top, getMyOutfitsUUID());
     mAccordion->setComparator(&mTreeComparator);
+    // </FS:JJ>
+    // </FS:TP>
     sortOutfits();
 }
 
+// <FS:JJ> Outfit folders support
 bool LLOutfitsList::handleKeyHere(KEY key, MASK mask)
 {
-    if (mSelectedFolderUUID.notNull() && mask == MASK_NONE)
+    if (getShowFolders() && mSelectedFolderUUID.notNull() && mask == MASK_NONE)
     {
         if (key == KEY_F2)
         {
@@ -458,9 +460,6 @@ bool LLOutfitsList::handleKeyHere(KEY key, MASK mask)
             return true;
         }
     }
-    // <FS:JJ> Outfit folders support
-    // // </FS:TP>
-    // sortOutfits();
     return LLOutfitListBase::handleKeyHere(key, mask);
 }
 
@@ -543,7 +542,7 @@ bool LLOutfitsList::handleRightMouseDown(S32 x, S32 y, MASK mask)
     }
 
     const LLUUID root_id = getMyOutfitsUUID();
-    if (mFolderMenu && root_id.notNull() && mAccordion)
+    if (getShowFolders() && mFolderMenu && root_id.notNull() && mAccordion)
     {
         S32 ax = 0, ay = 0;
         localPointToOtherView(x, y, &ax, &ay, mAccordion);
@@ -560,6 +559,10 @@ bool LLOutfitsList::handleRightMouseDown(S32 x, S32 y, MASK mask)
 
 LLUUID LLOutfitsList::getCurrentFolderUUID() const
 {
+    if (!getShowFolders())
+    {
+        return getMyOutfitsUUID();
+    }
     if (mSelectedFolderUUID.notNull())
     {
         const LLViewerInventoryCategory* folder_cat = gInventory.getCategory(mSelectedFolderUUID);
@@ -569,8 +572,8 @@ LLUUID LLOutfitsList::getCurrentFolderUUID() const
         }
     }
     return LLOutfitListBase::getCurrentFolderUUID();
-    // </FS:JJ>
 }
+// </FS:JJ>
 
 //virtual
 void LLOutfitsList::onOpen(const LLSD& info)
@@ -603,6 +606,9 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
         // // Assume a subfolder that contains or will contain outfits, track it
         // const LLUUID outfits = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
         // mCategoriesObserver->addCategory(cat_id, [this, outfits]()
+        // {
+        //     observerCallback(outfits);
+        // });
         const LLUUID outfits = getMyOutfitsUUID();
         if (mFoldersMap.find(cat_id) != mFoldersMap.end())
         {
@@ -630,10 +636,8 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
         mAccordion->addCollapsibleCtrl(folder_tab);
 
         if (!mCategoriesObserver->addCategory(cat_id, [this, outfits]()
-        // </FS:JJ>
         {
             observerCallback(outfits);
-        // <FS:JJ> Outfit folders support
         }))
         {
             mAccordion->removeCollapsibleCtrl(folder_tab);
@@ -648,22 +652,24 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
         folder_tab->setFocusReceivedCallback([this, cat_id](LLFocusableElement*)
         {
             selectOrgFolder(cat_id);
-        // </FS:JJ>
         });
-        // <FS:JJ> Outfit folders support
         folder_tab->setDropDownStateChangedCallback([this, cat_id](LLUICtrl*, const LLSD& val)
         {
             onOrgFolderToggled(cat_id, val.asBoolean());
         });
 
         folder_tab->setVisible(getShowFolders());
+        if (!gInventory.isCategoryComplete(cat_id))
+        {
+            cat->fetch();
+        }
         return;
     }
 
     if (mOutfitsMap.find(cat_id) != mOutfitsMap.end())
     {
-        // </FS:JJ>
         return;
+        // </FS:JJ>
     }
 
     std::string name = cat->getName();
@@ -677,7 +683,14 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
     // </FS:JJ>
     LLWearableItemsList* wearable_list = LLUICtrlFactory::create<LLWearableItemsList>(tab_params.wearable_list);
     wearable_list->setDoubleClickCallback(boost::bind(&LLOutfitsList::onDoubleClick, this, wearable_list)); // <FS:Ansariel> FIRE-22484: Double-click wear in outfits list
-    wearable_list->setShape(tab->getLocalRect());
+    // <FS:JJ> Outfit folders support
+    // wearable_list->setShape(tab->getLocalRect());
+    // Use compact initial height instead of LLAccordionCtrlTab's default 200px ctor height
+    // so expanding an empty outfit does not leave a large blank gap.
+    LLRect list_rect = tab->getLocalRect();
+    list_rect.mBottom = list_rect.mTop - 20;
+    wearable_list->setShape(list_rect);
+    // </FS:JJ>
     tab->addChild(wearable_list);
 
     tab->setName(name);
@@ -937,42 +950,38 @@ void LLOutfitsList::onSetSelectedOutfitByUUID(const LLUUID& outfit_uuid)
     // for (outfits_map_t::iterator iter = mOutfitsMap.begin();
     //         iter != mOutfitsMap.end();
     //         ++iter)
-    auto iter = mOutfitsMap.find(outfit_uuid);
-    if (iter == mOutfitsMap.end())
-    // </FS:JJ>
-    {
-        // <FS:JJ> Outfit folders support
-        // if (outfit_uuid == iter->first)
-        // {
-        //     LLOutfitAccordionCtrlTab* tab = iter->second;
-        //     if (!tab) continue;
-        //
-        //     LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
-        //     if (!list) continue;
-        return;
-    }
-        // </FS:JJ>
-
-    // <FS:JJ> Outfit folders support
+    // {
+    //     if (outfit_uuid == iter->first)
+    //     {
+    //         LLOutfitAccordionCtrlTab* tab = iter->second;
+    //         if (!tab) continue;
+    //
+    //         LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
+    //         if (!list) continue;
+    //
     //         tab->setFocus(true);
     //         ChangeOutfitSelection(list, outfit_uuid);
+    //
+    //         tab->changeOpenClose(false);
+    //     }
+    // }
+    auto iter = mOutfitsMap.find(outfit_uuid);
+    if (iter == mOutfitsMap.end())
+    {
+        return;
+    }
+
     LLOutfitAccordionCtrlTab* tab = iter->second;
     if (!tab)
     {
         return;
     }
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //         tab->changeOpenClose(false);
-    //     }
     LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
     if (!list)
     {
         return;
-    // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
 
     expandAncestorFolders(outfit_uuid);
     updateFolderVisibility();
@@ -981,7 +990,7 @@ void LLOutfitsList::onSetSelectedOutfitByUUID(const LLUUID& outfit_uuid)
     ChangeOutfitSelection(list, outfit_uuid);
 
     tab->changeOpenClose(false);
-// </FS:JJ>
+    // </FS:JJ>
 }
 
 void LLOutfitListBase::onAction(const LLSD& userdata)
@@ -1131,7 +1140,23 @@ void LLOutfitsList::updateChangedCategoryName(LLViewerInventoryCategory *cat, st
         return;
     }
 
+    const LLUUID cat_id = cat->getUUID();
+    const bool is_outfit = isOutfitFolder(cat);
+    // Reclassify legacy FT_NONE categories if fetching their contents flipped isOutfitFolder().
+    if (is_outfit && mFoldersMap.find(cat_id) != mFoldersMap.end())
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        return;
+    }
+    if (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && mOutfitsMap.find(cat_id) != mOutfitsMap.end())
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        return;
+    }
     // </FS:JJ>
+
     outfits_map_t::iterator outfits_iter = mOutfitsMap.find(cat->getUUID());
     if (outfits_iter != mOutfitsMap.end())
     {
@@ -1170,7 +1195,10 @@ void LLOutfitsList::resetItemSelection(LLWearableItemsList* list, const LLUUID& 
     // If filtering was applied while tab was collapsed, item visibility is updated but the parent tab height might not be updated.
     // Force rearrange to recompute the height, when tab is expanded.
     static LLCachedControl<bool> show_all_items(gSavedSettings, "OutfitListFilterFullList", 1);
-    if (!show_all_items)
+    // <FS:JJ> Outfit folders support
+    // if (!show_all_items)
+    if (!show_all_items || list->size() == 0)
+    // </FS:JJ>
     {
         outfits_map_t::const_iterator tab_iter = mOutfitsMap.find(category_id);
         if (tab_iter != mOutfitsMap.end())
@@ -1475,26 +1503,22 @@ void LLOutfitsList::onCOFChanged()
 
 void LLOutfitsList::getCurrentCategories(uuid_vec_t& vcur)
 {
-    // <FS:JJ> Outfit folders support
-    // // Creating a vector of currently displayed sub-categories UUIDs.
-    // Include both outfit categories and organization subfolders so
-    // refreshList() tracks additions/removals of subfolders properly.
-    // </FS:JJ>
+    // Creating a vector of currently displayed sub-categories UUIDs.
     for (outfits_map_t::const_iterator iter = mOutfitsMap.begin();
         iter != mOutfitsMap.end();
-        // <FS:JJ> Outfit folders support
-        // iter++)
-        ++iter)
+        iter++)
     {
         vcur.push_back((*iter).first);
     }
+    // <FS:JJ> Outfit folders support
+    // Include organization subfolders so refreshList() tracks their additions/removals.
     for (outfits_map_t::const_iterator iter = mFoldersMap.begin();
         iter != mFoldersMap.end();
         ++iter)
-        // </FS:JJ>
     {
         vcur.push_back((*iter).first);
     }
+    // </FS:JJ>
 }
 
 
@@ -1503,11 +1527,17 @@ void LLOutfitsList::sortOutfits()
     // <FS:TP> [FIRE-36105] Prime the per-sort outfit-date cache so a
     // date-based comparator only walks each outfit's items once.
     std::unordered_map<LLUUID, time_t> date_cache;
+    // <FS:JJ> Outfit folders support
     std::unordered_map<LLUUID, uuid_vec_t> path_cache;
+    // </FS:JJ>
     sOutfitDateCache = &date_cache;
+    // <FS:JJ> Outfit folders support
     sAncestorPathCache = &path_cache;
+    // </FS:JJ>
     mAccordion->sort();
+    // <FS:JJ> Outfit folders support
     sAncestorPathCache = nullptr;
+    // </FS:JJ>
     sOutfitDateCache = nullptr;
     // </FS:TP>
     // <FS:JJ> Outfit folders support
@@ -1515,90 +1545,201 @@ void LLOutfitsList::sortOutfits()
     // </FS:JJ>
 }
 
+// <FS:TP> [FIRE-36105] Called whenever a tracked outfit's contents change
+// (see updateAddedCategory(), above). Only matters for newest-first sorting:
+// that's the only comparator whose result for a given tab can change after
+// the tab was added, since a newly created outfit doesn't have a resolvable
+// creation date (see get_outfit_tab_creation_date()) until it actually has
+// items in it. Alphabetical/favorite-based sorting is settled the moment the
+// tab is added and doesn't need a resort here.
+void LLOutfitsList::onOutfitItemsChanged(const LLUUID& cat_id)
+{
+    S32 mode = gSavedSettings.getS32("FSOutfitListSortOrder");
+    if (mode & OUTFIT_SORT_NEWEST_FIRST)
+    {
+        sortOutfits();
+    }
+}
+// </FS:TP>
+
+void LLOutfitsList::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id)
+{
+    LLOutfitAccordionCtrlTab* tab = dynamic_cast<LLOutfitAccordionCtrlTab*>(ctrl);
+    // <FS:JJ> Outfit folders support
+    // if (mOutfitMenu && is_tab_header_clicked(tab, y) && cat_id.notNull())
+    if (!tab || !is_tab_header_clicked(tab, y) || cat_id.isNull())
+    {
+        return;
+    }
+
+    // Focus tab header to trigger tab selection change.
+    LLUICtrl* header = tab->findChild<LLUICtrl>("dd_header");
+    if (header)
+    {
+        header->setFocus(true);
+    }
+
+    uuid_vec_t selected_uuids;
+    selected_uuids.push_back(cat_id);
+    if (tab->isOrgFolder() && mFolderMenu)
+    {
+        selectOrgFolder(cat_id);
+        mFolderMenu->show(ctrl, selected_uuids, x, y);
+    }
+    else if (mOutfitMenu)
+    {
+        mOutfitMenu->show(ctrl, selected_uuids, x, y);
+    }
+    // </FS:JJ>
+}
+
+void LLOutfitsList::handleInvFavColorChange()
+{
+    for (outfits_map_t::iterator iter = mOutfitsMap.begin();
+        iter != mOutfitsMap.end();
+        ++iter)
+    {
+        if (!iter->second) continue;
+        LLOutfitAccordionCtrlTab* tab = iter->second;
+
+        // refresh font color
+        tab->setFavorite(tab->getFavorite());
+    }
+    // <FS:JJ> Outfit folders support
+    for (auto& pair : mFoldersMap)
+    {
+        if (pair.second)
+        {
+            pair.second->setFavorite(pair.second->getFavorite());
+        }
+    }
+    // </FS:JJ>
+}
+
+void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
+{
+    std::string sort_data = userdata.asString();
+    if (sort_data == "favorites_to_top")
+    {
+        // <FS:TP> [FIRE-36105] FSOutfitListSortOrder is a bitmask so
+        // favorites-to-top and newest-first can be combined independently
+        // at the moment this is a toggle
+        // S32 val = gSavedSettings.getS32("OutfitListSortOrder");
+        // gSavedSettings.setS32("OutfitListSortOrder", (val ? 0 : 1));
+        // this one's a toggle, independent of the alphabetical/newest-first choice
+        S32 val = gSavedSettings.getS32("FSOutfitListSortOrder");
+        gSavedSettings.setS32("FSOutfitListSortOrder", val ^ OUTFIT_SORT_FAVORITES_TO_TOP);
+
+        initComparator();
+    }
+    else if (sort_data == "alphabetical" || sort_data == "newest_first")
+    {
+        // these two are mutually exclusive, so set/clear the bit rather than toggling it
+        S32 val = gSavedSettings.getS32("FSOutfitListSortOrder");
+        if (sort_data == "newest_first")
+        {
+            val |= OUTFIT_SORT_NEWEST_FIRST;
+        }
+        else
+        {
+            val &= ~OUTFIT_SORT_NEWEST_FIRST;
+        }
+        gSavedSettings.setS32("FSOutfitListSortOrder", val);
+
+        initComparator();
+    }
+    // </FS:TP>
+    else if (sort_data == "show_entire_outfit")
+    {
+        bool new_val = !gSavedSettings.getBOOL("OutfitListFilterFullList");
+        gSavedSettings.setBOOL("OutfitListFilterFullList", new_val);
+
+        if (!getFilterSubString().empty())
+        {
+            for (outfits_map_t::value_type& outfit : mOutfitsMap)
+            {
+                LLOutfitAccordionCtrlTab* tab = outfit.second;
+                const LLUUID& category_id = outfit.first;
+                if (!tab) continue;
+
+                LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
+                if (list)
+                {
+                    list->setForceRefresh(true);
+                    list->setForceShowingUnmatchedItems(new_val, tab->getDisplayChildren());
+                }
+                applyFilterToTab(category_id, tab, getFilterSubString());
+            }
+            mAccordion->arrange();
+        }
+    }
+    // <FS:JJ> Outfit folders support
+    else if (sort_data == "show_folders")
+    {
+        gSavedSettings.setBOOL("FSOutfitsShowFolders", !gSavedSettings.getBOOL("FSOutfitsShowFolders"));
+    }
+    // </FS:JJ>
+}
+
 // <FS:JJ> Outfit folders support
-// // <FS:TP> [FIRE-36105] Called whenever a tracked outfit's contents change
-// // (see updateAddedCategory(), above). Only matters for newest-first sorting:
-// // that's the only comparator whose result for a given tab can change after
-// // the tab was added, since a newly created outfit doesn't have a resolvable
-// // creation date (see get_outfit_tab_creation_date()) until it actually has
-// // items in it. Alphabetical/favorite-based sorting is settled the moment the
-// // tab is added and doesn't need a resort here.
-// void LLOutfitsList::onOutfitItemsChanged(const LLUUID& cat_id)
+void LLOutfitsList::reconcileCategories()
+{
+    uuid_vec_t to_reclassify;
+    for (const auto& pair : mFoldersMap)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        if (cat && isOutfitFolder(cat))
+        {
+            to_reclassify.push_back(pair.first);
+        }
+    }
+    for (const auto& pair : mOutfitsMap)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
+        {
+            to_reclassify.push_back(pair.first);
+        }
+    }
+    for (const LLUUID& id : to_reclassify)
+    {
+        updateRemovedCategory(id);
+    }
+}
+
 void LLOutfitsList::refreshHierarchy()
-// </FS:JJ>
 {
     updateFolderCountsAndLabels();
     updateFolderVisibility();
 }
-// <FS:JJ> Outfit folders support
-// // </FS:TP>
-// </FS:JJ>
 
-// <FS:JJ> Outfit folders support
-// void LLOutfitsList::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id)
 void LLOutfitsList::updateFolderCountsAndLabels()
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // LLOutfitAccordionCtrlTab* tab = dynamic_cast<LLOutfitAccordionCtrlTab*>(ctrl);
-    // if (mOutfitMenu && is_tab_header_clicked(tab, y) && cat_id.notNull())
     const LLUUID root_id = getMyOutfitsUUID();
     std::unordered_map<LLUUID, S32> counts;
 
     if (root_id.notNull())
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // // Focus tab header to trigger tab selection change.
-        // LLUICtrl* header = tab->findChild<LLUICtrl>("dd_header");
-        // if (header)
         uuid_vec_t path;
         for (const auto& pair : mOutfitsMap)
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // header->setFocus(true);
             buildAncestorPath(pair.first, root_id, path);
             // Exclude the outfit itself (path.back()) so only ancestor folders accumulate counts.
             for (size_t i = 0; i + 1 < path.size(); ++i)
             {
                 counts[path[i]]++;
             }
-            // </FS:JJ>
         }
-// <FS:JJ> Outfit folders support
-//
-//         uuid_vec_t selected_uuids;
-//         selected_uuids.push_back(cat_id);
-//         mOutfitMenu->show(ctrl, selected_uuids, x, y);
-// </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-// }
-// </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-// void LLOutfitsList::handleInvFavColorChange()
-// {
-    // for (outfits_map_t::iterator iter = mOutfitsMap.begin();
-    //     iter != mOutfitsMap.end();
-    //     ++iter)
     std::string cur_filter = getFilterSubString();
     LLStringUtil::toUpper(cur_filter);
 
     for (auto& pair : mFoldersMap)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // if (!iter->second) continue;
-        // LLOutfitAccordionCtrlTab* tab = iter->second;
         LLOutfitAccordionCtrlTab* tab = pair.second;
         if (!tab) continue;
-        // </FS:JJ>
 
-        // <FS:JJ> Outfit folders support
-        // // refresh font color
-        // tab->setFavorite(tab->getFavorite());
         S32 count = 0;
         auto cit = counts.find(pair.first);
         if (cit != counts.end())
@@ -1618,34 +1759,14 @@ void LLOutfitsList::updateFolderCountsAndLabels()
             }
         }
         tab->setTitle(label);
-        // </FS:JJ>
     }
 }
 
-// <FS:JJ> Outfit folders support
-// void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
 void LLOutfitsList::updateFolderVisibility()
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // std::string sort_data = userdata.asString();
-    // if (sort_data == "favorites_to_top")
     if (!mAccordion)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // // <FS:TP> [FIRE-36105] FSOutfitListSortOrder is a bitmask so
-        // // favorites-to-top and newest-first can be combined independently
-        // // at the moment this is a toggle
-        // // S32 val = gSavedSettings.getS32("OutfitListSortOrder");
-        // // gSavedSettings.setS32("OutfitListSortOrder", (val ? 0 : 1));
-        // // this one's a toggle, independent of the alphabetical/newest-first choice
-        // S32 val = gSavedSettings.getS32("FSOutfitListSortOrder");
-        // gSavedSettings.setS32("FSOutfitListSortOrder", val ^ OUTFIT_SORT_FAVORITES_TO_TOP);
-        //
-        // initComparator();
         return;
-        // </FS:JJ>
     }
 
     const bool show_folders = getShowFolders();
@@ -1668,6 +1789,10 @@ void LLOutfitsList::updateFolderVisibility()
             if (LLOutfitAccordionCtrlTab* tab = pair.second)
             {
                 tab->setHeaderIndent(0);
+                if (!filtering)
+                {
+                    tab->setVisible(true);
+                }
             }
         }
         mAccordion->arrange();
@@ -1770,6 +1895,10 @@ void LLOutfitsList::updateFolderVisibility()
 
 void LLOutfitsList::handleShowFoldersChanged()
 {
+    if (!getShowFolders())
+    {
+        clearOrgFolderSelection();
+    }
     initComparator();
 }
 
@@ -1849,137 +1978,7 @@ void LLOutfitsList::expandAncestorFolders(const LLUUID& cat_id)
         }
     }
 }
-
-// <FS:TP> [FIRE-36105] Called whenever a tracked outfit's contents change
-// (see updateAddedCategory(), above). Only matters for newest-first sorting:
-// that's the only comparator whose result for a given tab can change after
-// the tab was added, since a newly created outfit doesn't have a resolvable
-// creation date (see get_outfit_tab_creation_date()) until it actually has
-// items in it. Alphabetical/favorite-based sorting is settled the moment the
-// tab is added and doesn't need a resort here.
-void LLOutfitsList::onOutfitItemsChanged(const LLUUID& cat_id)
-{
-    S32 mode = gSavedSettings.getS32("FSOutfitListSortOrder");
-    if (mode & OUTFIT_SORT_NEWEST_FIRST)
-    {
-        sortOutfits();
-    }
-}
-// </FS:TP>
-
-void LLOutfitsList::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id)
-{
-    LLOutfitAccordionCtrlTab* tab = dynamic_cast<LLOutfitAccordionCtrlTab*>(ctrl);
-    if (!tab || !is_tab_header_clicked(tab, y) || cat_id.isNull())
-    {
-        return;
-    }
-
-    // Focus tab header to trigger tab selection change.
-    LLUICtrl* header = tab->findChild<LLUICtrl>("dd_header");
-    if (header)
-    {
-        header->setFocus(true);
-    }
-
-    uuid_vec_t selected_uuids;
-    selected_uuids.push_back(cat_id);
-    if (tab->isOrgFolder() && mFolderMenu)
-    {
-        selectOrgFolder(cat_id);
-        mFolderMenu->show(ctrl, selected_uuids, x, y);
-    }
-    else if (mOutfitMenu)
-    {
-        mOutfitMenu->show(ctrl, selected_uuids, x, y);
-    }
-}
-
-void LLOutfitsList::handleInvFavColorChange()
-{
-    for (outfits_map_t::iterator iter = mOutfitsMap.begin();
-        iter != mOutfitsMap.end();
-        ++iter)
-    {
-        if (!iter->second) continue;
-        LLOutfitAccordionCtrlTab* tab = iter->second;
-
-        // refresh font color
-        tab->setFavorite(tab->getFavorite());
-    }
-    for (auto& pair : mFoldersMap)
-    {
-        if (pair.second)
-        {
-            pair.second->setFavorite(pair.second->getFavorite());
-        }
-    }
-}
-
-void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
-{
-    std::string sort_data = userdata.asString();
-    if (sort_data == "favorites_to_top")
-    {
-        // <FS:TP> [FIRE-36105] FSOutfitListSortOrder is a bitmask so
-        // favorites-to-top and newest-first can be combined independently
-        // at the moment this is a toggle
-        // S32 val = gSavedSettings.getS32("OutfitListSortOrder");
-        // gSavedSettings.setS32("OutfitListSortOrder", (val ? 0 : 1));
-        // this one's a toggle, independent of the alphabetical/newest-first choice
-        S32 val = gSavedSettings.getS32("FSOutfitListSortOrder");
-        gSavedSettings.setS32("FSOutfitListSortOrder", val ^ OUTFIT_SORT_FAVORITES_TO_TOP);
-
-        initComparator();
-    }
-    else if (sort_data == "alphabetical" || sort_data == "newest_first")
-    {
-        // these two are mutually exclusive, so set/clear the bit rather than toggling it
-        S32 val = gSavedSettings.getS32("FSOutfitListSortOrder");
-        if (sort_data == "newest_first")
-        {
-            val |= OUTFIT_SORT_NEWEST_FIRST;
-        }
-        else
-        {
-            val &= ~OUTFIT_SORT_NEWEST_FIRST;
-        }
-        gSavedSettings.setS32("FSOutfitListSortOrder", val);
-
-        initComparator();
-    }
-    // </FS:TP>
-    else if (sort_data == "show_entire_outfit")
-    {
-        bool new_val = !gSavedSettings.getBOOL("OutfitListFilterFullList");
-        gSavedSettings.setBOOL("OutfitListFilterFullList", new_val);
-
-        if (!getFilterSubString().empty())
-        {
-            for (outfits_map_t::value_type& outfit : mOutfitsMap)
-            {
-                LLOutfitAccordionCtrlTab* tab = outfit.second;
-                const LLUUID& category_id = outfit.first;
-                if (!tab) continue;
-
-                LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
-                if (list)
-                {
-                    list->setForceRefresh(true);
-                    list->setForceShowingUnmatchedItems(new_val, tab->getDisplayChildren());
-                }
-                applyFilterToTab(category_id, tab, getFilterSubString());
-            }
-            mAccordion->arrange();
-        }
-    }
-    // <FS:JJ> Outfit folders support
-    else if (sort_data == "show_folders")
-    {
-        gSavedSettings.setBOOL("FSOutfitsShowFolders", !gSavedSettings.getBOOL("FSOutfitsShowFolders"));
-    }
-    // </FS:JJ>
-}
+// </FS:JJ>
 
 LLToggleableMenu* LLOutfitsList::getSortMenu()
 {
@@ -2028,12 +2027,6 @@ LLOutfitListBase::~LLOutfitListBase()
     delete mOutfitMenu;
     delete mGearMenu;
 
-    // <FS:JJ> Outfit folders support
-    // if (gInventory.containsObserver(mCategoriesObserver))
-    // {
-    //     gInventory.removeObserver(mCategoriesObserver);
-    // }
-    // delete mCategoriesObserver;
     if (gInventory.containsObserver(mCategoriesObserver))
     {
         gInventory.removeObserver(mCategoriesObserver);
@@ -2087,35 +2080,10 @@ void LLOutfitListBase::observerCallback(const LLUUID& category_id)
     refreshList(category_id);
 }
 
-LLUUID LLOutfitListBase::getMyOutfitsUUID()
-{
-    return gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
-}
-
-LLUUID LLOutfitListBase::getCurrentFolderUUID() const
-{
-    const LLUUID root_id = getMyOutfitsUUID();
-    if (mSelectedOutfitUUID.notNull())
-    {
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(mSelectedOutfitUUID);
-        if (cat && cat->getParentUUID().notNull())
-        {
-            const LLViewerInventoryCategory* parent = gInventory.getCategory(cat->getParentUUID());
-            if (parent && isOutfitSubfolder(parent))
-            {
-                return parent->getUUID();
-            }
-        }
-    }
-    return root_id;
-}
-
-bool LLOutfitListBase::getShowFolders()
-{
-    return gSavedSettings.getBOOL("FSOutfitsShowFolders");
-}
-
+// <FS:JJ> Outfit folders support
+// bool LLOutfitListBase::isOutfitFolder(LLViewerInventoryCategory* cat) const
 bool LLOutfitListBase::isOutfitFolder(const LLViewerInventoryCategory* cat)
+// </FS:JJ>
 {
     if (!cat)
     {
@@ -2146,6 +2114,39 @@ bool LLOutfitListBase::isOutfitFolder(const LLViewerInventoryCategory* cat)
         }
     }
     return false;
+}
+
+// <FS:JJ> Outfit folders support
+LLUUID LLOutfitListBase::getMyOutfitsUUID()
+{
+    return gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+}
+
+LLUUID LLOutfitListBase::getCurrentFolderUUID() const
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (!getShowFolders())
+    {
+        return root_id;
+    }
+    if (mSelectedOutfitUUID.notNull())
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(mSelectedOutfitUUID);
+        if (cat && cat->getParentUUID().notNull())
+        {
+            const LLViewerInventoryCategory* parent = gInventory.getCategory(cat->getParentUUID());
+            if (parent && isOutfitSubfolder(parent))
+            {
+                return parent->getUUID();
+            }
+        }
+    }
+    return root_id;
+}
+
+bool LLOutfitListBase::getShowFolders()
+{
+    return gSavedSettings.getBOOL("FSOutfitsShowFolders");
 }
 
 bool LLOutfitListBase::isUnderMyOutfits(const LLUUID& cat_id)
@@ -2249,6 +2250,40 @@ void LLOutfitListBase::countFolderContents(const LLUUID& folder_id, S32& out_out
             ++out_subfolders;
         }
     }
+}
+
+bool LLOutfitListBase::isFolderKnownEmpty(const LLUUID& folder_id)
+{
+    if (folder_id.isNull() || !gInventory.isCategoryComplete(folder_id))
+    {
+        return false;
+    }
+    LLInventoryModel::cat_array_t* cats = nullptr;
+    LLInventoryModel::item_array_t* items = nullptr;
+    gInventory.getDirectDescendentsOf(folder_id, cats, items);
+    return (!cats || cats->empty()) && (!items || items->empty());
+}
+
+bool LLOutfitListBase::areSubfoldersComplete(const LLUUID& folder_id)
+{
+    if (folder_id.isNull() || !gInventory.isCategoryComplete(folder_id))
+    {
+        return false;
+    }
+
+    LLInventoryModel::cat_array_t cats;
+    LLInventoryModel::item_array_t items;
+    LLIsType is_category(LLAssetType::AT_CATEGORY);
+    gInventory.collectDescendentsIf(folder_id, cats, items, LLInventoryModel::EXCLUDE_TRASH, is_category);
+
+    for (const auto& cat : cats)
+    {
+        if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !gInventory.isCategoryComplete(cat->getUUID()))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool LLOutfitListBase::canMoveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id, std::string& tooltip_msg)
@@ -2417,45 +2452,22 @@ void LLOutfitListBase::promptCreateFolder(const LLUUID& parent_id, const LLUUID&
                     }
                 });
         });
-    // </FS:JJ>
 }
 
-// <FS:JJ> Outfit folders support
-// void LLOutfitListBase::onOpen(const LLSD& info)
 void LLOutfitListBase::promptRenameFolder(const LLUUID& folder_id)
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // if (!mIsInitialized)
     const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
     if (!cat || !isOutfitSubfolder(cat) || !get_is_category_renameable(&gInventory, folder_id))
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // // *TODO: I'm not sure is this check necessary but it never match while developing.
-        // if (!gInventory.isInventoryUsable())
-        //     return;
         return;
     }
-        // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     const LLUUID outfits = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
     LLSD args;
     args["NAME"] = cat->getName();
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     // *TODO: I'm not sure is this check necessary but it never match while developing.
-    //     LLViewerInventoryCategory* category = gInventory.getCategory(outfits);
-    //     if (!category)
-    //         return;
     LLSD payload;
     payload["cat_id"] = folder_id;
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     gInventory.addObserver(mCategoriesObserver);
     LLNotificationsUtil::add("FSRenameOutfitFolder", args, payload,
         [](const LLSD& notification, const LLSD& response)
         {
@@ -2472,67 +2484,43 @@ void LLOutfitListBase::promptRenameFolder(const LLUUID& folder_id)
             }
         });
 }
-    // </FS:JJ>
 
-// <FS:JJ> Outfit folders support
-//         // Start observing changes in "My Outfits" category.
-//         mCategoriesObserver->addCategory(outfits,
-//             boost::bind(&LLOutfitListBase::observerCallback, this, outfits));
 void LLOutfitListBase::promptDeleteFolder(const LLUUID& folder_id)
 {
     if (!getCanRemoveOutfitFolder(folder_id))
     {
         return;
     }
-// </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     //const LLUUID cof = gInventory.findCategoryUUIDForType(LLFolderType::FT_CURRENT_OUTFIT);
-    //     // Start observing changes in Current Outfit category.
-    //     //mCategoriesObserver->addCategory(cof, boost::bind(&LLOutfitsList::onCOFChanged, this));
     const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
     if (!cat)
     {
         return;
     }
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     LLOutfitObserver::instance().addBOFChangedCallback(boost::bind(&LLOutfitListBase::highlightBaseOutfit, this));
-    //     LLOutfitObserver::instance().addBOFReplacedCallback(boost::bind(&LLOutfitListBase::highlightBaseOutfit, this));
     S32 outfit_count = 0;
     S32 subfolder_count = 0;
     countFolderContents(folder_id, outfit_count, subfolder_count);
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     // Fetch "My Outfits" contents and refresh the list to display
-    //     // initially fetched items. If not all items are fetched now
-    //     // the observer will refresh the list as soon as the new items
-    //     // arrive.
-    //     category->fetch();
-    //     refreshList(outfits);
     LLSD args;
     args["NAME"] = cat->getName();
     args["OUTFITS"] = outfit_count;
     args["FOLDERS"] = subfolder_count;
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     mIsInitialized = true;
-    // }
-// }
-    const std::string notif_name = (outfit_count == 0 && subfolder_count == 0)
-        ? "FSDeleteOutfitFolderEmpty"
-        : "FSDeleteOutfitFolder";
-    // </FS:JJ>
+    std::string notif_name;
+    if (isFolderKnownEmpty(folder_id))
+    {
+        notif_name = "FSDeleteOutfitFolderEmpty";
+    }
+    else if (areSubfoldersComplete(folder_id) && (outfit_count > 0 || subfolder_count > 0))
+    {
+        notif_name = "FSDeleteOutfitFolder";
+    }
+    else
+    {
+        notif_name = "FSDeleteOutfitFolderUnknown";
+    }
 
-    // <FS:JJ> Outfit folders support
-// void LLOutfitListBase::observerCallback(const LLUUID& category_id)
-// {
-    // const LLInventoryModel::changed_items_t& changed_items = gInventory.getChangedIDs();
-    // mChangedItems.insert(changed_items.begin(), changed_items.end());
-    // refreshList(category_id);
     LLNotificationsUtil::add(notif_name, args, LLSD(),
         [folder_id](const LLSD& notification, const LLSD& response)
         {
@@ -2545,47 +2533,24 @@ void LLOutfitListBase::promptDeleteFolder(const LLUUID& folder_id)
                 gInventory.removeCategory(folder_id);
             }
         });
-    // </FS:JJ>
 }
 
-// <FS:JJ> Outfit folders support
-// bool LLOutfitListBase::isOutfitFolder(LLViewerInventoryCategory* cat) const
 void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& src_cat_id)
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // if (!cat)
     if (!menu)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // return false;
         return;
-        // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-//     if (cat->getPreferredType() == LLFolderType::FT_OUTFIT)
 
     menu->empty();
     const LLUUID root_id = getMyOutfitsUUID();
     if (root_id.isNull() || src_cat_id.isNull())
-// </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // return true;
         return;
-        // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-//     // assumes that folder is somewhere inside MyOutfits
-//     if (cat->getPreferredType() == LLFolderType::FT_NONE)
 
     auto add_destination = [menu, src_cat_id](const LLUUID& dest_id, const std::string& label, const std::string& name)
-// </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLViewerInventoryCategory* inv_cat = dynamic_cast<LLViewerInventoryCategory*>(cat);
-        // if (inv_cat && inv_cat->getDescendentCount() > 3)
         std::string tooltip_msg;
         const bool enabled = canMoveCategoryToFolder(src_cat_id, dest_id, tooltip_msg);
         LLMenuItemCallGL::Params p;
@@ -2594,29 +2559,15 @@ void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& sr
         p.enabled = enabled;
         LLMenuItemCallGL* item = LLUICtrlFactory::create<LLMenuItemCallGL>(p, menu);
         if (item)
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // LLInventoryModel::cat_array_t* cats;
-            // LLInventoryModel::item_array_t* items;
-            // gInventory.getDirectDescendentsOf(inv_cat->getUUID(), cats, items);
-            // if (cats->empty() // protection against outfits inside
-            //     && items->size() > 3) // arbitrary, if doesn't have at least base parts, not an outfit
             item->setClickCallback([src_cat_id, dest_id](LLUICtrl*, const LLSD&)
-            // </FS:JJ>
             {
-                // <FS:JJ> Outfit folders support
-                // // For now assume this to be an old style outfit, not a subfolder
-                // // but ideally no such 'outfits' should be left in My Outfits
-                // // Todo: stop counting FT_NONE as outfits,
-                // // convert obvious outfits into FT_OUTFIT
-                // return true;
                 LLOutfitListBase::moveCategoryToFolder(src_cat_id, dest_id);
             });
         }
     };
 
-    add_destination(root_id, "My Outfits (Top Level)", "move_to_my_outfits_root");
+    add_destination(root_id, LLTrans::getString("FSOutfitFolderMoveToRoot"), "move_to_my_outfits_root");
 
     // Collect all organization subfolders recursively and sort them alphabetically by tree path.
     struct FolderEntry
@@ -2642,10 +2593,8 @@ void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& sr
             if (cat && isOutfitSubfolder(cat))
             {
                 child_folders.push_back(cat);
-                // </FS:JJ>
             }
         }
-        // <FS:JJ> Outfit folders support
         std::sort(child_folders.begin(), child_folders.end(),
             [](const LLViewerInventoryCategory* a, const LLViewerInventoryCategory* b)
             {
@@ -2669,10 +2618,7 @@ void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& sr
             const std::string indent(entry.depth * 2, ' ');
             add_destination(entry.id, indent + entry.name, "move_to_" + entry.id.asString());
         }
-        // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-//     return false;
 
     LLMenuItemSeparatorGL::Params sep_new;
     LLUICtrlFactory::create<LLMenuItemSeparatorGL>(sep_new, menu);
@@ -2684,7 +2630,7 @@ void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& sr
 
     LLMenuItemCallGL::Params new_params;
     new_params.name = "move_to_new_folder";
-    new_params.label = "New Folder...";
+    new_params.label = LLTrans::getString("FSOutfitFolderNewFolder");
     LLMenuItemCallGL* new_item = LLUICtrlFactory::create<LLMenuItemCallGL>(new_params, menu);
     if (new_item)
     {
@@ -2695,8 +2641,8 @@ void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& sr
     }
 
     menu->arrangeAndClear();
-// </FS:JJ>
 }
+// </FS:JJ>
 
 void LLOutfitListBase::refreshList(const LLUUID& category_id)
 {
@@ -2736,6 +2682,9 @@ void LLOutfitListBase::refreshList(const LLUUID& category_id)
     }
 
     // Fill added and removed items vectors.
+    // <FS:JJ> Outfit folders support
+    reconcileCategories();
+    // </FS:JJ>
     mRefreshListState.Added.clear();
     mRefreshListState.Removed.clear();
     computeDifference(cat_array, mRefreshListState.Added, mRefreshListState.Removed);
@@ -3075,7 +3024,12 @@ LLContextMenu* LLOutfitContextMenu::createMenu()
     LLContextMenu* menu = createFromFile("menu_outfit_tab.xml");
     if (menu)
     {
-        LLOutfitListBase::populateMoveToFolderMenu(menu->findChildMenuByName("Move to Folder", true), selected_id);
+        const bool show_folders = LLOutfitListBase::getShowFolders();
+        if (show_folders)
+        {
+            LLOutfitListBase::populateMoveToFolderMenu(menu->findChildMenuByName("Move to Folder", true), selected_id);
+        }
+        menu->setItemVisible("Move to Folder", show_folders);
     }
     return menu;
     // </FS:JJ>
@@ -3203,7 +3157,8 @@ LLContextMenu* LLOutfitFolderContextMenu::createMenu()
         const bool is_root = (selected_id == LLOutfitListBase::getMyOutfitsUUID());
         if (LLMenuItemGL* new_item = menu->findChild<LLMenuItemGL>("new_folder"))
         {
-            new_item->setLabel(LLStringExplicit(is_root ? "New Folder..." : "New Subfolder..."));
+            new_item->setLabel(LLStringExplicit(LLTrans::getString(
+                is_root ? "FSOutfitFolderNewFolder" : "FSOutfitFolderNewSubfolder")));
         }
         if (!is_root)
         {
@@ -3321,11 +3276,12 @@ void LLOutfitListGearMenuBase::onUpdateItemsVisibility()
 
     // <FS:JJ> Outfit folders support
     // bool have_selection = getSelectedOutfitID().notNull();
+    const bool show_folders = LLOutfitListBase::getShowFolders();
     const LLUUID selected_outfit_id = getSelectedOutfitID();
     const LLUUID move_target_id = selected_outfit_id.notNull()
         ? selected_outfit_id
         : mOutfitList->getSelectedFolderUUID();
-    const bool can_move = move_target_id.notNull() && move_target_id != LLOutfitListBase::getMyOutfitsUUID();
+    const bool can_move = show_folders && move_target_id.notNull() && move_target_id != LLOutfitListBase::getMyOutfitsUUID();
     if (LLMenuGL* move_menu = mMenu->findChildMenuByName("Move to Folder", true))
     {
         if (can_move)
@@ -3337,6 +3293,7 @@ void LLOutfitListGearMenuBase::onUpdateItemsVisibility()
             move_menu->empty();
         }
     }
+    mMenu->setItemVisible("new_folder", show_folders);
     mMenu->setItemVisible("Move to Folder", can_move);
 
     bool have_selection = selected_outfit_id.notNull();
@@ -3616,6 +3573,19 @@ void LLOutfitAccordionCtrlTab::draw()
         LLRect highlight_rect(indent, getRect().getHeight(), getRect().getWidth(), getRect().getHeight() - h);
         gl_rect_2d(highlight_rect, LLUIColorTable::instance().getColor("OutfitGalleryItemSelected", LLColor4::white), false);
     }
+    // </FS:JJ>
+}
+
+// <FS:JJ> Outfit folders support
+void LLOutfitAccordionCtrlTab::reshape(S32 width, S32 height, bool called_from_parent)
+{
+    if (mIsOrgFolder)
+    {
+        const S32 header_h = getHeaderHeight();
+        mExpandedHeight = header_h;
+        height = header_h;
+    }
+    LLAccordionCtrlTab::reshape(width, height, called_from_parent);
 }
 
 bool LLOutfitAccordionCtrlTab::handleMouseDown(S32 x, S32 y, MASK mask)
@@ -3694,18 +3664,18 @@ bool LLOutfitAccordionCtrlTab::handleDragAndDrop(S32 x, S32 y, MASK mask, bool d
     {
         if (!drop && !isExpanded())
         {
-            if (mAutoOpenTimer.getStarted())
+            const U32 cur_frame = LLFrameTimer::getFrameCount();
+            if (!mAutoOpenTimer.getStarted() || mAutoOpenHoverFrame + 2 < cur_frame)
             {
-                if (mAutoOpenTimer.getElapsedTimeF32() >= OUTFIT_FOLDER_AUTO_OPEN_SEC)
-                {
-                    mAutoOpenTimer.stop();
-                    changeOpenClose(false);
-                }
-            }
-            else
-            {
+                mAutoOpenTimer.reset();
                 mAutoOpenTimer.start();
             }
+            else if (mAutoOpenTimer.getElapsedTimeF32() >= OUTFIT_FOLDER_AUTO_OPEN_SEC)
+            {
+                mAutoOpenTimer.stop();
+                changeOpenClose(false);
+            }
+            mAutoOpenHoverFrame = cur_frame;
         }
 
         if (cargo_type == DAD_CATEGORY && cargo_data)
@@ -3784,8 +3754,8 @@ void LLOutfitAccordionCtrlTab::drawFolderIcon()
     const S32 icon_x = indent + 26;
     const S32 icon_y = getRect().getHeight() - h + (h - icon_size) / 2;
     gl_draw_scaled_image(icon_x, icon_y, icon_size, icon_size, icon->getImage(), UI_VERTEX_COLOR);
-    // </FS:JJ>
 }
+// </FS:JJ>
 
 bool LLOutfitAccordionCtrlTab::handleToolTip(S32 x, S32 y, MASK mask)
 {

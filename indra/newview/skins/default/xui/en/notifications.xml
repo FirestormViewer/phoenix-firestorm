@@ -1707,6 +1707,18 @@ Delete pick &lt;nolink&gt;[PICK]&lt;/nolink&gt;?
      yestext="OK"/>
   </notification>
 
+  <notification
+   icon="alertmodal.tga"
+   name="FSDeleteOutfitFolderUnknown"
+   type="alertmodal">
+    Delete folder &quot;[NAME]&quot; and move its contents to Trash?
+    <tag>confirm</tag>
+    <usetemplate
+     name="okcancelbuttons"
+     notext="Cancel"
+     yestext="OK"/>
+  </notification>
+
   <!-- </FS:JJ> -->
   <notification
    icon="alertmodal.tga"

@@ -98,6 +98,9 @@ public:
     /*virtual*/ void onFilterSubStringChanged(const std::string& new_string, const std::string& old_string);
 
     /*virtual*/ void getCurrentCategories(uuid_vec_t& vcur);
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ void reconcileCategories();
+    // </FS:JJ>
     /*virtual*/ void updateAddedCategory(LLUUID cat_id);
     /*virtual*/ void updateRemovedCategory(LLUUID cat_id);
     /*virtual*/ void updateChangedCategoryName(LLViewerInventoryCategory *cat, std::string name);

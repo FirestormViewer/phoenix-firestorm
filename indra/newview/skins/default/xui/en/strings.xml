@@ -3409,4 +3409,10 @@ Your current position: [AVATAR_POS]
 
   <!-- <FS:TJ> Launch new instance option from macOS dock> -->
   <string name="FSMacOSNewViewerInstance">New Viewer Instance</string>
+
+  <!-- <FS:JJ> Outfit folders support -->
+  <string name="FSOutfitFolderMoveToRoot">My Outfits (Top Level)</string>
+  <string name="FSOutfitFolderNewFolder">New Folder...</string>
+  <string name="FSOutfitFolderNewSubfolder">New Subfolder...</string>
+  <!-- </FS:JJ> -->
 </strings>

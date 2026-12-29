@@ -259,7 +259,15 @@ bool LLPanelOutfitsInventory::onSaveCommit(const LLSD& notification, const LLSD&
 void LLPanelOutfitsInventory::onSave()
 // <FS:JJ> Outfit folders support
 {
-    LLUUID target_folder = mActivePanel ? mActivePanel->getCurrentFolderUUID() : LLUUID::null;
+    LLUUID target_folder;
+    if (LLOutfitListBase::getShowFolders() && mActivePanel)
+    {
+        target_folder = mActivePanel->getCurrentFolderUUID();
+        if (target_folder == LLOutfitListBase::getMyOutfitsUUID())
+        {
+            target_folder.setNull();
+        }
+    }
     onSaveToFolder(target_folder);
 }
 
@@ -279,7 +287,7 @@ void LLPanelOutfitsInventory::onSaveToFolder(const LLUUID& parent_folder_id)
     LLSD payload;
     // <FS:JJ> Outfit folders support
     // //payload["ids"].append(*it);
-    if (parent_folder_id.notNull())
+    if (parent_folder_id.notNull() && parent_folder_id != LLOutfitListBase::getMyOutfitsUUID())
     {
         payload["parent_folder_id"] = parent_folder_id;
     }

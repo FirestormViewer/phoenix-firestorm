@@ -244,18 +244,16 @@ void LLOutfitGallery::onOpen(const LLSD& info)
         // getCurrentCategories(cats);
         // int n = static_cast<int>(cats.size());
         // buildGalleryPanel(n);
-        buildGalleryPanel(0);
-        // </FS:JJ>
-        mScrollPanel->addChild(mGalleryPanel);
-        // <FS:JJ> Outfit folders support
+        // mScrollPanel->addChild(mGalleryPanel);
         // for (int i = 0; i < n; i++)
         // {
         //     addToGallery(getItem(cats[i]));
         // }
         // reArrangeRows();
-        // </FS:JJ>
+        // mGalleryCreated = true;
+        buildGalleryPanel(0);
+        mScrollPanel->addChild(mGalleryPanel);
         mGalleryCreated = true;
-        // <FS:JJ> Outfit folders support
         reArrangeRows();
     }
     else
@@ -280,16 +278,10 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
     bool handled = false;
     switch (key)
     {
+        // <FS:JJ> Outfit folders support
         case KEY_RETURN:
-            // <FS:JJ> Outfit folders support
-            // // Open selected items if enter key hit on the inventory panel
-            // if (mask == MASK_NONE && mSelectedOutfitUUID.notNull())
             if (mask == MASK_NONE)
-            // </FS:JJ>
             {
-                // <FS:JJ> Outfit folders support
-                // // Or should it wearSelectedOutfit?
-                // getSelectedItem()->openOutfitsContent();
                 if (mSelectedFolderUUID.notNull())
                 {
                     navigateToFolder(mSelectedFolderUUID);
@@ -301,16 +293,11 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
                         selected->openOutfitsContent();
                     }
                 }
-                // </FS:JJ>
             }
             handled = true;
             break;
-        // <FS:JJ> Outfit folders support
-        // case KEY_DELETE:
-// #if LL_DARWIN
-        // </FS:JJ>
+
         case KEY_BACKSPACE:
-// <FS:JJ> Outfit folders support
 #if LL_DARWIN
             if (mSelectedFolderUUID.notNull())
             {
@@ -327,20 +314,15 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
                 navigateUp();
                 handled = true;
             }
-// </FS:JJ>
 #endif
-            // <FS:JJ> Outfit folders support
-            // // Delete selected items if delete or backspace key hit on the inventory panel
-            // // Note: on Mac laptop keyboards, backspace and delete are one and the same
-            // if (mSelectedOutfitUUID.notNull())
             break;
+
         case KEY_DELETE:
             if (mSelectedFolderUUID.notNull())
             {
                 promptDeleteFolder(mSelectedFolderUUID);
             }
             else if (mSelectedOutfitUUID.notNull())
-            // </FS:JJ>
             {
                 onRemoveOutfit(mSelectedOutfitUUID);
             }
@@ -348,8 +330,6 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
             break;
 
         case KEY_F2:
-            // <FS:JJ> Outfit folders support
-            // LLAppearanceMgr::instance().renameOutfit(mSelectedOutfitUUID);
             if (mSelectedFolderUUID.notNull())
             {
                 promptRenameFolder(mSelectedFolderUUID);
@@ -358,9 +338,9 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
             {
                 LLAppearanceMgr::instance().renameOutfit(mSelectedOutfitUUID);
             }
-            // </FS:JJ>
             handled = true;
             break;
+        // </FS:JJ>
 
         case KEY_PAGE_UP:
             if (mScrollPanel)
@@ -426,35 +406,19 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
     return handled;
 }
 
+// <FS:JJ> Outfit folders support
 void LLOutfitGallery::moveUp()
 {
-    // <FS:JJ> Outfit folders support
-    // if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
     LLOutfitGalleryItem* item = getSelectedItem();
     if (item && mItemsAddedCount > 1)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLOutfitGalleryItem* item = getSelectedItem();
-        // if (item)
         auto idx_it = mItemIndexMap.find(item);
         if (idx_it != mItemIndexMap.end())
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // S32 n = mItemIndexMap[item];
-            // n -= mItemsInRow;
             S32 n = idx_it->second - mItemsInRow;
-            // </FS:JJ>
             if (n >= 0)
             {
                 item = mIndexToItemMap[n];
-                // <FS:JJ> Outfit folders support
-                // LLUUID item_id = item->getUUID();
-                // ChangeOutfitSelection(nullptr, item_id);
-                // item->setFocus(true);
-                //
-                // scrollToShowItem(mSelectedOutfitUUID);
                 if (item)
                 {
                     if (item->isFolder())
@@ -468,7 +432,6 @@ void LLOutfitGallery::moveUp()
                     item->setFocus(true);
                     scrollToShowItem(item->getUUID());
                 }
-                // </FS:JJ>
             }
         }
     }
@@ -476,33 +439,16 @@ void LLOutfitGallery::moveUp()
 
 void LLOutfitGallery::moveDown()
 {
-    // <FS:JJ> Outfit folders support
-    // if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
     LLOutfitGalleryItem* item = getSelectedItem();
     if (item && mItemsAddedCount > 1)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLOutfitGalleryItem* item = getSelectedItem();
-        // if (item)
         auto idx_it = mItemIndexMap.find(item);
         if (idx_it != mItemIndexMap.end())
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // S32 n = mItemIndexMap[item];
-            // n += mItemsInRow;
             S32 n = idx_it->second + mItemsInRow;
-            // </FS:JJ>
             if (n < mItemsAddedCount)
             {
                 item = mIndexToItemMap[n];
-                // <FS:JJ> Outfit folders support
-                // LLUUID item_id = item->getUUID();
-                // ChangeOutfitSelection(nullptr, item_id);
-                // item->setFocus(true);
-                //
-                // scrollToShowItem(mSelectedOutfitUUID);
                 if (item)
                 {
                     if (item->isFolder())
@@ -516,7 +462,6 @@ void LLOutfitGallery::moveDown()
                     item->setFocus(true);
                     scrollToShowItem(item->getUUID());
                 }
-                // </FS:JJ>
             }
         }
     }
@@ -524,36 +469,18 @@ void LLOutfitGallery::moveDown()
 
 void LLOutfitGallery::moveLeft()
 {
-    // <FS:JJ> Outfit folders support
-    // if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
     LLOutfitGalleryItem* item = getSelectedItem();
     if (item && mItemsAddedCount > 1)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLOutfitGalleryItem* item = getSelectedItem();
-        // if (item)
         auto idx_it = mItemIndexMap.find(item);
         if (idx_it != mItemIndexMap.end())
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // // Might be better to get item from panel
-            // S32 n = mItemIndexMap[item];
-            // n--;
             S32 n = idx_it->second - 1;
-            // </FS:JJ>
             if (n < 0)
             {
                 n = mItemsAddedCount - 1;
             }
             item = mIndexToItemMap[n];
-            // <FS:JJ> Outfit folders support
-            // LLUUID item_id = item->getUUID();
-            // ChangeOutfitSelection(nullptr, item_id);
-            // item->setFocus(true);
-            //
-            // scrollToShowItem(mSelectedOutfitUUID);
             if (item)
             {
                 if (item->isFolder())
@@ -567,42 +494,24 @@ void LLOutfitGallery::moveLeft()
                 item->setFocus(true);
                 scrollToShowItem(item->getUUID());
             }
-            // </FS:JJ>
         }
     }
 }
 
 void LLOutfitGallery::moveRight()
 {
-    // <FS:JJ> Outfit folders support
-    // if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
     LLOutfitGalleryItem* item = getSelectedItem();
     if (item && mItemsAddedCount > 1)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLOutfitGalleryItem* item = getSelectedItem();
-        // if (item)
         auto idx_it = mItemIndexMap.find(item);
         if (idx_it != mItemIndexMap.end())
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // S32 n = mItemIndexMap[item];
-            // n++;
             S32 n = idx_it->second + 1;
-            // </FS:JJ>
             if (n == mItemsAddedCount)
             {
                 n = 0;
             }
             item = mIndexToItemMap[n];
-            // <FS:JJ> Outfit folders support
-            // LLUUID item_id = item->getUUID();
-            // ChangeOutfitSelection(nullptr, item_id);
-            // item->setFocus(true);
-            //
-            // scrollToShowItem(mSelectedOutfitUUID);
             if (item)
             {
                 if (item->isFolder())
@@ -616,7 +525,6 @@ void LLOutfitGallery::moveRight()
                 item->setFocus(true);
                 scrollToShowItem(item->getUUID());
             }
-            // </FS:JJ>
         }
     }
 }
@@ -625,19 +533,9 @@ void LLOutfitGallery::onFocusLost()
 {
     LLOutfitListBase::onFocusLost();
 
-    // <FS:JJ> Outfit folders support
-    // if (mSelectedOutfitUUID.notNull())
     if (LLOutfitGalleryItem* item = getSelectedItem())
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLOutfitGalleryItem* item = getSelectedItem();
-        // if (item)
-        // {
-        //     item->setSelected(false);
-        // }
         item->setSelected(false);
-        // </FS:JJ>
     }
 }
 
@@ -645,21 +543,12 @@ void LLOutfitGallery::onFocusReceived()
 {
     LLOutfitListBase::onFocusReceived();
 
-    // <FS:JJ> Outfit folders support
-    // if (mSelectedOutfitUUID.notNull())
     if (LLOutfitGalleryItem* item = getSelectedItem())
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // LLOutfitGalleryItem* item = getSelectedItem();
-        // if (item)
-        // {
-        //     item->setSelected(true);
-        // }
         item->setSelected(true);
-        // </FS:JJ>
     }
 }
+// </FS:JJ>
 
 void LLOutfitGallery::onRemoveOutfit(const LLUUID& outfit_cat_id)
 {
@@ -704,8 +593,6 @@ void LLOutfitGallery::scrollToShowItem(const LLUUID& item_id)
     }
 }
 
-// <FS:JJ> Outfit folders support
-// void LLOutfitGallery::updateRowsIfNeeded()
 void LLOutfitGallery::updateRowsIfNeeded()
 {
     if(((getRect().getWidth() - mRowPanelWidth) > mItemWidth) && mRowCount > 1)
@@ -720,12 +607,15 @@ void LLOutfitGallery::updateRowsIfNeeded()
 
 bool compareGalleryItem(LLOutfitGalleryItem* item1, LLOutfitGalleryItem* item2)
 {
+    // <FS:JJ> Outfit folders support
     if (item1->isFolder() != item2->isFolder())
     {
         return item1->isFolder();
     }
+    // </FS:JJ>
 
     static LLCachedControl<S32> sort_by_name(gSavedSettings, "OutfitGallerySortOrder", 0);
+    // <FS:JJ> Outfit folders support
     if (item1->isFolder())
     {
         if (sort_by_name() == 2 && item1->isFavorite() != item2->isFavorite())
@@ -734,6 +624,7 @@ bool compareGalleryItem(LLOutfitGalleryItem* item1, LLOutfitGalleryItem* item2)
         }
         return (LLStringUtil::compareDict(item1->getItemName(), item2->getItemName()) < 0);
     }
+    // </FS:JJ>
 
     switch (sort_by_name())
     {
@@ -762,6 +653,7 @@ bool compareGalleryItem(LLOutfitGalleryItem* item1, LLOutfitGalleryItem* item2)
     return (LLStringUtil::compareDict(name1, name2) < 0);
 }
 
+// <FS:JJ> Outfit folders support
 void LLOutfitGallery::reArrangeRows(S32 row_diff)
 {
     if (!mGalleryCreated)
@@ -897,6 +789,7 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
 
     updateMessageVisibility();
 }
+// </FS:JJ>
 
 void LLOutfitGallery::updateGalleryWidth()
 {
@@ -916,6 +809,7 @@ void LLOutfitGallery::handleInvFavColorChange()
         // refresh font color
         item->setOutfitFavorite(item->isFavorite());
     }
+    // <FS:JJ> Outfit folders support
     for (auto& pair : mFoldersMap)
     {
         if (pair.second)
@@ -923,8 +817,10 @@ void LLOutfitGallery::handleInvFavColorChange()
             pair.second->setOutfitFavorite(pair.second->isFavorite());
         }
     }
+    // </FS:JJ>
 }
 
+// <FS:JJ> Outfit folders support
 void LLOutfitGallery::handleShowFoldersChanged()
 {
     if (!getShowFolders())
@@ -962,6 +858,10 @@ void LLOutfitGallery::ensureValidCurrentFolder()
 
 LLUUID LLOutfitGallery::getCurrentFolderUUID() const
 {
+    if (!getShowFolders())
+    {
+        return getMyOutfitsUUID();
+    }
     if (mSelectedFolderUUID.notNull())
     {
         const LLViewerInventoryCategory* cat = gInventory.getCategory(mSelectedFolderUUID);
@@ -970,7 +870,7 @@ LLUUID LLOutfitGallery::getCurrentFolderUUID() const
             return mSelectedFolderUUID;
         }
     }
-    if (getShowFolders() && mCurrentFolderUUID.notNull())
+    if (mCurrentFolderUUID.notNull())
     {
         const LLViewerInventoryCategory* cat = gInventory.getCategory(mCurrentFolderUUID);
         if (cat && isOutfitSubfolder(cat))
@@ -1241,30 +1141,18 @@ void LLOutfitGallery::updateOutfitCountDisplay(S32 count)
 }
 
 void LLOutfitGallery::selectFolderTile(const LLUUID& folder_id)
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // if(((getRect().getWidth() - mRowPanelWidth) > mItemWidth) && mRowCount > 1)
     if (mSelectedOutfitUUID.notNull())
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // reArrangeRows(1);
         if (LLOutfitGalleryItem* prev_outfit = getItem(mSelectedOutfitUUID))
         {
             prev_outfit->setSelected(false);
         }
         deselectOutfit(mSelectedOutfitUUID);
-        // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-//     else if((mRowPanelWidth > (getRect().getWidth() + mItemHorizontalGap)) && mItemsInRow > GALLERY_ITEMS_PER_ROW_MIN)
 
     if (mSelectedFolderUUID != folder_id)
-// </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // reArrangeRows(-1);
         clearFolderSelection();
         mSelectedFolderUUID = folder_id;
     }
@@ -1273,79 +1161,54 @@ void LLOutfitGallery::selectFolderTile(const LLUUID& folder_id)
     if (it != mFoldersMap.end() && it->second)
     {
         it->second->setSelected(true);
-        // </FS:JJ>
     }
-    // <FS:JJ> Outfit folders support
     signalSelectionOutfitUUID(LLUUID::null);
-    // </FS:JJ>
 }
 
-// <FS:JJ> Outfit folders support
-// bool compareGalleryItem(LLOutfitGalleryItem* item1, LLOutfitGalleryItem* item2)
 void LLOutfitGallery::clearFolderSelection()
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // static LLCachedControl<S32> sort_by_name(gSavedSettings, "OutfitGallerySortOrder", 0);
-    // switch (sort_by_name())
     if (mSelectedFolderUUID.notNull())
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-//     case 2:
-        // // Sort by favorites - favorite items first, then alphabetically
-        // if (item1->isFavorite() != item2->isFavorite())
-        // {
-        //     return item1->isFavorite();
-        // }
-        // break;
-//     case 1:
-        // // Sort by images - items with non-default images first, then alphabetically
-        // if (item1->isDefaultImage() != item2->isDefaultImage())
         auto it = mFoldersMap.find(mSelectedFolderUUID);
         if (it != mFoldersMap.end() && it->second)
-        // </FS:JJ>
         {
-            // <FS:JJ> Outfit folders support
-            // return item2->isDefaultImage();
             it->second->setSelected(false);
-            // </FS:JJ>
         }
-        // <FS:JJ> Outfit folders support
-        // break;
-//     default:
-        // // Sort alphabetically only
-        // break;
         mSelectedFolderUUID.setNull();
-        // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-//
-//     // Final comparison is always alphabetical by name
-//     std::string name1 = item1->getItemName();
-//     std::string name2 = item2->getItemName();
-//     return (LLStringUtil::compareDict(name1, name2) < 0);
-// </FS:JJ>
 }
 
-// <FS:JJ> Outfit folders support
-// void LLOutfitGallery::reArrangeRows(S32 row_diff)
 void LLOutfitGallery::sortOutfits()
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // std::vector<LLOutfitGalleryItem*> buf_items = mItems;
-    // for (std::vector<LLOutfitGalleryItem*>::const_reverse_iterator it = buf_items.rbegin(); it != buf_items.rend(); ++it)
     if (mGalleryCreated && !LLApp::isExiting())
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // removeFromGalleryLast(*it);
         reArrangeRows();
-        // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
-//     for (std::vector<LLOutfitGalleryItem*>::const_reverse_iterator it = mHiddenItems.rbegin(); it != mHiddenItems.rend(); ++it)
+}
+
+void LLOutfitGallery::reconcileCategories()
+{
+    uuid_vec_t to_reclassify;
+    for (const auto& pair : mFoldersMap)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        if (cat && isOutfitFolder(cat))
+        {
+            to_reclassify.push_back(pair.first);
+        }
+    }
+    for (const auto& pair : mOutfitMap)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
+        {
+            to_reclassify.push_back(pair.first);
+        }
+    }
+    for (const LLUUID& id : to_reclassify)
+    {
+        updateRemovedCategory(id);
+    }
 }
 
 bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
@@ -1356,37 +1219,12 @@ bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
 {
     bool handled = LLOutfitListBase::handleDragAndDrop(x, y, mask, drop, cargo_type, cargo_data, accept, tooltip_msg);
     if (*accept != ACCEPT_NO)
-// </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // buf_items.push_back(*it);
         return handled;
-        // </FS:JJ>
     }
-    // <FS:JJ> Outfit folders support
-    // mHiddenItems.clear();
-    //
-    // mItemsInRow += row_diff;
-    // updateGalleryWidth();
-    // std::sort(buf_items.begin(), buf_items.end(), compareGalleryItem);
-    //
-    // std::string cur_filter = getFilterSubString();
-    // LLStringUtil::toUpper(cur_filter);
-    // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    // for (std::vector<LLOutfitGalleryItem*>::const_iterator it = buf_items.begin(); it != buf_items.end(); ++it)
     if (cargo_type == DAD_CATEGORY && cargo_data && getShowFolders() && mScrollPanel)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // std::string outfit_name = (*it)->getItemName();
-        // LLStringUtil::toUpper(outfit_name);
-        //
-        // bool hidden = (std::string::npos == outfit_name.find(cur_filter));
-        // (*it)->setHidden(hidden);
-        //
-        // addToGallery(*it);
         S32 sx = 0, sy = 0;
         localPointToOtherView(x, y, &sx, &sy, mScrollPanel);
         if (mScrollPanel->getLocalRect().pointInRect(sx, sy))
@@ -1422,44 +1260,19 @@ bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
                 }
             }
         }
-        // </FS:JJ>
     }
 
-    // <FS:JJ> Outfit folders support
-    // updateMessageVisibility();
-// }
-    //
-// void LLOutfitGallery::updateGalleryWidth()
-// {
-    // mRowPanelWidth = mRowPanWidthFactor * mItemsInRow - mItemHorizontalGap;
-    // mGalleryWidth = mGalleryWidthFactor * mItemsInRow - mItemHorizontalGap;
     return handled;
-    // </FS:JJ>
 }
 
-// <FS:JJ> Outfit folders support
-// void LLOutfitGallery::handleInvFavColorChange()
 bool LLOutfitGallery::handleRightMouseDown(S32 x, S32 y, MASK mask)
-// </FS:JJ>
 {
-    // <FS:JJ> Outfit folders support
-    // for (outfit_map_t::iterator iter = mOutfitMap.begin();
-    //     iter != mOutfitMap.end();
-    //     ++iter)
     if (LLOutfitListBase::handleRightMouseDown(x, y, mask))
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // if (!iter->second) continue;
-        // LLOutfitGalleryItem* item = (LLOutfitGalleryItem*)iter->second;
         return true;
     }
-        // </FS:JJ>
 
-    // <FS:JJ> Outfit folders support
-    //     // refresh font color
-    //     item->setOutfitFavorite(item->isFavorite());
-    if (mFolderMenu && mScrollPanel)
+    if (getShowFolders() && mFolderMenu && mScrollPanel)
     {
         S32 sx = 0, sy = 0;
         localPointToOtherView(x, y, &sx, &sy, mScrollPanel);
@@ -1474,13 +1287,11 @@ bool LLOutfitGallery::handleRightMouseDown(S32 x, S32 y, MASK mask)
                 return true;
             }
         }
-    // </FS:JJ>
     }
-// <FS:JJ> Outfit folders support
 
     return false;
-// </FS:JJ>
 }
+// </FS:JJ>
 
 LLPanel* LLOutfitGallery::addLastRow()
 {
@@ -1799,25 +1610,24 @@ void LLOutfitGallery::getCurrentCategories(uuid_vec_t& vcur)
 {
     for (outfit_map_t::const_iterator iter = mOutfitMap.begin();
         iter != mOutfitMap.end();
-        // <FS:JJ> Outfit folders support
-        // iter++)
-        ++iter)
+        iter++)
     {
         if ((*iter).second != NULL)
         {
             vcur.push_back((*iter).first);
         }
     }
+    // <FS:JJ> Outfit folders support
     for (outfit_map_t::const_iterator iter = mFoldersMap.begin();
         iter != mFoldersMap.end();
         ++iter)
-        // </FS:JJ>
     {
         if ((*iter).second != NULL)
         {
             vcur.push_back((*iter).first);
         }
     }
+    // </FS:JJ>
 }
 
 void LLOutfitGallery::updateAddedCategory(LLUUID cat_id)
@@ -1831,6 +1641,10 @@ void LLOutfitGallery::updateAddedCategory(LLUUID cat_id)
         // <FS:JJ> Outfit folders support
         // // Assume a subfolder that contains or will contain outfits, track it
         // const LLUUID outfits = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+        // mCategoriesObserver->addCategory(cat_id, [this, outfits]()
+        // {
+        //     observerCallback(outfits);
+        // });
         if (mFoldersMap.find(cat_id) != mFoldersMap.end())
         {
             return;
@@ -1849,12 +1663,14 @@ void LLOutfitGallery::updateAddedCategory(LLUUID cat_id)
         {
             selectFolderTile(cat_id);
         });
-        // </FS:JJ>
         mCategoriesObserver->addCategory(cat_id, [this, outfits]()
         {
             observerCallback(outfits);
         });
-        // <FS:JJ> Outfit folders support
+        if (!gInventory.isCategoryComplete(cat_id))
+        {
+            cat->fetch();
+        }
         if (mGalleryCreated && mRefreshListState.CategoryUUID.isNull())
         {
             reArrangeRows();
@@ -1864,8 +1680,8 @@ void LLOutfitGallery::updateAddedCategory(LLUUID cat_id)
 
     if (mOutfitMap.find(cat_id) != mOutfitMap.end())
     {
-        // </FS:JJ>
         return;
+        // </FS:JJ>
     }
 
     LLOutfitGalleryItem* item = buildGalleryItem(cat->getName(), cat_id, cat->getIsFavorite());
@@ -1912,29 +1728,21 @@ void LLOutfitGallery::updateRemovedCategory(LLUUID cat_id)
     outfit_map_t::iterator outfits_iter = mOutfitMap.find(cat_id);
     if (outfits_iter != mOutfitMap.end())
     {
-        // <FS:JJ> Outfit folders support
-        // // 0. Remove category from observer.
-        // </FS:JJ>
+        // 0. Remove category from observer.
         mCategoriesObserver->removeCategory(cat_id);
-// <FS:JJ> Outfit folders support
-//
-//         //const LLUUID& outfit_id = outfits_iter->first;
-// </FS:JJ>
+
+        //const LLUUID& outfit_id = outfits_iter->first;
         LLOutfitGalleryItem* item = outfits_iter->second;
-// <FS:JJ> Outfit folders support
-//
-//         // An outfit is removed from the list. Do the following:
-//         // 2. Remove the outfit from selection.
-// </FS:JJ>
+
+        // An outfit is removed from the list. Do the following:
+        // 2. Remove the outfit from selection.
         deselectOutfit(cat_id);
-// <FS:JJ> Outfit folders support
-//
-//         // 3. Remove category UUID to accordion tab mapping.
-// </FS:JJ>
+
+        // 3. Remove category UUID to accordion tab mapping.
         mOutfitMap.erase(outfits_iter);
 
+        // 4. Remove outfit from gallery.
         // <FS:JJ> Outfit folders support
-        // // 4. Remove outfit from gallery.
         // removeFromGalleryMiddle(item);
         if (item && !item->isHidden() && mItemIndexMap.find(item) != mItemIndexMap.end())
         {
@@ -1946,9 +1754,7 @@ void LLOutfitGallery::updateRemovedCategory(LLUUID cat_id)
         }
         // </FS:JJ>
 
-        // <FS:JJ> Outfit folders support
-        // // kill removed item
-        // </FS:JJ>
+        // kill removed item
         if (item != NULL)
         {
             item->die();
@@ -2008,7 +1814,23 @@ void LLOutfitGallery::updateChangedCategoryName(LLViewerInventoryCategory *cat, 
         return;
     }
 
+    const LLUUID cat_id = cat->getUUID();
+    const bool is_outfit = isOutfitFolder(cat);
+    // Reclassify legacy FT_NONE categories if fetching their contents flipped isOutfitFolder().
+    if (is_outfit && mFoldersMap.find(cat_id) != mFoldersMap.end())
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        return;
+    }
+    if (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && mOutfitMap.find(cat_id) != mOutfitMap.end())
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        return;
+    }
     // </FS:JJ>
+
     outfit_map_t::iterator outfit_iter = mOutfitMap.find(cat->getUUID());
     if (outfit_iter != mOutfitMap.end())
     {
@@ -2059,7 +1881,6 @@ bool LLOutfitGallery::updateOneOutfit()
 void LLOutfitGallery::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id)
 {
     // <FS:JJ> Outfit folders support
-    // if (mOutfitMenu && cat_id.notNull())
     if (cat_id.isNull())
     {
         return;
@@ -2078,14 +1899,10 @@ void LLOutfitGallery::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLU
     }
 
     if (mOutfitGalleryMenu)
-    // </FS:JJ>
     {
-        // <FS:JJ> Outfit folders support
-        // uuid_vec_t selected_uuids;
-        // selected_uuids.push_back(cat_id);
-        // </FS:JJ>
         mOutfitGalleryMenu->show(ctrl, selected_uuids, x, y);
     }
+    // </FS:JJ>
 }
 
 void LLOutfitGallery::onChangeOutfitSelection(LLWearableItemsList* list, const LLUUID& category_id)
@@ -2232,25 +2049,20 @@ void LLOutfitGalleryItem::draw()
     // </FS:JJ>
     LLRect border = mPreviewIcon->getRect();
     border.mRight = border.mRight + 1;
-// <FS:JJ> Outfit folders support
-
+    // <FS:JJ> Outfit folders support
     const F32 alpha = getTransparencyType() == TT_ACTIVE ? 1.0f : getCurrentTransparency();
 
     if (mIsFolder && !mTexturep)
     {
-        LLRect bg = border;
-        bg.stretch(-1);
-        gl_rect_2d(bg, LLColor4(0.18f, 0.21f, 0.26f, 0.70f * alpha), true);
+        LLRect interior = border;
+        interior.stretch(-1);
+        gl_rect_2d(interior, LLColor4(0.0f, 0.0f, 0.0f, alpha), true);
         if (sFolderIcon)
         {
-            const S32 icon_size = 96;
-            const S32 icon_x = bg.mLeft + (bg.getWidth() - icon_size) / 2;
-            const S32 icon_y = bg.mBottom + (bg.getHeight() - icon_size) / 2;
-            gl_draw_scaled_image(icon_x, icon_y, icon_size, icon_size, sFolderIcon->getImage(), UI_VERTEX_COLOR % alpha);
+            gl_draw_scaled_image(interior.mLeft - 1, interior.mBottom, interior.getWidth(), interior.getHeight(), sFolderIcon->getImage(), UI_VERTEX_COLOR % alpha);
         }
     }
-
-// </FS:JJ>
+    // </FS:JJ>
     gl_rect_2d(border, border_color, false);
 
     if (mTexturep)
@@ -2355,16 +2167,9 @@ void LLOutfitGalleryItem::setOutfitFavorite(bool is_favorite)
 void LLOutfitGalleryItem::setOutfitWorn(bool value)
 {
     mWorn = value;
-    // <FS:JJ> Outfit folders support
-    // LLStringUtil::format_map_t worn_string_args;
-    // std::string worn_string = getString("worn_string", worn_string_args);
-    // </FS:JJ>
     mOutfitWornText->setReadOnlyColor(sDefaultTextColor.get());
     mOutfitNameText->setReadOnlyColor(sDefaultTextColor.get());
     // <FS:JJ> Outfit folders support
-    // mOutfitWornText->setFont(value ? LLFontGL::getFontSansSerifBold() : LLFontGL::getFontSansSerifSmall());
-    // mOutfitNameText->setFont(value ? LLFontGL::getFontSansSerifBold() : LLFontGL::getFontSansSerifSmall());
-    // mOutfitWornText->setValue(value ? worn_string : "");
     if (mIsFolder)
     {
         mOutfitWornText->setFont(LLFontGL::getFontSansSerifSmall());
@@ -2631,7 +2436,12 @@ LLContextMenu* LLOutfitGalleryContextMenu::createMenu()
     LLContextMenu* menu = createFromFile("menu_gallery_outfit_tab.xml");
     if (menu)
     {
-        LLOutfitListBase::populateMoveToFolderMenu(menu->findChildMenuByName("Move to Folder", true), selected_id);
+        const bool show_folders = LLOutfitListBase::getShowFolders();
+        if (show_folders)
+        {
+            LLOutfitListBase::populateMoveToFolderMenu(menu->findChildMenuByName("Move to Folder", true), selected_id);
+        }
+        menu->setItemVisible("Move to Folder", show_folders);
     }
     return menu;
     // </FS:JJ>
