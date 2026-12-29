@@ -292,8 +292,11 @@ OmnifilterEngine::Needle& OmnifilterEngine::newNeedle(const std::string& needle_
         mNeedles[needle_name] = new_needle;
     }
     setDirty(true);
-    // Add to the ordered needle vector the name of the new needle
-    mOrderedNeedles.push_back(needle_name);
+    // Add to the ordered needle vector the name of the new needle, unless it is there already
+    if (getOrderedNeedleIndex(needle_name) < 0)
+    {
+        mOrderedNeedles.push_back(needle_name);
+    }
 
     return mNeedles[needle_name];
 }
@@ -440,6 +443,19 @@ S32 OmnifilterEngine::getOrderedRuleSetIndex(std::string_view lookup_name)
     return -1;
 }
 
+// Returns the names in the order of their positions. The positions come from the file, so there
+// can be gaps, duplicates or invalid ones.
+static std::vector<std::string> getNamesInOrder(const std::multimap<S32, std::string>& names_by_position)
+{
+    std::vector<std::string> names;
+    names.reserve(names_by_position.size());
+    for (const auto& [position, name] : names_by_position)
+    {
+        names.push_back(name);
+    }
+    return names;
+}
+
 // Parses a passed in LLSD as a Map of rule sets, which contain another map, which contains the actual rule set data and an order value
 // return false if the current LLSD is an older format, return true when finish importing the data.
 bool OmnifilterEngine::importFromLLSD(const LLSD& needle_rule_sets_llsd)
@@ -455,9 +471,7 @@ bool OmnifilterEngine::importFromLLSD(const LLSD& needle_rule_sets_llsd)
     {
         return false;
     }
-    mOrderedRuleSets.clear();
-    // Use the number of rule sets to pre-allocate the ordered rule sets. So can use assignment operators without re-allocating.
-    mOrderedRuleSets.resize(needle_rule_sets_llsd.size());
+    std::multimap<S32, std::string> rule_sets_by_position;
     // Loop over the outer Rule Set map
     S32 rule_set_index = 0;
     for (const auto&[new_rule_set_name, new_rule_set_llsd] : llsd::inMap(needle_rule_sets_llsd))
@@ -467,19 +481,20 @@ bool OmnifilterEngine::importFromLLSD(const LLSD& needle_rule_sets_llsd)
         if (new_rule_set_llsd.has("order"))
         {
             // Add the rule set name to the ordered list at the order position.
-            mOrderedRuleSets[new_rule_set_llsd["order"].asInteger()] = new_rule_set_name;
+            rule_sets_by_position.emplace(new_rule_set_llsd["order"].asInteger(), new_rule_set_name);
         }
         else
         {
             // Else if there is no order tag, then add add the rule set name to the ordered list in the order read in.
             // NOTE maps don't store data order added, but optimized order for storage.
-            mOrderedRuleSets[rule_set_index++] = new_rule_set_name;
+            rule_sets_by_position.emplace(rule_set_index++, new_rule_set_name);
         }
         // Import the rule set
         rule_set_t new_rule_set(importRuleSetFromLLSD(new_rule_set_llsd["rule_set"]));
 
         mNeedleRuleSets[new_rule_set_name] = new_rule_set;
     }
+    mOrderedRuleSets = getNamesInOrder(rule_sets_by_position);
 
     return true;
 }
@@ -488,9 +503,8 @@ OmnifilterEngine::rule_set_t OmnifilterEngine::importRuleSetFromLLSD(const LLSD&
 {
     // Generate a new rule set
     rule_set_t new_rule_set = rule_set_t(needle_ordered_list_t(), needle_list_t());
-    // Apply the size of the rule set (number of rules) to the ordered rule set set.
     // First = Ordered Rule Set Vector, Second = Actual Rule Set Map
-    new_rule_set.first.resize(data.size());
+    std::multimap<S32, std::string> needles_by_position;
     // Set the current needles_llsd to the actual rule set stored.
     // keeps old code valid.
     LLSD needles_llsd = data;
@@ -552,13 +566,14 @@ OmnifilterEngine::rule_set_t OmnifilterEngine::importRuleSetFromLLSD(const LLSD&
         // defined order.
         if (needle_data.has("order"))
         {
-            new_rule_set.first[needle_data["order"].asInteger()] = new_needle_name;
+            needles_by_position.emplace(needle_data["order"].asInteger(), new_needle_name);
         }
         else
         {
-            new_rule_set.first[index++] = new_needle_name;
+            needles_by_position.emplace(index++, new_needle_name);
         }
     }
+    new_rule_set.first = getNamesInOrder(needles_by_position);
 
     return new_rule_set;
 }
@@ -1114,10 +1129,7 @@ void OmnifilterEngine::loadNeedles()
     }
     // Load the file with the old code to get the old .xml file data loaded, to then be outputted in the new format
 
-    // Clear the vector of filters
-    mOrderedNeedles.clear();
-    // Pre-allocate space for the list of needle names, so we can use an index into it for assignments down below
-    mOrderedNeedles.resize(needles_llsd.size());
+    std::multimap<S32, std::string> needles_by_position;
     S32 index = 0;
 
     for (const auto& [new_needle_name, needle_data] : llsd::inMap(needles_llsd))
@@ -1157,14 +1169,14 @@ void OmnifilterEngine::loadNeedles()
         // defined order.
         if (needle_data.has("order"))
         {
-            mOrderedNeedles[needle_data["order"].asInteger()] = new_needle_name;
+            needles_by_position.emplace(needle_data["order"].asInteger(), new_needle_name);
         }
         else
         {
-
-            mOrderedNeedles[index++] = new_needle_name;
+            needles_by_position.emplace(index++, new_needle_name);
         }
     }
+    mOrderedNeedles = getNamesInOrder(needles_by_position);
 
     // Create a default from the current version
     gSavedSettings.setS32("OmnifilterRuleSetID", 0);
