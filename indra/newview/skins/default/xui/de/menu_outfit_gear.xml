@@ -8,6 +8,8 @@
 	<menu_item_call label="Aus Favoriten entfernen" name="favorites_remove"/>
 	<menu_item_call label="Outfit umbenennen" name="rename"/>
 	<menu_item_call label="Outfit speichern" name="save"/>
+	<menu_item_call label="Neuer Ordner..." name="new_folder"/>
+	<menu_item_call label="In Ordner verschieben" name="Move to Folder"/>
 	<menu_item_call label="Outfit löschen" name="delete_outfit"/>
 	<menu_item_check label="Ordner immer nach Namen sortieren" name="sort_folders_by_name"/>
 	<menu_item_call label="Alle Ordner aufklappen" name="expand"/>

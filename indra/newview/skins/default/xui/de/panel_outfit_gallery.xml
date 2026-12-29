@@ -11,7 +11,26 @@
 	</string>
 	<text name="no_outfits_txt">
 		Suche...
-	</text> 
+	</text>
+	<string name="empty_folder_msg">
+		Dieser Ordner ist leer.
+	</string>
+	<string name="my_outfits_root_label">
+		Outfits
+	</string>
+	<string name="folder_count_outfits">
+		[COUNT] Outfits
+	</string>
+	<string name="folder_count_outfit_single">
+		1 Outfit
+	</string>
+	<string name="folder_count_empty">
+		Leer
+	</string>
+	<panel name="folder_nav_panel">
+		<button name="gallery_up_btn" tool_tip="Zum übergeordneten Ordner"/>
+		<button label="+" name="gallery_new_folder_btn" tool_tip="Neuen Ordner hier erstellen"/>
+	</panel>
 	<panel name="bottom_panel">
 		<menu_button name="options_gear_btn" tool_tip="Zusätzliche Optionen anzeigen"/>
 		<text name="OutfitcountText">

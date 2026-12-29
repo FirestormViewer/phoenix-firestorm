@@ -9,5 +9,6 @@
 	<menu_item_call label="Outfit bearbeiten" name="edit"/>
 	<menu_item_call label="Outfit neu benennen" name="rename"/>
 	<menu_item_call label="Outfit speichern" name="save"/>
+	<menu_item_call label="In Ordner verschieben" name="Move to Folder"/>
 	<menu_item_call label="Outfit löschen" name="delete"/>
 </context_menu>

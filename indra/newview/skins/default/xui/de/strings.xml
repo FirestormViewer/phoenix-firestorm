@@ -7469,4 +7469,13 @@ Ihre aktuelle Position: [AVATAR_POS]
 	<string name="FSMacOSNewViewerInstance">
 		Neue Viewer-Instanz
 	</string>
+	<string name="FSOutfitFolderMoveToRoot">
+		Outfits (Oberste Ebene)
+	</string>
+	<string name="FSOutfitFolderNewFolder">
+		Neuer Ordner...
+	</string>
+	<string name="FSOutfitFolderNewSubfolder">
+		Neuer Unterordner...
+	</string>
 </strings>

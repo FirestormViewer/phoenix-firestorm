@@ -3,4 +3,5 @@
 	<menu_item_check label="Favoriten nach oben sortieren" name="sort_favorites_to_top"/>
 	<menu_item_check label="Abbildungen nach oben sortieren" name="sort_images_to_top"/>
 	<menu_item_check label="Nach Namen sortieren" name="sort_by_name"/>
+	<menu_item_check label="Ordner anzeigen" name="show_folders"/>
 </toggleable_menu>

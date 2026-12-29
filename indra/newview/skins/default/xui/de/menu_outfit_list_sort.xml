@@ -6,4 +6,5 @@
 	<menu_item_check label="Neueste zuerst anzeigen" name="sort_newest_first"/>
 	<menu_item_check label="Favoriten nach oben sortieren" name="sort_favorites_to_top"/>
 	<menu_item_check label="Gesamtes Outfit in Suche anzeigen" name="show_entire_outfit_in_search"/>
+	<menu_item_check label="Ordner anzeigen" name="show_folders"/>
 </toggleable_menu>

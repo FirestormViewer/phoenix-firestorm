@@ -650,6 +650,18 @@ Sind Sie sicher, dass Sie fortfahren wollen?
 		Outfit „[NAME]“ löschen?
 		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
 	</notification>
+	<notification name="FSDeleteOutfitFolder">
+		Ordner „[NAME]“ löschen und dessen Inhalt (([OUTFITS] Outfits, [FOLDERS] Unterordner) in den Papierkorb verschieben?
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
+	</notification>
+	<notification name="FSDeleteOutfitFolderEmpty">
+		Leeren Ordner „[NAME]“ löschen?
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
+	</notification>
+	<notification name="FSDeleteOutfitFolderUnknown">
+		Ordner „[NAME]“ löschen und dessen Inhalt in den Papierkorb verschieben?
+		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
+	</notification>
 	<notification name="PromptGoToEventsPage">
 		Zur [CURRENT_GRID] Events-Webseite?
 		<url name="url">
@@ -1399,6 +1411,20 @@ nach
 			<input name="new_name">
 				[NAME]
 			</input>
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Abbrechen"/>
+		</form>
+	</notification>
+	<notification label="Neuer Outfit-Ordner" name="FSNewOutfitFolder">
+		Neuer Ordner-Name:
+		<form name="form">
+			<button name="OK" text="OK"/>
+			<button name="Cancel" text="Abbrechen"/>
+		</form>
+	</notification>
+	<notification label="Outfit-Ordner umbenennen" name="FSRenameOutfitFolder">
+		Neuer Ordner-Name:
+		<form name="form">
 			<button name="OK" text="OK"/>
 			<button name="Cancel" text="Abbrechen"/>
 		</form>
