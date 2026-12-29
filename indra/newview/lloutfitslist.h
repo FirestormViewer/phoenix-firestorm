@@ -172,7 +172,8 @@ public:
 
     virtual void getCurrentCategories(uuid_vec_t& vcur) = 0;
     // <FS:JJ> Outfit folders support
-    virtual void reconcileCategories() {}
+    virtual void collectReclassifiedCategories(uuid_vec_t& reclassified) const {}
+    virtual bool reclassifyCategory(const LLUUID& cat_id) { return false; }
     // </FS:JJ>
     virtual void updateAddedCategory(LLUUID cat_id) = 0;
     virtual void updateRemovedCategory(LLUUID cat_id) = 0;
@@ -272,8 +273,14 @@ protected:
         LLUUID                      CategoryUUID;
         uuid_vec_t                  Added;
         uuid_vec_t                  Removed;
+        // <FS:JJ> Outfit folders support
+        uuid_vec_t                  Reclassified;
+        // </FS:JJ>
         uuid_vec_t::const_iterator  AddedIterator;
         uuid_vec_t::const_iterator  RemovedIterator;
+        // <FS:JJ> Outfit folders support
+        uuid_vec_t::const_iterator  ReclassifiedIterator;
+        // </FS:JJ>
     } mRefreshListState;
     std::set<LLUUID>                mChangedItems;
     std::set<LLUUID>                mPendingOutfitRefreshes;
@@ -590,7 +597,8 @@ private:
 
     void getCurrentCategories(uuid_vec_t& vcur);
     // <FS:JJ> Outfit folders support
-    /*virtual*/ void reconcileCategories();
+    /*virtual*/ void collectReclassifiedCategories(uuid_vec_t& reclassified) const;
+    /*virtual*/ bool reclassifyCategory(const LLUUID& cat_id);
     // </FS:JJ>
 
     /**

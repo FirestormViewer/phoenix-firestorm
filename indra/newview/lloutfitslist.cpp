@@ -1140,19 +1140,9 @@ void LLOutfitsList::updateChangedCategoryName(LLViewerInventoryCategory *cat, st
         return;
     }
 
-    const LLUUID cat_id = cat->getUUID();
-    const bool is_outfit = isOutfitFolder(cat);
     // Reclassify legacy FT_NONE categories if fetching their contents flipped isOutfitFolder().
-    if (is_outfit && mFoldersMap.find(cat_id) != mFoldersMap.end())
+    if (reclassifyCategory(cat->getUUID()))
     {
-        updateRemovedCategory(cat_id);
-        updateAddedCategory(cat_id);
-        return;
-    }
-    if (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && mOutfitsMap.find(cat_id) != mOutfitsMap.end())
-    {
-        updateRemovedCategory(cat_id);
-        updateAddedCategory(cat_id);
         return;
     }
     // </FS:JJ>
@@ -1682,15 +1672,14 @@ void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
 }
 
 // <FS:JJ> Outfit folders support
-void LLOutfitsList::reconcileCategories()
+void LLOutfitsList::collectReclassifiedCategories(uuid_vec_t& reclassified) const
 {
-    uuid_vec_t to_reclassify;
     for (const auto& pair : mFoldersMap)
     {
         const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
         if (cat && isOutfitFolder(cat))
         {
-            to_reclassify.push_back(pair.first);
+            reclassified.push_back(pair.first);
         }
     }
     for (const auto& pair : mOutfitsMap)
@@ -1698,13 +1687,34 @@ void LLOutfitsList::reconcileCategories()
         const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
         if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
         {
-            to_reclassify.push_back(pair.first);
+            reclassified.push_back(pair.first);
         }
     }
-    for (const LLUUID& id : to_reclassify)
+}
+
+bool LLOutfitsList::reclassifyCategory(const LLUUID& cat_id)
+{
+    const LLViewerInventoryCategory* cat = gInventory.getCategory(cat_id);
+    if (!cat || !isUnderMyOutfits(cat_id))
     {
-        updateRemovedCategory(id);
+        return false;
     }
+
+    const bool is_outfit = isOutfitFolder(cat);
+    const bool in_folders = (mFoldersMap.find(cat_id) != mFoldersMap.end());
+    const bool in_outfits = (mOutfitsMap.find(cat_id) != mOutfitsMap.end());
+    if ((is_outfit && in_folders)
+        || (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && in_outfits))
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        if (cat_id == mHighlightedOutfitUUID)
+        {
+            mHighlightedOutfitUUID.setNull();
+        }
+        return true;
+    }
+    return false;
 }
 
 void LLOutfitsList::refreshHierarchy()
@@ -2020,6 +2030,11 @@ LLOutfitListBase::LLOutfitListBase()
 {
     mCategoriesObserver = new LLInventoryCategoriesObserver();
     mOutfitMenu = new LLOutfitContextMenu(this);
+    // <FS:JJ> Outfit folders support
+    mRefreshListState.AddedIterator = mRefreshListState.Added.end();
+    mRefreshListState.RemovedIterator = mRefreshListState.Removed.end();
+    mRefreshListState.ReclassifiedIterator = mRefreshListState.Reclassified.end();
+    // </FS:JJ>
 }
 
 LLOutfitListBase::~LLOutfitListBase()
@@ -2682,12 +2697,15 @@ void LLOutfitListBase::refreshList(const LLUUID& category_id)
     }
 
     // Fill added and removed items vectors.
-    // <FS:JJ> Outfit folders support
-    reconcileCategories();
-    // </FS:JJ>
     mRefreshListState.Added.clear();
     mRefreshListState.Removed.clear();
+    // <FS:JJ> Outfit folders support
+    mRefreshListState.Reclassified.clear();
+    // </FS:JJ>
     computeDifference(cat_array, mRefreshListState.Added, mRefreshListState.Removed);
+    // <FS:JJ> Outfit folders support
+    collectReclassifiedCategories(mRefreshListState.Reclassified);
+    // </FS:JJ>
     // Sort added items vector by item name.
     std::sort(mRefreshListState.Added.begin(), mRefreshListState.Added.end(),
         [names](const LLUUID& a, const LLUUID& b)
@@ -2697,6 +2715,9 @@ void LLOutfitListBase::refreshList(const LLUUID& category_id)
     // Initialize iterators for added and removed items vectors.
     mRefreshListState.AddedIterator = mRefreshListState.Added.begin();
     mRefreshListState.RemovedIterator = mRefreshListState.Removed.begin();
+    // <FS:JJ> Outfit folders support
+    mRefreshListState.ReclassifiedIterator = mRefreshListState.Reclassified.begin();
+    // </FS:JJ>
 
     LL_INFOS() << "added: " << mRefreshListState.Added.size() <<
         ", removed: " << mRefreshListState.Removed.size() <<
@@ -2818,6 +2839,21 @@ void LLOutfitListBase::onIdleRefreshList()
     }
     mRefreshListState.Removed.clear();
     mRefreshListState.RemovedIterator = mRefreshListState.Removed.end();
+
+    // <FS:JJ> Outfit folders support
+    // Reclassify categories whose outfit/subfolder state changed after contents loaded.
+    while (mRefreshListState.ReclassifiedIterator < mRefreshListState.Reclassified.end())
+    {
+        const LLUUID cat_id = (*mRefreshListState.ReclassifiedIterator++);
+        reclassifyCategory(cat_id);
+
+        curent_time = LLTimer::getTotalSeconds();
+        if (curent_time >= end_time)
+            return;
+    }
+    mRefreshListState.Reclassified.clear();
+    mRefreshListState.ReclassifiedIterator = mRefreshListState.Reclassified.end();
+    // </FS:JJ>
 
     // Get changed items from inventory model and update outfit tabs
     // which might have been renamed.

@@ -1186,15 +1186,14 @@ void LLOutfitGallery::sortOutfits()
     }
 }
 
-void LLOutfitGallery::reconcileCategories()
+void LLOutfitGallery::collectReclassifiedCategories(uuid_vec_t& reclassified) const
 {
-    uuid_vec_t to_reclassify;
     for (const auto& pair : mFoldersMap)
     {
         const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
         if (cat && isOutfitFolder(cat))
         {
-            to_reclassify.push_back(pair.first);
+            reclassified.push_back(pair.first);
         }
     }
     for (const auto& pair : mOutfitMap)
@@ -1202,13 +1201,34 @@ void LLOutfitGallery::reconcileCategories()
         const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
         if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
         {
-            to_reclassify.push_back(pair.first);
+            reclassified.push_back(pair.first);
         }
     }
-    for (const LLUUID& id : to_reclassify)
+}
+
+bool LLOutfitGallery::reclassifyCategory(const LLUUID& cat_id)
+{
+    const LLViewerInventoryCategory* cat = gInventory.getCategory(cat_id);
+    if (!cat || !isUnderMyOutfits(cat_id))
     {
-        updateRemovedCategory(id);
+        return false;
     }
+
+    const bool is_outfit = isOutfitFolder(cat);
+    const bool in_folders = (mFoldersMap.find(cat_id) != mFoldersMap.end());
+    const bool in_outfits = (mOutfitMap.find(cat_id) != mOutfitMap.end());
+    if ((is_outfit && in_folders)
+        || (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && in_outfits))
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        if (cat_id == mHighlightedOutfitUUID)
+        {
+            mHighlightedOutfitUUID.setNull();
+        }
+        return true;
+    }
+    return false;
 }
 
 bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
@@ -1814,19 +1834,9 @@ void LLOutfitGallery::updateChangedCategoryName(LLViewerInventoryCategory *cat, 
         return;
     }
 
-    const LLUUID cat_id = cat->getUUID();
-    const bool is_outfit = isOutfitFolder(cat);
     // Reclassify legacy FT_NONE categories if fetching their contents flipped isOutfitFolder().
-    if (is_outfit && mFoldersMap.find(cat_id) != mFoldersMap.end())
+    if (reclassifyCategory(cat->getUUID()))
     {
-        updateRemovedCategory(cat_id);
-        updateAddedCategory(cat_id);
-        return;
-    }
-    if (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && mOutfitMap.find(cat_id) != mOutfitMap.end())
-    {
-        updateRemovedCategory(cat_id);
-        updateAddedCategory(cat_id);
         return;
     }
     // </FS:JJ>

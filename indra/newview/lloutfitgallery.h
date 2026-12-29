@@ -99,7 +99,8 @@ public:
 
     /*virtual*/ void getCurrentCategories(uuid_vec_t& vcur);
     // <FS:JJ> Outfit folders support
-    /*virtual*/ void reconcileCategories();
+    /*virtual*/ void collectReclassifiedCategories(uuid_vec_t& reclassified) const;
+    /*virtual*/ bool reclassifyCategory(const LLUUID& cat_id);
     // </FS:JJ>
     /*virtual*/ void updateAddedCategory(LLUUID cat_id);
     /*virtual*/ void updateRemovedCategory(LLUUID cat_id);
