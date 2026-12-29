@@ -3659,8 +3659,8 @@ See https://wiki.secondlife.com/wiki/Adding_Spelling_Dictionaries
        text="Cancel"/>
     </form>
   </notification>
-
   <!-- </FS:JJ> -->
+
   <notification
    icon="alertmodal.tga"
    label="Rename Filter Tab"

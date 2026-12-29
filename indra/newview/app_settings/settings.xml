@@ -19431,7 +19431,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSOutfitsShowFolders</key>
     <map>
       <key>Comment</key>
-      <string>Show subfolders inside My Outfits in the Appearance Outfits and Outfit Gallery tabs. When false, display all outfits in a flat list.</string>
+      <string>Show subfolders inside Outfits in the Appearance Outfits and Outfit Gallery tabs. When false, display all outfits in a flat list.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

@@ -3412,7 +3412,7 @@ Your current position: [AVATAR_POS]
   <string name="FSMacOSNewViewerInstance">New Viewer Instance</string>
 
   <!-- <FS:JJ> Outfit folders support -->
-  <string name="FSOutfitFolderMoveToRoot">My Outfits (Top Level)</string>
+  <string name="FSOutfitFolderMoveToRoot">Outfits (Top Level)</string>
   <string name="FSOutfitFolderNewFolder">New Folder...</string>
   <string name="FSOutfitFolderNewSubfolder">New Subfolder...</string>
   <!-- </FS:JJ> -->
