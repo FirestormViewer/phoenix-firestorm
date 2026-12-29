@@ -696,7 +696,7 @@ private:
     outfits_map_t                   mOutfitsMap;
     // <FS:JJ> Outfit folders support
     outfits_map_t                   mFoldersMap;
-    std::set<LLUUID>                mCollapsedFolders;
+    uuid_set_t                      mCollapsedFolders;
     LLUUID                          mSelectedFolderUUID;
     LLOutfitFolderContextMenu*      mFolderMenu = nullptr;
     LLOutfitTreeTabComparator       mTreeComparator;

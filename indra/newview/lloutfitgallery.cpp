@@ -693,12 +693,11 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
     updateActiveOutfitFolderHighlight();
 
     // Folder tiles
-    for (const auto& pair : mFoldersMap)
+    for (const auto& [folder_id, item] : mFoldersMap)
     {
-        LLOutfitGalleryItem* item = pair.second;
         if (!item) continue;
 
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
         bool hidden = true;
         if (show_folders && cat)
         {
@@ -709,7 +708,7 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
                 hidden = (upper_name.find(cur_filter) == std::string::npos);
                 if (!hidden)
                 {
-                    const std::string path_label = getFolderPathLabel(pair.first, root_id);
+                    const std::string path_label = getFolderPathLabel(folder_id, root_id);
                     item->setItemToolTip(path_label.empty() ? item->getItemName() : (path_label + " / " + item->getItemName()));
                 }
             }
@@ -725,12 +724,11 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
 
     // Outfit tiles
     S32 visible_outfits_for_count = 0;
-    for (const auto& pair : mOutfitMap)
+    for (const auto& [outfit_id, item] : mOutfitMap)
     {
-        LLOutfitGalleryItem* item = pair.second;
         if (!item) continue;
 
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(outfit_id);
         bool hidden = true;
         if (filtering)
         {
@@ -742,7 +740,7 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
                 ++visible_outfits_for_count;
                 if (show_folders)
                 {
-                    const std::string path_label = getFolderPathLabel(pair.first, root_id);
+                    const std::string path_label = getFolderPathLabel(outfit_id, root_id);
                     item->setItemToolTip(path_label.empty() ? item->getItemName() : (path_label + " / " + item->getItemName()));
                 }
                 else
@@ -811,11 +809,11 @@ void LLOutfitGallery::handleInvFavColorChange()
         item->setOutfitFavorite(item->isFavorite());
     }
     // <FS:JJ> Outfit folders support
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, item] : mFoldersMap)
     {
-        if (pair.second)
+        if (item)
         {
-            pair.second->setOutfitFavorite(pair.second->isFavorite());
+            item->setOutfitFavorite(item->isFavorite());
         }
     }
     // </FS:JJ>
@@ -1088,9 +1086,9 @@ void LLOutfitGallery::updateFolderTileCounts()
     if (root_id.notNull())
     {
         uuid_vec_t path;
-        for (const auto& pair : mOutfitMap)
+        for (const auto& [outfit_id, item] : mOutfitMap)
         {
-            buildAncestorPath(pair.first, root_id, path);
+            buildAncestorPath(outfit_id, root_id, path);
             for (size_t i = 0; i + 1 < path.size(); ++i)
             {
                 outfit_counts[path[i]]++;
@@ -1098,13 +1096,12 @@ void LLOutfitGallery::updateFolderTileCounts()
         }
     }
 
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, item] : mFoldersMap)
     {
-        LLOutfitGalleryItem* item = pair.second;
         if (!item) continue;
 
         S32 count = 0;
-        auto it = outfit_counts.find(pair.first);
+        auto it = outfit_counts.find(folder_id);
         if (it != outfit_counts.end())
         {
             count = it->second;
@@ -1132,7 +1129,7 @@ void LLOutfitGallery::updateFolderTileCounts()
 
 void LLOutfitGallery::updateActiveOutfitFolderHighlight()
 {
-    std::set<LLUUID> active_ancestors;
+    uuid_set_t active_ancestors;
     const LLUUID base_id = LLAppearanceMgr::getInstance()->getBaseOutfitUUID();
     const LLUUID root_id = getMyOutfitsUUID();
     if (base_id.notNull() && root_id.notNull())
@@ -1145,11 +1142,11 @@ void LLOutfitGallery::updateActiveOutfitFolderHighlight()
         }
     }
 
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, item] : mFoldersMap)
     {
-        if (LLOutfitGalleryItem* item = pair.second)
+        if (item)
         {
-            const bool is_active_ancestor = (active_ancestors.find(pair.first) != active_ancestors.end());
+            const bool is_active_ancestor = (active_ancestors.find(folder_id) != active_ancestors.end());
             if (item->isWorn() != is_active_ancestor)
             {
                 item->setOutfitWorn(is_active_ancestor);
@@ -1217,20 +1214,20 @@ void LLOutfitGallery::sortOutfits()
 
 void LLOutfitGallery::collectReclassifiedCategories(uuid_vec_t& reclassified) const
 {
-    for (const auto& pair : mFoldersMap)
+    for (const auto& [folder_id, item] : mFoldersMap)
     {
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
         if (cat && isOutfitFolder(cat))
         {
-            reclassified.push_back(pair.first);
+            reclassified.push_back(folder_id);
         }
     }
-    for (const auto& pair : mOutfitMap)
+    for (const auto& [outfit_id, item] : mOutfitMap)
     {
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(outfit_id);
         if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
         {
-            reclassified.push_back(pair.first);
+            reclassified.push_back(outfit_id);
         }
     }
 }
@@ -1280,9 +1277,8 @@ bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
         {
             // Respect explicit rejections when hovering directly over a folder tile (e.g., self/descendant).
             bool over_folder_tile = false;
-            for (const auto& pair : mFoldersMap)
+            for (const auto& [folder_id, tile] : mFoldersMap)
             {
-                LLOutfitGalleryItem* tile = pair.second;
                 if (tile && tile->getVisible() && !tile->isHidden())
                 {
                     S32 tx = 0, ty = 0;

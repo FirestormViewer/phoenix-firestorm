@@ -483,9 +483,8 @@ bool LLOutfitsList::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
         if (mAccordion->getLocalRect().pointInRect(ax, ay))
         {
             bool over_any_tab = false;
-            for (const auto& pair : mFoldersMap)
+            for (const auto& [folder_id, tab] : mFoldersMap)
             {
-                LLOutfitAccordionCtrlTab* tab = pair.second;
                 if (tab && tab->getVisible())
                 {
                     S32 tx = 0, ty = 0;
@@ -499,9 +498,8 @@ bool LLOutfitsList::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
             }
             if (!over_any_tab)
             {
-                for (const auto& pair : mOutfitsMap)
+                for (const auto& [outfit_id, tab] : mOutfitsMap)
                 {
-                    LLOutfitAccordionCtrlTab* tab = pair.second;
                     if (tab && tab->getVisible())
                     {
                         S32 tx = 0, ty = 0;
@@ -1073,10 +1071,9 @@ void LLOutfitsList::getSelectedItemsUUIDs(uuid_vec_t& selected_uuids) const
 void LLOutfitsList::onCollapseAllFolders()
 {
     // <FS:JJ> Outfit folders support
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        LLOutfitAccordionCtrlTab* tab = pair.second;
-        mCollapsedFolders.insert(pair.first);
+        mCollapsedFolders.insert(folder_id);
         if (tab && tab->isExpanded())
         {
             tab->setFolderDisplayExpanded(false);
@@ -1102,9 +1099,8 @@ void LLOutfitsList::onExpandAllFolders()
 {
     // <FS:JJ> Outfit folders support
     mCollapsedFolders.clear();
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        LLOutfitAccordionCtrlTab* tab = pair.second;
         if (tab && !tab->isExpanded())
         {
             tab->setFolderDisplayExpanded(true);
@@ -1324,11 +1320,11 @@ void LLOutfitsList::onFilterSubStringChanged(const std::string& new_string, cons
     // mAccordion->arrange();
     if (new_string.empty())
     {
-        for (auto& pair : mFoldersMap)
+        for (const auto& [folder_id, folder_tab] : mFoldersMap)
         {
-            if (LLOutfitAccordionCtrlTab* folder_tab = pair.second)
+            if (folder_tab)
             {
-                const bool expanded = (mCollapsedFolders.find(pair.first) == mCollapsedFolders.end());
+                const bool expanded = (mCollapsedFolders.find(folder_id) == mCollapsedFolders.end());
                 folder_tab->setFolderDisplayExpanded(expanded);
             }
         }
@@ -1599,11 +1595,11 @@ void LLOutfitsList::handleInvFavColorChange()
         tab->setFavorite(tab->getFavorite());
     }
     // <FS:JJ> Outfit folders support
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        if (pair.second)
+        if (tab)
         {
-            pair.second->setFavorite(pair.second->getFavorite());
+            tab->setFavorite(tab->getFavorite());
         }
     }
     // </FS:JJ>
@@ -1677,20 +1673,20 @@ void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
 // <FS:JJ> Outfit folders support
 void LLOutfitsList::collectReclassifiedCategories(uuid_vec_t& reclassified) const
 {
-    for (const auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
         if (cat && isOutfitFolder(cat))
         {
-            reclassified.push_back(pair.first);
+            reclassified.push_back(folder_id);
         }
     }
-    for (const auto& pair : mOutfitsMap)
+    for (const auto& [outfit_id, tab] : mOutfitsMap)
     {
-        const LLViewerInventoryCategory* cat = gInventory.getCategory(pair.first);
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(outfit_id);
         if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
         {
-            reclassified.push_back(pair.first);
+            reclassified.push_back(outfit_id);
         }
     }
 }
@@ -1729,7 +1725,7 @@ void LLOutfitsList::refreshHierarchy()
 
 void LLOutfitsList::updateActiveOutfitFolderHighlight()
 {
-    std::set<LLUUID> active_ancestors;
+    uuid_set_t active_ancestors;
     const LLUUID base_id = LLAppearanceMgr::getInstance()->getBaseOutfitUUID();
     const LLUUID root_id = getMyOutfitsUUID();
     if (base_id.notNull() && root_id.notNull())
@@ -1743,11 +1739,11 @@ void LLOutfitsList::updateActiveOutfitFolderHighlight()
         }
     }
 
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        if (LLOutfitAccordionCtrlTab* tab = pair.second)
+        if (tab)
         {
-            tab->setContainsActiveOutfit(active_ancestors.find(pair.first) != active_ancestors.end());
+            tab->setContainsActiveOutfit(active_ancestors.find(folder_id) != active_ancestors.end());
         }
     }
 }
@@ -1760,9 +1756,9 @@ void LLOutfitsList::updateFolderCountsAndLabels()
     if (root_id.notNull())
     {
         uuid_vec_t path;
-        for (const auto& pair : mOutfitsMap)
+        for (const auto& [outfit_id, tab] : mOutfitsMap)
         {
-            buildAncestorPath(pair.first, root_id, path);
+            buildAncestorPath(outfit_id, root_id, path);
             // Exclude the outfit itself (path.back()) so only ancestor folders accumulate counts.
             for (size_t i = 0; i + 1 < path.size(); ++i)
             {
@@ -1774,13 +1770,12 @@ void LLOutfitsList::updateFolderCountsAndLabels()
     std::string cur_filter = getFilterSubString();
     LLStringUtil::toUpper(cur_filter);
 
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        LLOutfitAccordionCtrlTab* tab = pair.second;
         if (!tab) continue;
 
         S32 count = 0;
-        auto cit = counts.find(pair.first);
+        auto cit = counts.find(folder_id);
         if (cit != counts.end())
         {
             count = cit->second;
@@ -1816,16 +1811,16 @@ void LLOutfitsList::updateFolderVisibility()
 
     if (!show_folders)
     {
-        for (auto& pair : mFoldersMap)
+        for (const auto& [folder_id, tab] : mFoldersMap)
         {
-            if (LLOutfitAccordionCtrlTab* tab = pair.second)
+            if (tab)
             {
                 tab->setVisible(false);
             }
         }
-        for (auto& pair : mOutfitsMap)
+        for (const auto& [outfit_id, tab] : mOutfitsMap)
         {
-            if (LLOutfitAccordionCtrlTab* tab = pair.second)
+            if (tab)
             {
                 tab->setHeaderIndent(0);
                 if (!filtering)
@@ -1838,15 +1833,14 @@ void LLOutfitsList::updateFolderVisibility()
         return;
     }
 
-    std::set<LLUUID> visible_folders;
+    uuid_set_t visible_folders;
     uuid_vec_t path;
 
-    for (auto& pair : mOutfitsMap)
+    for (const auto& [outfit_id, tab] : mOutfitsMap)
     {
-        LLOutfitAccordionCtrlTab* tab = pair.second;
         if (!tab) continue;
 
-        buildAncestorPath(pair.first, root_id, path);
+        buildAncestorPath(outfit_id, root_id, path);
         const S32 depth = path.empty() ? 0 : static_cast<S32>(path.size() - 1);
         tab->setHeaderIndent(llmin(depth * OUTFIT_FOLDER_INDENT_STEP, OUTFIT_FOLDER_INDENT_MAX));
 
@@ -1877,16 +1871,15 @@ void LLOutfitsList::updateFolderVisibility()
 
     if (filtering)
     {
-        for (auto& pair : mFoldersMap)
+        for (const auto& [folder_id, tab] : mFoldersMap)
         {
-            LLOutfitAccordionCtrlTab* tab = pair.second;
             if (!tab) continue;
 
             std::string upper_name = tab->getFolderBaseName();
             LLStringUtil::toUpper(upper_name);
             if (upper_name.find(cur_filter) != std::string::npos)
             {
-                buildAncestorPath(pair.first, root_id, path);
+                buildAncestorPath(folder_id, root_id, path);
                 for (const LLUUID& id : path)
                 {
                     visible_folders.insert(id);
@@ -1895,18 +1888,17 @@ void LLOutfitsList::updateFolderVisibility()
         }
     }
 
-    for (auto& pair : mFoldersMap)
+    for (const auto& [folder_id, tab] : mFoldersMap)
     {
-        LLOutfitAccordionCtrlTab* tab = pair.second;
         if (!tab) continue;
 
-        buildAncestorPath(pair.first, root_id, path);
+        buildAncestorPath(folder_id, root_id, path);
         const S32 depth = path.empty() ? 0 : static_cast<S32>(path.size() - 1);
         tab->setHeaderIndent(llmin(depth * OUTFIT_FOLDER_INDENT_STEP, OUTFIT_FOLDER_INDENT_MAX));
 
         if (filtering)
         {
-            const bool is_vis = (visible_folders.find(pair.first) != visible_folders.end());
+            const bool is_vis = (visible_folders.find(folder_id) != visible_folders.end());
             tab->setVisible(is_vis);
             if (is_vis)
             {
@@ -1925,7 +1917,7 @@ void LLOutfitsList::updateFolderVisibility()
                 }
             }
             tab->setVisible(!hidden_by_ancestor);
-            tab->setFolderDisplayExpanded(mCollapsedFolders.find(pair.first) == mCollapsedFolders.end());
+            tab->setFolderDisplayExpanded(mCollapsedFolders.find(folder_id) == mCollapsedFolders.end());
         }
     }
 
@@ -1945,11 +1937,11 @@ void LLOutfitsList::selectOrgFolder(const LLUUID& folder_id)
 {
     if (mSelectedOutfitUUID.notNull())
     {
-        for (auto& pair : mSelectedListsMap)
+        for (const auto& [cat_id, list] : mSelectedListsMap)
         {
-            if (pair.second)
+            if (list)
             {
-                pair.second->resetSelection();
+                list->resetSelection();
             }
         }
         mSelectedListsMap.clear();
@@ -2225,7 +2217,7 @@ void LLOutfitListBase::buildAncestorPath(const LLUUID& cat_id, const LLUUID& roo
         return;
     }
 
-    std::set<LLUUID> visited;
+    uuid_set_t visited;
     LLUUID cur_id = cat_id;
     while (cur_id.notNull() && cur_id != root_id)
     {
