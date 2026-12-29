@@ -1168,7 +1168,13 @@ void LLPanelEditWearable::saveChanges(bool force_save_as)
                 // the name of the wearable has changed, re-save wearable with new name
                 LLAppearanceMgr::instance().removeCOFItemLinks(mWearablePtr->getItemID(), gAgentAvatarp->mEndCustomizeCallback);
                 gAgentWearables.saveWearableAs(mWearablePtr->getType(), index, new_name, description, false);
-                mNameEditor->setText(mWearableItem->getName());
+                // <FS:Trish> The item may be missing
+                //mNameEditor->setText(mWearableItem->getName());
+                if (mWearableItem)
+                {
+                        mNameEditor->setText(mWearableItem->getName());
+                }
+                // </FS:Trish>
         }
         else
         {
@@ -1205,7 +1211,13 @@ void LLPanelEditWearable::revertChanges()
         }
 
         mWearablePtr->revertValues();
-        mNameEditor->setText(mWearableItem->getName());
+        // <FS:Trish> The item may be missing
+        //mNameEditor->setText(mWearableItem->getName());
+        if (mWearableItem)
+        {
+                mNameEditor->setText(mWearableItem->getName());
+        }
+        // </FS:Trish>
         updatePanelPickerControls(mWearablePtr->getType());
         updateTypeSpecificControls(mWearablePtr->getType());
         // <FS:Ansariel> [Legacy Bake]
@@ -1264,7 +1276,10 @@ void LLPanelEditWearable::showWearable(LLViewerWearable* wearable, bool show, bo
                 mDescTitle->setText(description_title);
 
                 // set name
-                mNameEditor->setText(mWearableItem->getName());
+                // <FS:Trish> The item may be missing
+                //mNameEditor->setText(mWearableItem->getName());
+                mNameEditor->setText(mWearableItem ? mWearableItem->getName() : wearable->getName());
+                // </FS:Trish>
 
                 updatePanelPickerControls(type);
 
@@ -1685,7 +1700,10 @@ void LLPanelEditWearable::updateVerbs()
 
         // [FS:CR] FIRE-10986 - A little redundant since you shouldn't be able to get here if the wearable is
         // no modify, but what the hell, check anyways.
-        childSetEnabled("import_btn", mWearableItem->getPermissions().allowModifyBy(gAgentID));
+        // <FS:Trish> The item may be missing
+        //childSetEnabled("import_btn", mWearableItem->getPermissions().allowModifyBy(gAgentID));
+        childSetEnabled("import_btn", mWearableItem && mWearableItem->getPermissions().allowModifyBy(gAgentID));
+        // </FS:Trish>
 
         if (isAgentAvatarValid())
         {
