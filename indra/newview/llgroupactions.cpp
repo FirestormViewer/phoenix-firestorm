@@ -56,7 +56,6 @@
 #include "fsfloatercontacts.h"
 #include "fsfloatergroup.h"
 #include "fsfloaterim.h"
-#include "fsgrouptitleregionmgr.h"
 #include "llpanelgroup.h"
 #include "llresmgr.h"
 // <FS:PP> Ban from all groups
@@ -455,7 +454,6 @@ void LLGroupActions::activate(const LLUUID& group_id)
     msg->addUUIDFast(_PREHASH_SessionID, gAgent.getSessionID());
     msg->addUUIDFast(_PREHASH_GroupID, group_id);
     gAgent.sendReliableMessage();
-    FSGroupTitleRegionMgr::getInstance()->onGroupActivated(group_id); // <FS:PP> Outfit of the group title
 }
 
 static bool isGroupUIVisible()

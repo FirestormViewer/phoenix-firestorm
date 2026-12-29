@@ -31,16 +31,13 @@
 
 #include "llagent.h"
 #include "llgroupmgr.h"
-#include "llinventoryobserver.h"
 #include <boost/signals2.hpp>
 
 class FSFloaterGroupTitles;
 class LLCheckBoxCtrl;
-class LLComboBox;
 class LLContextMenu;
 class LLFilterEditor;
 class LLScrollListCtrl;
-class LLScrollListItem;
 
 class FSGroupTitlesObserver : LLGroupMgrObserver
 {
@@ -56,7 +53,7 @@ protected:
     LLGroupData                     mGroupData;
 };
 
-class FSFloaterGroupTitles : public LLFloater, public LLGroupMgrObserver, public LLOldEvents::LLSimpleListener, public LLInventoryObserver
+class FSFloaterGroupTitles : public LLFloater, public LLGroupMgrObserver, public LLOldEvents::LLSimpleListener
 {
 
 public:
@@ -65,14 +62,10 @@ public:
 
     bool postBuild() override;
     void onOpen(const LLSD& key) override;
-    void draw() override;
     bool handleKeyHere(KEY key, MASK mask) override;
-    bool handleMouseDown(S32 x, S32 y, MASK mask) override;
-    bool handleDoubleClick(S32 x, S32 y, MASK mask) override;
     bool hasAccelerators() const override { return true; }
 
     void changed(LLGroupChange gc) override;
-    void changed(U32 mask) override; // Inventory
     bool handleEvent(LLPointer<LLOldEvents::LLEvent> event, const LLSD& userdata) override; // called on agent group list changes
 
     void processGroupTitleResults(const LLGroupData& group_data);
@@ -86,7 +79,6 @@ private:
     void refreshGroupTitles();
     void activateGroupTitle();
     void selectedTitleChanged();
-    LLScrollListItem* getSelectedRow() const;
     void openGroupInfo();
     void onFilterEdit(const std::string& search_string);
 
@@ -95,13 +87,8 @@ private:
     void onClearRegion();
     void onUseDefaultToggle();
     void onSetAsDefault();
-    void onSelectOutfit();
-    void fillOutfitCombo();
-    void updateOutfitCombo();
-    void closeOutfitList();
-    std::string getOutfitName(const LLUUID& outfit_id) const;
     void updateDefaultColumn();
-    void updateAssignmentColumns();
+    void updateRegionColumn();
 
     LLButton*           mActivateButton;
     LLButton*           mRefreshButton;
@@ -111,20 +98,13 @@ private:
     LLButton*           mClearRegionButton;
     LLButton*           mSetDefaultButton;
     LLCheckBoxCtrl*     mUseDefaultCheck;
-    LLComboBox*         mOutfitCombo;
-    LLScrollListCtrl*   mOutfitList; // List of the combo box
     LLScrollListCtrl*   mTitleList;
     LLFilterEditor*     mFilterEditor;
 
     std::string         mFilterSubString;
     std::string         mFilterSubStringOrig;
-    std::string         mSelectedRowID;
-    bool                mOutfitsDirty = false;
-    bool                mOutfitListOpen = false;
-    bool                mOutfitPicked = false; // In the list of outfits, since the last mouse-down in the floater
 
     boost::signals2::connection mAssignmentsChangedConnection;
-    boost::signals2::connection mRlvBehaviourConnection;
     LLHandle<LLContextMenu>     mClearRegionMenuHandle;
 
     typedef std::map<LLUUID, FSGroupTitlesObserver*> observer_map_t;

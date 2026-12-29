@@ -2,15 +2,12 @@
 <floater name="group_titles" title="Tytuły grup">
 	<floater.string name="NoGroupTitle" value="&lt;Brak tytułu grupy&gt;" />
 	<floater.string name="ClearAllRegions" value="Wyczyść wszystkie regiony"/>
-	<floater.string name="KeepCurrentOutfit" value="&lt;Zachowaj obecny strój&gt;"/>
-	<floater.string name="OutfitNotFound" value="&lt;Nie znaleziono stroju&gt;"/>
 	<filter_editor label="Filtruj tytuły grup" name="filter_input" />
 	<scroll_list name="title_list">
 		<column name="default_marker" tool_tip="Domyślny tytuł włączony w regionach bez przypisania" />
 		<column name="grouptitle" label="Tytuł" />
 		<column name="groupname" label="Grupa" />
 		<column name="regionname" label="Auto-region" />
-		<column name="outfitname" label="Strój" tool_tip="Strój zakładany razem z tytułem" />
 	</scroll_list>
 	<button tool_tip="Odśwież listę dostępnych tytułów grup" name="btnRefresh" />
 	<button name="btnSetRegion" label="Ten region" tool_tip="Przypisz bieżący region do wybranego tytułu" />
@@ -20,6 +17,4 @@
 	<button name="btnActivate" label="Aktywuj" tool_tip="Aktywuj wybrany tytuł grupy" />
 	<check_box name="use_default_title" label="Użyj domyślnego tytułu w regionach bez przypisania" tool_tip="Gdy pojawisz się w regionie do którego nie przypisano tytułu, to przełącz się na tytuł oznaczony jako domyślny. Domyślne &lt;Brak tytułu grupy&gt; nie dodaje żadnego taga grupy." />
 	<button name="btnSetDefault" label="Ustaw jako domyślny" tool_tip="Oznacz wybrany tytuł jako domyślny dla regionów bez przypisania" />
-	<text name="title_outfit_label" value="Strój wybranego tytułu:" />
-	<combo_box name="title_outfit" tool_tip="Strój zakładany razem z wybranym tytułem: gdy region przełączy na ten tytuł albo gdy aktywujesz go samodzielnie. Zastępuje strój, który masz na sobie. Po przybyciu do regionu zmiana następuje po około dziesięciu sekundach, a w pojeździe dopiero po zatrzymaniu." />
 </floater>

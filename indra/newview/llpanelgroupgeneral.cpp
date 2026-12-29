@@ -56,7 +56,6 @@
 
 // Firestorm includes
 #include "exogroupmutelist.h"
-#include "fsgrouptitleregionmgr.h"
 #include "fsnamelistavatarmenu.h"
 #include "llclipboard.h"
 #include "lleconomy.h" // <FS:AW FIRE-7091 group creation cost inaccurate on opensim>
@@ -392,7 +391,6 @@ bool LLPanelGroupGeneral::apply(std::string& mesg)
     if (!mGroupID.isNull() && mAllowEdit && mComboActiveTitle && mComboActiveTitle->isDirty())
     {
         LLGroupMgr::getInstance()->sendGroupTitleUpdate(mGroupID,mComboActiveTitle->getCurrentID());
-        FSGroupTitleRegionMgr::getInstance()->onTitleSelected(mGroupID, mComboActiveTitle->getCurrentID()); // <FS:PP> Outfit of the group title
         update(GC_TITLES);
         mComboActiveTitle->resetDirty();
     }
