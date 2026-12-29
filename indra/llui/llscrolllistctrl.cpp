@@ -926,6 +926,13 @@ bool LLScrollListCtrl::selectFirstItem()
     for (iter = mItemList.begin(); iter != mItemList.end(); iter++)
     {
         LLScrollListItem *itemp = *iter;
+        // <FS:PP> The first item is the first one that the filter shows
+        if (isFiltered(itemp))
+        {
+            deselectItem(itemp);
+            continue;
+        }
+        // </FS:PP>
         if( first_item && itemp->getEnabled() )
         {
             if (!itemp->getSelected())
@@ -950,6 +957,12 @@ bool LLScrollListCtrl::selectFirstItem()
         first_item = false;
     }
 
+    // <FS:PP> With a filter, a selection does not stay without its last selected item
+    if (mIsFiltered && !mLastSelected)
+    {
+        mLastSelected = getFirstSelected();
+    }
+    // </FS:PP>
     if (mCommitOnSelectionChange)
     {
         commitIfChanged();
@@ -977,7 +990,10 @@ bool LLScrollListCtrl::selectItemRange(S32 first_index, S32 last_index)
     // make sure sort is up to date
     updateSort();
 
-    S32 bottom = (S32)mItemList.size() - 1;
+    // <FS:PP> The indices only count the items that the filter shows
+    // S32 bottom = (S32)mItemList.size() - 1;
+    S32 bottom = getItemCount() - 1;
+    // </FS:PP>
     first_index = llclamp(first_index, 0, bottom);
     last_index = last_index < 0 ? bottom : llclamp(last_index, first_index, bottom);
 
@@ -995,6 +1011,7 @@ bool LLScrollListCtrl::selectItemRange(S32 first_index, S32 last_index)
         // <FS:Ansariel> Fix for FS-specific people list (radar)
         if (isFiltered(itemp))
         {
+            deselectItem(itemp); // Hidden items are outside of every range
             iter++ ;
             continue;
         }
@@ -1017,6 +1034,12 @@ bool LLScrollListCtrl::selectItemRange(S32 first_index, S32 last_index)
         iter++ ;
     }
 
+    // <FS:PP> With a filter, a selection does not stay without its last selected item
+    if (mIsFiltered && !mLastSelected)
+    {
+        mLastSelected = getFirstSelected();
+    }
+    // </FS:PP>
     if (mCommitOnSelectionChange)
     {
         commitIfChanged();
@@ -1214,7 +1237,10 @@ void LLScrollListCtrl::selectPrevItem( bool extend_selection)
 {
     LLScrollListItem* prev_item = NULL;
 
-    if (!getFirstSelected())
+    // <FS:PP> Items hidden by the filter do not count as selected
+    // if (!getFirstSelected())
+    if (!getFirstSelected() || (mIsFiltered && getFirstSelectedIndex() < 0))
+    // </FS:PP>
     {
         // select last item
         selectNthItem(getItemCount() - 1);
@@ -1226,6 +1252,12 @@ void LLScrollListCtrl::selectPrevItem( bool extend_selection)
         item_list::iterator iter;
         for (LLScrollListItem* cur_item : mItemList)
         {
+            // <FS:PP> Do not move to or from items hidden by the filter
+            if (isFiltered(cur_item))
+            {
+                continue;
+            }
+            // </FS:PP>
             if (cur_item->getSelected())
             {
                 if (prev_item)
@@ -1256,7 +1288,10 @@ void LLScrollListCtrl::selectNextItem( bool extend_selection)
 {
     LLScrollListItem* next_item = NULL;
 
-    if (!getFirstSelected())
+    // <FS:PP> Items hidden by the filter do not count as selected
+    // if (!getFirstSelected())
+    if (!getFirstSelected() || (mIsFiltered && getFirstSelectedIndex() < 0))
+    // </FS:PP>
     {
         selectFirstItem();
     }
@@ -1268,6 +1303,12 @@ void LLScrollListCtrl::selectNextItem( bool extend_selection)
         {
             LLScrollListItem* cur_item = *iter;
 
+            // <FS:PP> Do not move to or from items hidden by the filter
+            if (isFiltered(cur_item))
+            {
+                continue;
+            }
+            // </FS:PP>
             if (cur_item->getSelected())
             {
                 if (next_item)
@@ -2607,6 +2648,25 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
     // not called from parent means we have keyboard focus or a child does
     if (mCanSelect)
     {
+        // <FS:PP> The movement keys start from the items that the filter shows
+        const bool is_move_key = key == KEY_UP || key == KEY_DOWN || key == KEY_HOME || key == KEY_END;
+        const bool is_page_key = key == KEY_PAGE_UP || key == KEY_PAGE_DOWN;
+        if (mIsFiltered && (mAllowKeyboardMovement || hasFocus()) &&
+            ((mask == MASK_NONE && (is_move_key || is_page_key)) || (mask == MASK_SHIFT && is_move_key)))
+        {
+            for (LLScrollListItem* item : mItemList)
+            {
+                if (isFiltered(item))
+                {
+                    deselectItem(item);
+                }
+            }
+            if (!mLastSelected)
+            {
+                mLastSelected = getFirstSelected();
+            }
+        }
+        // </FS:PP>
         if (mask == MASK_NONE)
         {
             switch(key)
@@ -2823,9 +2883,17 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
                     {
                         auto items = getAllData();
                         auto first = std::find(items.begin(), items.end(), selected_items.front());
-                        if (first != items.end() && first > items.begin())
+                        if (first != items.end())
                         {
-                            selectItem(*(--first), false);
+                            // Up to the next item that the filter shows
+                            while (first != items.begin())
+                            {
+                                if (!isFiltered(*(--first)))
+                                {
+                                    selectItem(*first, false);
+                                    break;
+                                }
+                            }
                         }
                     }
 
@@ -2845,9 +2913,17 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
                     {
                         auto items = getAllData();
                         auto last = std::find(items.begin(), items.end(), selected_items.back());
-                        if (last != items.end() && last < items.end() - 1)
+                        if (last != items.end())
                         {
-                            selectItem(*(++last), false);
+                            // Down to the next item that the filter shows
+                            while (++last != items.end())
+                            {
+                                if (!isFiltered(*last))
+                                {
+                                    selectItem(*last, false);
+                                    break;
+                                }
+                            }
                         }
                     }
 
@@ -2855,13 +2931,14 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
                 }
                 break;
             case KEY_HOME:
-                if (mAllowKeyboardMovement || hasFocus())
+                // Needs a selection to start from, and leaves out the items hidden by the filter
+                if (auto selected_items = getAllSelected(); !selected_items.empty() && (mAllowKeyboardMovement || hasFocus()))
                 {
                     auto items = getAllData();
-                    auto first = std::find(items.begin(), items.end(), getAllSelected().front());
+                    auto first = std::find(items.begin(), items.end(), selected_items.front());
                     for (auto it = items.begin(); it != items.end(); ++it)
                     {
-                        if (it <= first)
+                        if (it <= first && !isFiltered(*it))
                         {
                             selectItem(*it, false);
                         }
@@ -2870,18 +2947,24 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
                             deselectItem(*it);
                         }
                     }
+                    // With a filter, a selection does not stay without its last selected item
+                    if (mIsFiltered && !mLastSelected)
+                    {
+                        mLastSelected = getFirstSelected();
+                    }
 
                     handled = true;
                 }
                 break;
             case KEY_END:
-                if (mAllowKeyboardMovement || hasFocus())
+                // Needs a selection to start from, and leaves out the items hidden by the filter
+                if (auto selected_items = getAllSelected(); !selected_items.empty() && (mAllowKeyboardMovement || hasFocus()))
                 {
                     auto items = getAllData();
-                    auto last = std::find(items.begin(), items.end(), getAllSelected().back());
+                    auto last = std::find(items.begin(), items.end(), selected_items.back());
                     for (auto it = items.begin(); it != items.end(); ++it)
                     {
-                        if (it >= last)
+                        if (it >= last && !isFiltered(*it))
                         {
                             selectItem(*it, false);
                         }
@@ -2889,6 +2972,11 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
                         {
                             deselectItem(*it);
                         }
+                    }
+                    // With a filter, a selection does not stay without its last selected item
+                    if (mIsFiltered && !mLastSelected)
+                    {
+                        mLastSelected = getFirstSelected();
                     }
 
                     handled = true;
