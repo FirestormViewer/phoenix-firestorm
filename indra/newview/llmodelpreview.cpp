@@ -1984,7 +1984,14 @@ void LLModelPreview::genGlodLODs(S32 which_lod, U32 decimation, bool enforce_tri
 
             for (GLint i = 0; i < patch_count; ++i)
             {
-                type_mask = mVertexBuffer[5][base][i]->getTypeMask();
+                // <FS:Trish> The buffers can have been cleared or have fewer faces
+                //type_mask = mVertexBuffer[5][base][i]->getTypeMask();
+                type_mask = LLVertexBuffer::MAP_VERTEX | LLVertexBuffer::MAP_NORMAL | LLVertexBuffer::MAP_TEXCOORD0;
+                if (auto it = mVertexBuffer[5].find(base); it != mVertexBuffer[5].end() && i < (GLint)it->second.size() && it->second[i].notNull())
+                {
+                    type_mask = it->second[i]->getTypeMask();
+                }
+                // </FS:Trish>
 
                 LLPointer<LLVertexBuffer> buff = new LLVertexBuffer(type_mask);
 
