@@ -7,7 +7,7 @@
    border="false"
    bevel_style="none"
    follows="left|top"
-   height="169"
+   height="183"
    width="150"
    name="gallery_item_panel"
    layout="topleft"
@@ -37,7 +37,7 @@
    follows="left|top"
    left="0"
    top="149"
-   height="25"
+   height="34"
    width="148"
    name="text_bg_panel"
    >
@@ -46,11 +46,11 @@
       length="1"
       follows="left|top"
       left="1"
-      height="10"
+      height="15"
       layout="topleft"
       name="outfit_name"
       top="2"
-      width="150"
+      width="146"
       use_ellipses="true">
       Summer hipster, Pierce Pierce Pierce Pierce
     </text>
@@ -59,11 +59,11 @@
       length="1"
       follows="left|top"
       left="1"
-      height="10"
+      height="14"
       layout="topleft"
       name="outfit_worn_text"
-      top="12"
-      width="150">
+      top="19"
+      width="146">
       (worn)
     </text>
   </panel>

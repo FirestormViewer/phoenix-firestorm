@@ -39,16 +39,33 @@
 #include "llappviewer.h"
 #include "llfloaterreg.h"
 #include "llfloatersidepanelcontainer.h"
+// <FS:JJ> Outfit folders support
+#include "llfocusmgr.h"
+#include "llframetimer.h"
+// </FS:JJ>
 #include "llinspecttexture.h"
 #include "llinventorymodelbackgroundfetch.h"
 #include "llinventoryfunctions.h"
 #include "llinventorymodel.h"
 #include "llmenubutton.h"
+// <FS:JJ> Outfit folders support
+#include "llmenugl.h"
+// </FS:JJ>
 #include "llnotificationsutil.h"
 #include "lloutfitobserver.h"
+// <FS:JJ> Outfit folders support
+#include "llpaneloutfitsinventory.h"
+// </FS:JJ>
 #include "lltoggleablemenu.h"
+// <FS:JJ> Outfit folders support
+#include "lltooldraganddrop.h"
+#include "lltrans.h"
+// </FS:JJ>
 #include "lltransutil.h"
 #include "llviewercontrol.h"
+// <FS:JJ> Outfit folders support
+#include "llviewerfoldertype.h"
+// </FS:JJ>
 #include "llviewermenu.h"
 #include "llvoavatar.h"
 #include "llvoavatarself.h"
@@ -89,6 +106,33 @@ static constexpr S32 OUTFIT_SORT_FAVORITES_TO_TOP = 0x1;
 static constexpr S32 OUTFIT_SORT_NEWEST_FIRST     = 0x2;
 // </FS:TP>
 
+// <FS:JJ> Outfit folders support
+static constexpr S32 OUTFIT_FOLDER_INDENT_STEP = 8;
+static constexpr S32 OUTFIT_FOLDER_INDENT_MAX  = 80;
+static constexpr F32 OUTFIT_FOLDER_AUTO_OPEN_SEC = 0.8f;
+
+// Per-sort memoization cache for ancestor paths inside LLOutfitsList::sortOutfits().
+static std::unordered_map<LLUUID, uuid_vec_t>* sAncestorPathCache = nullptr;
+
+static const uuid_vec_t& get_cached_ancestor_path(const LLUUID& cat_id, const LLUUID& root_id)
+{
+    static thread_local uuid_vec_t sTempPath;
+    if (sAncestorPathCache)
+    {
+        auto it = sAncestorPathCache->find(cat_id);
+        if (it != sAncestorPathCache->end())
+        {
+            return it->second;
+        }
+        uuid_vec_t& stored = (*sAncestorPathCache)[cat_id];
+        LLOutfitListBase::buildAncestorPath(cat_id, root_id, stored);
+        return stored;
+    }
+    LLOutfitListBase::buildAncestorPath(cat_id, root_id, sTempPath);
+    return sTempPath;
+}
+
+// </FS:JJ>
 // <FS:TP> [FIRE-36105] Entirely custom helper. approximates an outfit folders creation date from its contents, with a per-sort cache (sOutfitDateCache) to avoid re-walking items on every comparator call.
 // Returns the creation date of the outfit folder backing this tab, or 0
 // if the folder can't be found for some reason.
@@ -194,6 +238,84 @@ bool LLOutfitTabFavDateComparator::compare(const LLAccordionCtrlTab* tab1, const
 }
 // </FS:TP>
 
+// <FS:JJ> Outfit folders support
+bool LLOutfitTreeTabComparator::compare(const LLAccordionCtrlTab* tab1, const LLAccordionCtrlTab* tab2) const
+{
+    const LLOutfitAccordionCtrlTab* t1 = static_cast<const LLOutfitAccordionCtrlTab*>(tab1);
+    const LLOutfitAccordionCtrlTab* t2 = static_cast<const LLOutfitAccordionCtrlTab*>(tab2);
+
+    if (!t1 || !t2 || t1 == t2)
+    {
+        return false;
+    }
+
+    if (!mShowFolders)
+    {
+        if (t1->isOrgFolder() != t2->isOrgFolder())
+        {
+            return t2->isOrgFolder();
+        }
+        if (t1->isOrgFolder())
+        {
+            return LLStringUtil::compareDict(t1->getFolderBaseName(), t2->getFolderBaseName()) < 0;
+        }
+        return mOutfitComparator ? mOutfitComparator->compare(tab1, tab2) : false;
+    }
+
+    const LLUUID id1 = t1->getFolderID();
+    const LLUUID id2 = t2->getFolderID();
+    if (id1 == id2)
+    {
+        return false;
+    }
+
+    const uuid_vec_t& path1 = get_cached_ancestor_path(id1, mRootID);
+    const uuid_vec_t& path2 = get_cached_ancestor_path(id2, mRootID);
+
+    const size_t min_len = llmin(path1.size(), path2.size());
+    for (size_t i = 0; i < min_len; ++i)
+    {
+        const LLUUID& a = path1[i];
+        const LLUUID& b = path2[i];
+        if (a != b)
+        {
+            const LLViewerInventoryCategory* cat_a = gInventory.getCategory(a);
+            const LLViewerInventoryCategory* cat_b = gInventory.getCategory(b);
+
+            const bool is_folder_a = (a == id1) ? t1->isOrgFolder() : (cat_a && !LLOutfitListBase::isOutfitFolder(cat_a));
+            const bool is_folder_b = (b == id2) ? t2->isOrgFolder() : (cat_b && !LLOutfitListBase::isOutfitFolder(cat_b));
+
+            if (is_folder_a != is_folder_b)
+            {
+                return is_folder_a;
+            }
+
+            if (is_folder_a && is_folder_b)
+            {
+                if (mFavoritesToTop && cat_a && cat_b && (cat_a->getIsFavorite() != cat_b->getIsFavorite()))
+                {
+                    return cat_a->getIsFavorite();
+                }
+                if (cat_a && cat_b)
+                {
+                    const S32 cmp = LLStringUtil::compareDict(cat_a->getName(), cat_b->getName());
+                    if (cmp != 0)
+                    {
+                        return cmp < 0;
+                    }
+                }
+                return a < b;
+            }
+
+            return mOutfitComparator ? mOutfitComparator->compare(tab1, tab2) : (a < b);
+        }
+    }
+
+    // Strict ancestor always sorts before its descendants.
+    return path1.size() < path2.size();
+}
+
+// </FS:JJ>
 struct outfit_accordion_tab_params : public LLInitParam::Block<outfit_accordion_tab_params, LLOutfitAccordionCtrlTab::Params>
 {
     Mandatory<LLWearableItemsList::Params> wearable_list;
@@ -212,6 +334,10 @@ const outfit_accordion_tab_params& get_accordion_tab_params()
         initialized = true;
 
         LLOutfitAccordionCtrlTab::sFavoriteIcon = LLUI::getUIImage("Inv_Favorite_Star_Full");
+        // <FS:JJ> Outfit folders support
+        LLOutfitAccordionCtrlTab::sFolderOpenIcon = LLUI::getUIImage("Inv_FolderOpen");
+        LLOutfitAccordionCtrlTab::sFolderClosedIcon = LLUI::getUIImage("Inv_FolderClosed");
+        // </FS:JJ>
         LLOutfitAccordionCtrlTab::sFgColor = LLUIColorTable::instance().getColor("MenuItemEnabledColor", LLColor4U(255, 255, 255));
 
         LLXMLNodePtr xmlNode;
@@ -244,19 +370,36 @@ LLOutfitsList::LLOutfitsList()
     {
         mSavedSettingInvFavColor = ctrl->getSignal()->connect(boost::bind(&LLOutfitsList::handleInvFavColorChange, this));
     }
+    // <FS:JJ> Outfit folders support
+    LLControlVariable* show_folders_ctrl = gSavedSettings.getControl("FSOutfitsShowFolders");
+    if (show_folders_ctrl)
+    {
+        mSavedSettingShowFolders = show_folders_ctrl->getSignal()->connect(boost::bind(&LLOutfitsList::handleShowFoldersChanged, this));
+    }
+    mFolderMenu = new LLOutfitFolderContextMenu(this, false);
+    // </FS:JJ>
 }
 
 LLOutfitsList::~LLOutfitsList()
 {
+    // <FS:JJ> Outfit folders support
+    delete mFolderMenu;
+    // </FS:JJ>
     delete mSortMenu;
     mSavedSettingInvFavColor.disconnect();
+    // <FS:JJ> Outfit folders support
+    mSavedSettingShowFolders.disconnect();
+    // </FS:JJ>
     mGearMenuConnection.disconnect();
 }
 
 bool LLOutfitsList::postBuild()
 {
     mAccordion = getChild<LLAccordionCtrl>("outfits_accordion");
-    mAccordion->setComparator(&OUTFIT_TAB_NAME_COMPARATOR);
+    // <FS:JJ> Outfit folders support
+    // mAccordion->setComparator(&OUTFIT_TAB_NAME_COMPARATOR);
+    mAccordion->setComparator(&mTreeComparator);
+    // </FS:JJ>
 
     initComparator();
 
@@ -279,25 +422,156 @@ void LLOutfitsList::initComparator()
     bool favorites_to_top = (mode & OUTFIT_SORT_FAVORITES_TO_TOP) != 0;
     bool newest_first = (mode & OUTFIT_SORT_NEWEST_FIRST) != 0;
 
+    // <FS:JJ> Outfit folders support
+    const LLAccordionCtrl::LLTabComparator* outfit_comp = &OUTFIT_TAB_NAME_COMPARATOR;
     if (newest_first && favorites_to_top)
     {
-        mAccordion->setComparator(&OUTFIT_TAB_FAV_DATE_COMPARATOR);
+        outfit_comp = &OUTFIT_TAB_FAV_DATE_COMPARATOR;
     }
     else if (newest_first)
     {
-        mAccordion->setComparator(&OUTFIT_TAB_DATE_COMPARATOR);
+        outfit_comp = &OUTFIT_TAB_DATE_COMPARATOR;
     }
     else if (favorites_to_top)
     {
-        mAccordion->setComparator(&OUTFIT_TAB_FAV_COMPARATOR);
+        outfit_comp = &OUTFIT_TAB_FAV_COMPARATOR;
     }
-    else
-    {
-        mAccordion->setComparator(&OUTFIT_TAB_NAME_COMPARATOR);
-    }
+
+    mTreeComparator.configure(outfit_comp, getShowFolders(), favorites_to_top, getMyOutfitsUUID());
+    mAccordion->setComparator(&mTreeComparator);
+    // </FS:JJ>
     // </FS:TP>
     sortOutfits();
 }
+
+// <FS:JJ> Outfit folders support
+bool LLOutfitsList::handleKeyHere(KEY key, MASK mask)
+{
+    if (getShowFolders() && mSelectedFolderUUID.notNull() && mask == MASK_NONE)
+    {
+        if (key == KEY_F2)
+        {
+            promptRenameFolder(mSelectedFolderUUID);
+            return true;
+        }
+        if (key == KEY_DELETE)
+        {
+            promptDeleteFolder(mSelectedFolderUUID);
+            return true;
+        }
+    }
+    return LLOutfitListBase::handleKeyHere(key, mask);
+}
+
+bool LLOutfitsList::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
+                                      EDragAndDropType cargo_type,
+                                      void* cargo_data,
+                                      EAcceptance* accept,
+                                      std::string& tooltip_msg)
+{
+    bool handled = LLOutfitListBase::handleDragAndDrop(x, y, mask, drop, cargo_type, cargo_data, accept, tooltip_msg);
+    if (*accept != ACCEPT_NO)
+    {
+        return handled;
+    }
+
+    if (cargo_type == DAD_CATEGORY && cargo_data && mAccordion && getShowFolders())
+    {
+        // Only offer moving to root My Outfits when hovering empty space inside the accordion.
+        S32 ax = 0, ay = 0;
+        localPointToOtherView(x, y, &ax, &ay, mAccordion);
+        if (mAccordion->getLocalRect().pointInRect(ax, ay))
+        {
+            bool over_any_tab = false;
+            for (const auto& [folder_id, tab] : mFoldersMap)
+            {
+                if (tab && tab->getVisible())
+                {
+                    S32 tx = 0, ty = 0;
+                    mAccordion->localPointToOtherView(ax, ay, &tx, &ty, tab);
+                    if (tab->getLocalRect().pointInRect(tx, ty))
+                    {
+                        over_any_tab = true;
+                        break;
+                    }
+                }
+            }
+            if (!over_any_tab)
+            {
+                for (const auto& [outfit_id, tab] : mOutfitsMap)
+                {
+                    if (tab && tab->getVisible())
+                    {
+                        S32 tx = 0, ty = 0;
+                        mAccordion->localPointToOtherView(ax, ay, &tx, &ty, tab);
+                        if (tab->getLocalRect().pointInRect(tx, ty))
+                        {
+                            over_any_tab = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!over_any_tab)
+            {
+                LLInventoryCategory* cat = static_cast<LLInventoryCategory*>(cargo_data);
+                const LLUUID root_id = getMyOutfitsUUID();
+                if (cat && canMoveCategoryToFolder(cat->getUUID(), root_id, tooltip_msg))
+                {
+                    *accept = ACCEPT_YES_SINGLE;
+                    if (drop)
+                    {
+                        moveCategoryToFolder(cat->getUUID(), root_id);
+                    }
+                    return true;
+                }
+            }
+        }
+    }
+
+    return handled;
+}
+
+bool LLOutfitsList::handleRightMouseDown(S32 x, S32 y, MASK mask)
+{
+    if (LLOutfitListBase::handleRightMouseDown(x, y, mask))
+    {
+        return true;
+    }
+
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (getShowFolders() && mFolderMenu && root_id.notNull() && mAccordion)
+    {
+        S32 ax = 0, ay = 0;
+        localPointToOtherView(x, y, &ax, &ay, mAccordion);
+        if (mAccordion->getLocalRect().pointInRect(ax, ay))
+        {
+            uuid_vec_t ids = { root_id };
+            mFolderMenu->show(this, ids, x, y);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+LLUUID LLOutfitsList::getCurrentFolderUUID() const
+{
+    if (!getShowFolders())
+    {
+        return getMyOutfitsUUID();
+    }
+    if (mSelectedFolderUUID.notNull())
+    {
+        const LLViewerInventoryCategory* folder_cat = gInventory.getCategory(mSelectedFolderUUID);
+        if (folder_cat && isOutfitSubfolder(folder_cat))
+        {
+            return mSelectedFolderUUID;
+        }
+    }
+    return LLOutfitListBase::getCurrentFolderUUID();
+}
+// </FS:JJ>
 
 //virtual
 void LLOutfitsList::onOpen(const LLSD& info)
@@ -326,13 +600,74 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
 
     if (!isOutfitFolder(cat))
     {
-        // Assume a subfolder that contains or will contain outfits, track it
-        const LLUUID outfits = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
-        mCategoriesObserver->addCategory(cat_id, [this, outfits]()
+        // <FS:JJ> Outfit folders support
+        // // Assume a subfolder that contains or will contain outfits, track it
+        // const LLUUID outfits = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+        // mCategoriesObserver->addCategory(cat_id, [this, outfits]()
+        // {
+        //     observerCallback(outfits);
+        // });
+        const LLUUID outfits = getMyOutfitsUUID();
+        if (mFoldersMap.find(cat_id) != mFoldersMap.end())
+        {
+            return;
+        }
+
+        outfit_accordion_tab_params tab_params(get_accordion_tab_params());
+        tab_params.cat_id = cat_id;
+        LLOutfitAccordionCtrlTab* folder_tab = LLUICtrlFactory::create<LLOutfitAccordionCtrlTab>(tab_params);
+        if (!folder_tab)
+        {
+            return;
+        }
+
+        folder_tab->setOwnerList(this);
+        folder_tab->setIsOrgFolder(true);
+        folder_tab->setFolderBaseName(cat->getName());
+        folder_tab->setName(cat->getName());
+        folder_tab->setTitle(cat->getName());
+        folder_tab->setFavorite(cat->getIsFavorite());
+        folder_tab->setDisplayChildren(mCollapsedFolders.find(cat_id) == mCollapsedFolders.end());
+        folder_tab->reshape(folder_tab->getRect().getWidth(), folder_tab->getHeaderHeight(), false);
+        folder_tab->mExpandedHeight = folder_tab->getHeaderHeight();
+
+        mAccordion->addCollapsibleCtrl(folder_tab);
+
+        if (!mCategoriesObserver->addCategory(cat_id, [this, outfits]()
         {
             observerCallback(outfits);
+        }))
+        {
+            mAccordion->removeCollapsibleCtrl(folder_tab);
+            folder_tab->die();
+            return;
+        }
+
+        mFoldersMap.insert(outfits_map_value_t(cat_id, folder_tab));
+
+        folder_tab->setRightMouseDownCallback(boost::bind(&LLOutfitListBase::outfitRightClickCallBack, this,
+            _1, _2, _3, cat_id));
+        folder_tab->setFocusReceivedCallback([this, cat_id](LLFocusableElement*)
+        {
+            selectOrgFolder(cat_id);
         });
+        folder_tab->setDropDownStateChangedCallback([this, cat_id](LLUICtrl*, const LLSD& val)
+        {
+            onOrgFolderToggled(cat_id, val.asBoolean());
+        });
+
+        folder_tab->setVisible(getShowFolders());
+        if (!gInventory.isCategoryComplete(cat_id))
+        {
+            cat->fetch();
+        }
         return;
+    }
+
+    if (mOutfitsMap.find(cat_id) != mOutfitsMap.end())
+    {
+        return;
+        // </FS:JJ>
     }
 
     std::string name = cat->getName();
@@ -341,9 +676,19 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
     tab_params.cat_id = cat_id;
     LLOutfitAccordionCtrlTab *tab = LLUICtrlFactory::create<LLOutfitAccordionCtrlTab>(tab_params);
     if (!tab) return;
+    // <FS:JJ> Outfit folders support
+    tab->setOwnerList(this);
+    // </FS:JJ>
     LLWearableItemsList* wearable_list = LLUICtrlFactory::create<LLWearableItemsList>(tab_params.wearable_list);
     wearable_list->setDoubleClickCallback(boost::bind(&LLOutfitsList::onDoubleClick, this, wearable_list)); // <FS:Ansariel> FIRE-22484: Double-click wear in outfits list
-    wearable_list->setShape(tab->getLocalRect());
+    // <FS:JJ> Outfit folders support
+    // wearable_list->setShape(tab->getLocalRect());
+    // Use compact initial height instead of LLAccordionCtrlTab's default 200px ctor height
+    // so expanding an empty outfit does not leave a large blank gap.
+    LLRect list_rect = tab->getLocalRect();
+    list_rect.mBottom = list_rect.mTop - 20;
+    wearable_list->setShape(list_rect);
+    // </FS:JJ>
     tab->addChild(wearable_list);
 
     tab->setName(name);
@@ -469,6 +814,29 @@ void LLOutfitsList::updateRemovedCategory(LLUUID cat_id)
         {
             tab->die();
         }
+        // <FS:JJ> Outfit folders support
+        return;
+    }
+
+    outfits_map_t::iterator folder_iter = mFoldersMap.find(cat_id);
+    if (folder_iter != mFoldersMap.end())
+    {
+        const LLUUID& folder_id = folder_iter->first;
+        LLOutfitAccordionCtrlTab* tab = folder_iter->second;
+
+        mCategoriesObserver->removeCategory(folder_id);
+        mCollapsedFolders.erase(folder_id);
+        if (mSelectedFolderUUID == folder_id)
+        {
+            mSelectedFolderUUID.setNull();
+        }
+        mFoldersMap.erase(folder_iter);
+        mAccordion->removeCollapsibleCtrl(tab);
+        if (tab != NULL)
+        {
+            tab->die();
+        }
+        // </FS:JJ>
     }
 }
 
@@ -536,6 +904,9 @@ void LLOutfitsList::onHighlightBaseOutfit(LLUUID base_id, LLUUID prev_id)
     {
         mOutfitsMap[base_id]->setOutfitSelected(true);
     }
+    // <FS:JJ> Outfit folders support
+    updateActiveOutfitFolderHighlight();
+    // </FS:JJ>
 }
 
 void LLOutfitsList::onListSelectionChange(LLUICtrl* ctrl)
@@ -576,24 +947,51 @@ void LLOutfitListBase::performAction(std::string action)
 
 void LLOutfitsList::onSetSelectedOutfitByUUID(const LLUUID& outfit_uuid)
 {
-    for (outfits_map_t::iterator iter = mOutfitsMap.begin();
-            iter != mOutfitsMap.end();
-            ++iter)
+    // <FS:JJ> Outfit folders support
+    // for (outfits_map_t::iterator iter = mOutfitsMap.begin();
+    //         iter != mOutfitsMap.end();
+    //         ++iter)
+    // {
+    //     if (outfit_uuid == iter->first)
+    //     {
+    //         LLOutfitAccordionCtrlTab* tab = iter->second;
+    //         if (!tab) continue;
+    //
+    //         LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
+    //         if (!list) continue;
+    //
+    //         tab->setFocus(true);
+    //         ChangeOutfitSelection(list, outfit_uuid);
+    //
+    //         tab->changeOpenClose(false);
+    //     }
+    // }
+    auto iter = mOutfitsMap.find(outfit_uuid);
+    if (iter == mOutfitsMap.end())
     {
-        if (outfit_uuid == iter->first)
-        {
-            LLOutfitAccordionCtrlTab* tab = iter->second;
-            if (!tab) continue;
-
-            LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
-            if (!list) continue;
-
-            tab->setFocus(true);
-            ChangeOutfitSelection(list, outfit_uuid);
-
-            tab->changeOpenClose(false);
-        }
+        return;
     }
+
+    LLOutfitAccordionCtrlTab* tab = iter->second;
+    if (!tab)
+    {
+        return;
+    }
+
+    LLWearableItemsList* list = dynamic_cast<LLWearableItemsList*>(tab->getAccordionView());
+    if (!list)
+    {
+        return;
+    }
+
+    expandAncestorFolders(outfit_uuid);
+    updateFolderVisibility();
+
+    tab->setFocus(true);
+    ChangeOutfitSelection(list, outfit_uuid);
+
+    tab->changeOpenClose(false);
+    // </FS:JJ>
 }
 
 void LLOutfitListBase::onAction(const LLSD& userdata)
@@ -672,6 +1070,16 @@ void LLOutfitsList::getSelectedItemsUUIDs(uuid_vec_t& selected_uuids) const
 
 void LLOutfitsList::onCollapseAllFolders()
 {
+    // <FS:JJ> Outfit folders support
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        mCollapsedFolders.insert(folder_id);
+        if (tab && tab->isExpanded())
+        {
+            tab->setFolderDisplayExpanded(false);
+        }
+    }
+    // </FS:JJ>
     for (outfits_map_t::iterator iter = mOutfitsMap.begin();
             iter != mOutfitsMap.end();
             ++iter)
@@ -682,10 +1090,23 @@ void LLOutfitsList::onCollapseAllFolders()
             tab->changeOpenClose(true);
         }
     }
+    // <FS:JJ> Outfit folders support
+    updateFolderVisibility();
+    // </FS:JJ>
 }
 
 void LLOutfitsList::onExpandAllFolders()
 {
+    // <FS:JJ> Outfit folders support
+    mCollapsedFolders.clear();
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        if (tab && !tab->isExpanded())
+        {
+            tab->setFolderDisplayExpanded(true);
+        }
+    }
+    // </FS:JJ>
     for (outfits_map_t::iterator iter = mOutfitsMap.begin();
             iter != mOutfitsMap.end();
             ++iter)
@@ -696,6 +1117,9 @@ void LLOutfitsList::onExpandAllFolders()
             tab->changeOpenClose(false);
         }
     }
+    // <FS:JJ> Outfit folders support
+    updateFolderVisibility();
+    // </FS:JJ>
 }
 
 bool LLOutfitsList::hasItemSelected()
@@ -709,6 +1133,19 @@ bool LLOutfitsList::hasItemSelected()
 
 void LLOutfitsList::updateChangedCategoryName(LLViewerInventoryCategory *cat, std::string name)
 {
+    // <FS:JJ> Outfit folders support
+    if (!cat)
+    {
+        return;
+    }
+
+    // Reclassify legacy FT_NONE categories if fetching their contents flipped isOutfitFolder().
+    if (reclassifyCategory(cat->getUUID()))
+    {
+        return;
+    }
+    // </FS:JJ>
+
     outfits_map_t::iterator outfits_iter = mOutfitsMap.find(cat->getUUID());
     if (outfits_iter != mOutfitsMap.end())
     {
@@ -720,6 +1157,21 @@ void LLOutfitsList::updateChangedCategoryName(LLViewerInventoryCategory *cat, st
             tab->setTitle(name);
             tab->setFavorite(cat->getIsFavorite());
         }
+        // <FS:JJ> Outfit folders support
+        return;
+    }
+
+    outfits_map_t::iterator folder_iter = mFoldersMap.find(cat->getUUID());
+    if (folder_iter != mFoldersMap.end())
+    {
+        LLOutfitAccordionCtrlTab* tab = folder_iter->second;
+        if (tab)
+        {
+            tab->setFolderBaseName(name);
+            tab->setName(name);
+            tab->setFavorite(cat->getIsFavorite());
+        }
+        // </FS:JJ>
     }
 }
 
@@ -732,7 +1184,10 @@ void LLOutfitsList::resetItemSelection(LLWearableItemsList* list, const LLUUID& 
     // If filtering was applied while tab was collapsed, item visibility is updated but the parent tab height might not be updated.
     // Force rearrange to recompute the height, when tab is expanded.
     static LLCachedControl<bool> show_all_items(gSavedSettings, "OutfitListFilterFullList", 1);
-    if (!show_all_items)
+    // <FS:JJ> Outfit folders support
+    // if (!show_all_items)
+    if (!show_all_items || list->size() == 0)
+    // </FS:JJ>
     {
         outfits_map_t::const_iterator tab_iter = mOutfitsMap.find(category_id);
         if (tab_iter != mOutfitsMap.end())
@@ -771,6 +1226,9 @@ void LLOutfitsList::onChangeOutfitSelection(LLWearableItemsList* list, const LLU
 
     mItemSelected = list && (list->getSelectedItem() != NULL);
 
+    // <FS:JJ> Outfit folders support
+    clearOrgFolderSelection();
+    // </FS:JJ>
     mSelectedListsMap.insert(wearables_lists_map_value_t(category_id, list));
 }
 
@@ -806,6 +1264,12 @@ void LLOutfitsList::onRefreshComplete(LLUICtrl* ctrl, LLOutfitAccordionCtrlTab* 
     if (tab->getFilterGeneration() != getFilterGeneration())
     {
         applyFilterToTab(tab->getFolderID(), tab, getFilterSubString());
+        // <FS:JJ> Outfit folders support
+        if (getShowFolders())
+        {
+            updateFolderVisibility();
+        }
+        // </FS:JJ>
     }
 }
 
@@ -852,7 +1316,23 @@ void LLOutfitsList::onFilterSubStringChanged(const std::string& new_string, cons
         }
     }
 
-    mAccordion->arrange();
+    // <FS:JJ> Outfit folders support
+    // mAccordion->arrange();
+    if (new_string.empty())
+    {
+        for (const auto& [folder_id, folder_tab] : mFoldersMap)
+        {
+            if (folder_tab)
+            {
+                const bool expanded = (mCollapsedFolders.find(folder_id) == mCollapsedFolders.end());
+                folder_tab->setFolderDisplayExpanded(expanded);
+            }
+        }
+    }
+
+    updateFolderCountsAndLabels();
+    updateFolderVisibility();
+    // </FS:JJ>
 }
 
 void LLOutfitsList::applyFilterToTab(
@@ -1019,21 +1499,39 @@ void LLOutfitsList::getCurrentCategories(uuid_vec_t& vcur)
     {
         vcur.push_back((*iter).first);
     }
+    // <FS:JJ> Outfit folders support
+    // Include organization subfolders so refreshList() tracks their additions/removals.
+    for (outfits_map_t::const_iterator iter = mFoldersMap.begin();
+        iter != mFoldersMap.end();
+        ++iter)
+    {
+        vcur.push_back((*iter).first);
+    }
+    // </FS:JJ>
 }
 
 
 void LLOutfitsList::sortOutfits()
 {
     // <FS:TP> [FIRE-36105] Prime the per-sort outfit-date cache so a
-    // date-based comparator only walks each outfit's items once (the
-    // first time that outfit is touched during this sort) instead of
-    // on every single pairwise comparison. See sOutfitDateCache and
-    // get_outfit_tab_creation_date() above for details.
+    // date-based comparator only walks each outfit's items once.
     std::unordered_map<LLUUID, time_t> date_cache;
+    // <FS:JJ> Outfit folders support
+    std::unordered_map<LLUUID, uuid_vec_t> path_cache;
+    // </FS:JJ>
     sOutfitDateCache = &date_cache;
+    // <FS:JJ> Outfit folders support
+    sAncestorPathCache = &path_cache;
+    // </FS:JJ>
     mAccordion->sort();
+    // <FS:JJ> Outfit folders support
+    sAncestorPathCache = nullptr;
+    // </FS:JJ>
     sOutfitDateCache = nullptr;
     // </FS:TP>
+    // <FS:JJ> Outfit folders support
+    refreshHierarchy();
+    // </FS:JJ>
 }
 
 // <FS:TP> [FIRE-36105] Called whenever a tracked outfit's contents change
@@ -1056,19 +1554,32 @@ void LLOutfitsList::onOutfitItemsChanged(const LLUUID& cat_id)
 void LLOutfitsList::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id)
 {
     LLOutfitAccordionCtrlTab* tab = dynamic_cast<LLOutfitAccordionCtrlTab*>(ctrl);
-    if (mOutfitMenu && is_tab_header_clicked(tab, y) && cat_id.notNull())
+    // <FS:JJ> Outfit folders support
+    // if (mOutfitMenu && is_tab_header_clicked(tab, y) && cat_id.notNull())
+    if (!tab || !is_tab_header_clicked(tab, y) || cat_id.isNull())
     {
-        // Focus tab header to trigger tab selection change.
-        LLUICtrl* header = tab->findChild<LLUICtrl>("dd_header");
-        if (header)
-        {
-            header->setFocus(true);
-        }
+        return;
+    }
 
-        uuid_vec_t selected_uuids;
-        selected_uuids.push_back(cat_id);
+    // Focus tab header to trigger tab selection change.
+    LLUICtrl* header = tab->findChild<LLUICtrl>("dd_header");
+    if (header)
+    {
+        header->setFocus(true);
+    }
+
+    uuid_vec_t selected_uuids;
+    selected_uuids.push_back(cat_id);
+    if (tab->isOrgFolder() && mFolderMenu)
+    {
+        selectOrgFolder(cat_id);
+        mFolderMenu->show(ctrl, selected_uuids, x, y);
+    }
+    else if (mOutfitMenu)
+    {
         mOutfitMenu->show(ctrl, selected_uuids, x, y);
     }
+    // </FS:JJ>
 }
 
 void LLOutfitsList::handleInvFavColorChange()
@@ -1083,6 +1594,15 @@ void LLOutfitsList::handleInvFavColorChange()
         // refresh font color
         tab->setFavorite(tab->getFavorite());
     }
+    // <FS:JJ> Outfit folders support
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        if (tab)
+        {
+            tab->setFavorite(tab->getFavorite());
+        }
+    }
+    // </FS:JJ>
 }
 
 void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
@@ -1142,7 +1662,354 @@ void LLOutfitsList::onChangeSortOrder(const LLSD& userdata)
             mAccordion->arrange();
         }
     }
+    // <FS:JJ> Outfit folders support
+    else if (sort_data == "show_folders")
+    {
+        gSavedSettings.setBOOL("FSOutfitsShowFolders", !gSavedSettings.getBOOL("FSOutfitsShowFolders"));
+    }
+    // </FS:JJ>
 }
+
+// <FS:JJ> Outfit folders support
+void LLOutfitsList::collectReclassifiedCategories(uuid_vec_t& reclassified) const
+{
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
+        if (cat && isOutfitFolder(cat))
+        {
+            reclassified.push_back(folder_id);
+        }
+    }
+    for (const auto& [outfit_id, tab] : mOutfitsMap)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(outfit_id);
+        if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat))
+        {
+            reclassified.push_back(outfit_id);
+        }
+    }
+}
+
+bool LLOutfitsList::reclassifyCategory(const LLUUID& cat_id)
+{
+    const LLViewerInventoryCategory* cat = gInventory.getCategory(cat_id);
+    if (!cat || !isUnderMyOutfits(cat_id))
+    {
+        return false;
+    }
+
+    const bool is_outfit = isOutfitFolder(cat);
+    const bool in_folders = (mFoldersMap.find(cat_id) != mFoldersMap.end());
+    const bool in_outfits = (mOutfitsMap.find(cat_id) != mOutfitsMap.end());
+    if ((is_outfit && in_folders)
+        || (!is_outfit && cat->getPreferredType() == LLFolderType::FT_NONE && in_outfits))
+    {
+        updateRemovedCategory(cat_id);
+        updateAddedCategory(cat_id);
+        if (cat_id == mHighlightedOutfitUUID)
+        {
+            mHighlightedOutfitUUID.setNull();
+        }
+        return true;
+    }
+    return false;
+}
+
+void LLOutfitsList::refreshHierarchy()
+{
+    updateActiveOutfitFolderHighlight();
+    updateFolderCountsAndLabels();
+    updateFolderVisibility();
+}
+
+void LLOutfitsList::updateActiveOutfitFolderHighlight()
+{
+    uuid_set_t active_ancestors;
+    const LLUUID base_id = LLAppearanceMgr::getInstance()->getBaseOutfitUUID();
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (base_id.notNull() && root_id.notNull())
+    {
+        uuid_vec_t path;
+        buildAncestorPath(base_id, root_id, path);
+        // Exclude the active outfit itself (path.back()) so only ancestor folders are highlighted.
+        for (size_t i = 0; i + 1 < path.size(); ++i)
+        {
+            active_ancestors.insert(path[i]);
+        }
+    }
+
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        if (tab)
+        {
+            tab->setContainsActiveOutfit(active_ancestors.find(folder_id) != active_ancestors.end());
+        }
+    }
+}
+
+void LLOutfitsList::updateFolderCountsAndLabels()
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    std::unordered_map<LLUUID, S32> counts;
+
+    if (root_id.notNull())
+    {
+        uuid_vec_t path;
+        for (const auto& [outfit_id, tab] : mOutfitsMap)
+        {
+            buildAncestorPath(outfit_id, root_id, path);
+            // Exclude the outfit itself (path.back()) so only ancestor folders accumulate counts.
+            for (size_t i = 0; i + 1 < path.size(); ++i)
+            {
+                counts[path[i]]++;
+            }
+        }
+    }
+
+    std::string cur_filter = getFilterSubString();
+    LLStringUtil::toUpper(cur_filter);
+
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        if (!tab) continue;
+
+        S32 count = 0;
+        auto cit = counts.find(folder_id);
+        if (cit != counts.end())
+        {
+            count = cit->second;
+        }
+
+        const std::string label = llformat("%s (%d)", tab->getFolderBaseName().c_str(), count);
+        if (!cur_filter.empty())
+        {
+            std::string upper_name = tab->getFolderBaseName();
+            LLStringUtil::toUpper(upper_name);
+            if (upper_name.find(cur_filter) != std::string::npos)
+            {
+                tab->setTitle(label, cur_filter);
+                continue;
+            }
+        }
+        tab->setTitle(label);
+    }
+}
+
+void LLOutfitsList::updateFolderVisibility()
+{
+    if (!mAccordion)
+    {
+        return;
+    }
+
+    const bool show_folders = getShowFolders();
+    const LLUUID root_id = getMyOutfitsUUID();
+    std::string cur_filter = getFilterSubString();
+    LLStringUtil::toUpper(cur_filter);
+    const bool filtering = !cur_filter.empty();
+
+    if (!show_folders)
+    {
+        for (const auto& [folder_id, tab] : mFoldersMap)
+        {
+            if (tab)
+            {
+                tab->setVisible(false);
+            }
+        }
+        for (const auto& [outfit_id, tab] : mOutfitsMap)
+        {
+            if (tab)
+            {
+                tab->setHeaderIndent(0);
+                if (!filtering)
+                {
+                    tab->setVisible(true);
+                }
+            }
+        }
+        mAccordion->arrange();
+        return;
+    }
+
+    uuid_set_t visible_folders;
+    uuid_vec_t path;
+
+    for (const auto& [outfit_id, tab] : mOutfitsMap)
+    {
+        if (!tab) continue;
+
+        buildAncestorPath(outfit_id, root_id, path);
+        const S32 depth = path.empty() ? 0 : static_cast<S32>(path.size() - 1);
+        tab->setHeaderIndent(llmin(depth * OUTFIT_FOLDER_INDENT_STEP, OUTFIT_FOLDER_INDENT_MAX));
+
+        if (filtering)
+        {
+            if (tab->getVisible())
+            {
+                for (size_t i = 0; i + 1 < path.size(); ++i)
+                {
+                    visible_folders.insert(path[i]);
+                }
+            }
+        }
+        else
+        {
+            bool hidden_by_ancestor = false;
+            for (size_t i = 0; i + 1 < path.size(); ++i)
+            {
+                if (mCollapsedFolders.find(path[i]) != mCollapsedFolders.end())
+                {
+                    hidden_by_ancestor = true;
+                    break;
+                }
+            }
+            tab->setVisible(!hidden_by_ancestor);
+        }
+    }
+
+    if (filtering)
+    {
+        for (const auto& [folder_id, tab] : mFoldersMap)
+        {
+            if (!tab) continue;
+
+            std::string upper_name = tab->getFolderBaseName();
+            LLStringUtil::toUpper(upper_name);
+            if (upper_name.find(cur_filter) != std::string::npos)
+            {
+                buildAncestorPath(folder_id, root_id, path);
+                for (const LLUUID& id : path)
+                {
+                    visible_folders.insert(id);
+                }
+            }
+        }
+    }
+
+    for (const auto& [folder_id, tab] : mFoldersMap)
+    {
+        if (!tab) continue;
+
+        buildAncestorPath(folder_id, root_id, path);
+        const S32 depth = path.empty() ? 0 : static_cast<S32>(path.size() - 1);
+        tab->setHeaderIndent(llmin(depth * OUTFIT_FOLDER_INDENT_STEP, OUTFIT_FOLDER_INDENT_MAX));
+
+        if (filtering)
+        {
+            const bool is_vis = (visible_folders.find(folder_id) != visible_folders.end());
+            tab->setVisible(is_vis);
+            if (is_vis)
+            {
+                tab->setFolderDisplayExpanded(true);
+            }
+        }
+        else
+        {
+            bool hidden_by_ancestor = false;
+            for (size_t i = 0; i + 1 < path.size(); ++i)
+            {
+                if (mCollapsedFolders.find(path[i]) != mCollapsedFolders.end())
+                {
+                    hidden_by_ancestor = true;
+                    break;
+                }
+            }
+            tab->setVisible(!hidden_by_ancestor);
+            tab->setFolderDisplayExpanded(mCollapsedFolders.find(folder_id) == mCollapsedFolders.end());
+        }
+    }
+
+    mAccordion->arrange();
+}
+
+void LLOutfitsList::handleShowFoldersChanged()
+{
+    if (!getShowFolders())
+    {
+        clearOrgFolderSelection();
+    }
+    initComparator();
+}
+
+void LLOutfitsList::selectOrgFolder(const LLUUID& folder_id)
+{
+    if (mSelectedOutfitUUID.notNull())
+    {
+        for (const auto& [cat_id, list] : mSelectedListsMap)
+        {
+            if (list)
+            {
+                list->resetSelection();
+            }
+        }
+        mSelectedListsMap.clear();
+        mItemSelected = false;
+        deselectOutfit(mSelectedOutfitUUID);
+    }
+
+    clearOrgFolderSelection();
+    mSelectedFolderUUID = folder_id;
+    auto it = mFoldersMap.find(folder_id);
+    if (it != mFoldersMap.end() && it->second)
+    {
+        it->second->setFolderSelected(true);
+    }
+    signalSelectionOutfitUUID(LLUUID::null);
+}
+
+void LLOutfitsList::clearOrgFolderSelection()
+{
+    if (mSelectedFolderUUID.notNull())
+    {
+        auto it = mFoldersMap.find(mSelectedFolderUUID);
+        if (it != mFoldersMap.end() && it->second)
+        {
+            it->second->setFolderSelected(false);
+        }
+        mSelectedFolderUUID.setNull();
+    }
+}
+
+void LLOutfitsList::onOrgFolderToggled(const LLUUID& folder_id, bool is_expanded)
+{
+    if (!getFilterSubString().empty())
+    {
+        return;
+    }
+
+    if (is_expanded)
+    {
+        mCollapsedFolders.erase(folder_id);
+    }
+    else
+    {
+        mCollapsedFolders.insert(folder_id);
+    }
+    updateFolderVisibility();
+}
+
+void LLOutfitsList::expandAncestorFolders(const LLUUID& cat_id)
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (root_id.isNull())
+    {
+        return;
+    }
+    uuid_vec_t path;
+    buildAncestorPath(cat_id, root_id, path);
+    for (size_t i = 0; i + 1 < path.size(); ++i)
+    {
+        mCollapsedFolders.erase(path[i]);
+        auto it = mFoldersMap.find(path[i]);
+        if (it != mFoldersMap.end() && it->second)
+        {
+            it->second->setFolderDisplayExpanded(true);
+        }
+    }
+}
+// </FS:JJ>
 
 LLToggleableMenu* LLOutfitsList::getSortMenu()
 {
@@ -1184,6 +2051,11 @@ LLOutfitListBase::LLOutfitListBase()
 {
     mCategoriesObserver = new LLInventoryCategoriesObserver();
     mOutfitMenu = new LLOutfitContextMenu(this);
+    // <FS:JJ> Outfit folders support
+    mRefreshListState.AddedIterator = mRefreshListState.Added.end();
+    mRefreshListState.RemovedIterator = mRefreshListState.Removed.end();
+    mRefreshListState.ReclassifiedIterator = mRefreshListState.Reclassified.end();
+    // </FS:JJ>
 }
 
 LLOutfitListBase::~LLOutfitListBase()
@@ -1244,7 +2116,10 @@ void LLOutfitListBase::observerCallback(const LLUUID& category_id)
     refreshList(category_id);
 }
 
-bool LLOutfitListBase::isOutfitFolder(LLViewerInventoryCategory* cat) const
+// <FS:JJ> Outfit folders support
+// bool LLOutfitListBase::isOutfitFolder(LLViewerInventoryCategory* cat) const
+bool LLOutfitListBase::isOutfitFolder(const LLViewerInventoryCategory* cat)
+// </FS:JJ>
 {
     if (!cat)
     {
@@ -1257,13 +2132,13 @@ bool LLOutfitListBase::isOutfitFolder(LLViewerInventoryCategory* cat) const
     // assumes that folder is somewhere inside MyOutfits
     if (cat->getPreferredType() == LLFolderType::FT_NONE)
     {
-        LLViewerInventoryCategory* inv_cat = dynamic_cast<LLViewerInventoryCategory*>(cat);
-        if (inv_cat && inv_cat->getDescendentCount() > 3)
+        if (cat->getDescendentCount() > 3)
         {
-            LLInventoryModel::cat_array_t* cats;
-            LLInventoryModel::item_array_t* items;
-            gInventory.getDirectDescendentsOf(inv_cat->getUUID(), cats, items);
-            if (cats->empty() // protection against outfits inside
+            LLInventoryModel::cat_array_t* cats = nullptr;
+            LLInventoryModel::item_array_t* items = nullptr;
+            gInventory.getDirectDescendentsOf(cat->getUUID(), cats, items);
+            if (cats && items
+                && cats->empty() // protection against outfits inside
                 && items->size() > 3) // arbitrary, if doesn't have at least base parts, not an outfit
             {
                 // For now assume this to be an old style outfit, not a subfolder
@@ -1276,6 +2151,534 @@ bool LLOutfitListBase::isOutfitFolder(LLViewerInventoryCategory* cat) const
     }
     return false;
 }
+
+// <FS:JJ> Outfit folders support
+LLUUID LLOutfitListBase::getMyOutfitsUUID()
+{
+    return gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+}
+
+LLUUID LLOutfitListBase::getCurrentFolderUUID() const
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (!getShowFolders())
+    {
+        return root_id;
+    }
+    if (mSelectedOutfitUUID.notNull())
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(mSelectedOutfitUUID);
+        if (cat && cat->getParentUUID().notNull())
+        {
+            const LLViewerInventoryCategory* parent = gInventory.getCategory(cat->getParentUUID());
+            if (parent && isOutfitSubfolder(parent))
+            {
+                return parent->getUUID();
+            }
+        }
+    }
+    return root_id;
+}
+
+bool LLOutfitListBase::getShowFolders()
+{
+    return gSavedSettings.getBOOL("FSOutfitsShowFolders");
+}
+
+bool LLOutfitListBase::isUnderMyOutfits(const LLUUID& cat_id)
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (cat_id.isNull() || root_id.isNull())
+    {
+        return false;
+    }
+    return gInventory.isObjectDescendentOf(cat_id, root_id);
+}
+
+bool LLOutfitListBase::isOutfitSubfolder(const LLViewerInventoryCategory* cat)
+{
+    if (!cat)
+    {
+        return false;
+    }
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (cat->getUUID() == root_id || !isUnderMyOutfits(cat->getUUID()))
+    {
+        return false;
+    }
+    return cat->getPreferredType() == LLFolderType::FT_NONE && !isOutfitFolder(cat);
+}
+
+void LLOutfitListBase::buildAncestorPath(const LLUUID& cat_id, const LLUUID& root_id, uuid_vec_t& path)
+{
+    path.clear();
+    if (cat_id.isNull() || root_id.isNull() || cat_id == root_id)
+    {
+        return;
+    }
+
+    uuid_set_t visited;
+    LLUUID cur_id = cat_id;
+    while (cur_id.notNull() && cur_id != root_id)
+    {
+        if (!visited.insert(cur_id).second)
+        {
+            break; // Cycle protection
+        }
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(cur_id);
+        if (!cat)
+        {
+            break;
+        }
+        path.push_back(cur_id);
+        cur_id = cat->getParentUUID();
+    }
+    std::reverse(path.begin(), path.end());
+}
+
+S32 LLOutfitListBase::getFolderDepth(const LLUUID& cat_id, const LLUUID& root_id)
+{
+    uuid_vec_t path;
+    buildAncestorPath(cat_id, root_id, path);
+    return path.empty() ? 0 : static_cast<S32>(path.size() - 1);
+}
+
+std::string LLOutfitListBase::getFolderPathLabel(const LLUUID& cat_id, const LLUUID& root_id)
+{
+    uuid_vec_t path;
+    buildAncestorPath(cat_id, root_id, path);
+    std::string label;
+    for (size_t i = 0; i + 1 < path.size(); ++i)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(path[i]);
+        if (!cat) continue;
+        if (!label.empty())
+        {
+            label += " / ";
+        }
+        label += cat->getName();
+    }
+    return label;
+}
+
+void LLOutfitListBase::countFolderContents(const LLUUID& folder_id, S32& out_outfits, S32& out_subfolders)
+{
+    out_outfits = 0;
+    out_subfolders = 0;
+    if (folder_id.isNull())
+    {
+        return;
+    }
+
+    LLInventoryModel::cat_array_t cats;
+    LLInventoryModel::item_array_t items;
+    LLIsType is_category(LLAssetType::AT_CATEGORY);
+    gInventory.collectDescendentsIf(folder_id, cats, items, LLInventoryModel::EXCLUDE_TRASH, is_category);
+
+    for (const auto& cat : cats)
+    {
+        if (isOutfitFolder(cat))
+        {
+            ++out_outfits;
+        }
+        else if (cat && cat->getPreferredType() == LLFolderType::FT_NONE)
+        {
+            ++out_subfolders;
+        }
+    }
+}
+
+bool LLOutfitListBase::isFolderKnownEmpty(const LLUUID& folder_id)
+{
+    if (folder_id.isNull() || !gInventory.isCategoryComplete(folder_id))
+    {
+        return false;
+    }
+    LLInventoryModel::cat_array_t* cats = nullptr;
+    LLInventoryModel::item_array_t* items = nullptr;
+    gInventory.getDirectDescendentsOf(folder_id, cats, items);
+    return (!cats || cats->empty()) && (!items || items->empty());
+}
+
+bool LLOutfitListBase::areSubfoldersComplete(const LLUUID& folder_id)
+{
+    if (folder_id.isNull() || !gInventory.isCategoryComplete(folder_id))
+    {
+        return false;
+    }
+
+    LLInventoryModel::cat_array_t cats;
+    LLInventoryModel::item_array_t items;
+    LLIsType is_category(LLAssetType::AT_CATEGORY);
+    gInventory.collectDescendentsIf(folder_id, cats, items, LLInventoryModel::EXCLUDE_TRASH, is_category);
+
+    for (const auto& cat : cats)
+    {
+        if (cat && cat->getPreferredType() == LLFolderType::FT_NONE && !gInventory.isCategoryComplete(cat->getUUID()))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool LLOutfitListBase::canMoveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id, std::string& tooltip_msg)
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (root_id.isNull() || src_cat_id.isNull() || dest_folder_id.isNull())
+    {
+        return false;
+    }
+
+    if (src_cat_id == root_id || !isUnderMyOutfits(src_cat_id))
+    {
+        return false;
+    }
+
+    LLViewerInventoryCategory* src_cat = gInventory.getCategory(src_cat_id);
+    if (!src_cat || LLFolderType::lookupIsProtectedType(src_cat->getPreferredType()))
+    {
+        return false;
+    }
+
+    if (src_cat->getPreferredType() != LLFolderType::FT_NONE && src_cat->getPreferredType() != LLFolderType::FT_OUTFIT)
+    {
+        return false;
+    }
+
+    const bool dest_is_root = (dest_folder_id == root_id);
+    if (!dest_is_root)
+    {
+        const LLViewerInventoryCategory* dest_cat = gInventory.getCategory(dest_folder_id);
+        if (!dest_cat || !isOutfitSubfolder(dest_cat))
+        {
+            tooltip_msg = LLTrans::getString("TooltipCantMoveOutfitIntoOutfit");
+            return false;
+        }
+    }
+
+    if (src_cat_id == dest_folder_id)
+    {
+        tooltip_msg = LLTrans::getString("TooltipDragOntoSelf");
+        return false;
+    }
+
+    if (gInventory.isObjectDescendentOf(dest_folder_id, src_cat_id))
+    {
+        tooltip_msg = LLTrans::getString("TooltipDragOntoOwnChild");
+        return false;
+    }
+
+    if (src_cat->getParentUUID() == dest_folder_id)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool LLOutfitListBase::moveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id)
+{
+    std::string tooltip_msg;
+    if (!canMoveCategoryToFolder(src_cat_id, dest_folder_id, tooltip_msg))
+    {
+        return false;
+    }
+
+    LLViewerInventoryCategory* src_cat = gInventory.getCategory(src_cat_id);
+    if (!src_cat)
+    {
+        return false;
+    }
+
+    gInventory.changeCategoryParent(src_cat, dest_folder_id, false);
+    return true;
+}
+
+bool LLOutfitListBase::getCanRemoveOutfitFolder(const LLUUID& folder_id)
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (folder_id.isNull() || folder_id == root_id || !isUnderMyOutfits(folder_id))
+    {
+        return false;
+    }
+
+    const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
+    if (!cat || !isOutfitSubfolder(cat))
+    {
+        return false;
+    }
+
+    if (!get_is_category_removable(&gInventory, folder_id))
+    {
+        return false;
+    }
+
+    const LLUUID base_outfit_id = LLAppearanceMgr::getInstance()->getBaseOutfitUUID();
+    if (base_outfit_id.notNull()
+        && (base_outfit_id == folder_id || gInventory.isObjectDescendentOf(base_outfit_id, folder_id)))
+    {
+        return false;
+    }
+
+    LLFindNonRemovableObjects filter_non_removable;
+    LLInventoryModel::cat_array_t cats;
+    LLInventoryModel::item_array_t items;
+    gInventory.collectDescendentsIf(folder_id, cats, items, false, filter_non_removable);
+    if (!cats.empty() || !items.empty())
+    {
+        return false;
+    }
+
+    return true;
+}
+
+void LLOutfitListBase::promptCreateFolder(const LLUUID& parent_id, const LLUUID& move_cat_id)
+{
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (root_id.isNull())
+    {
+        return;
+    }
+
+    LLUUID target_parent_id = root_id;
+    if (parent_id.notNull() && parent_id != root_id)
+    {
+        const LLViewerInventoryCategory* parent_cat = gInventory.getCategory(parent_id);
+        if (parent_cat && isOutfitSubfolder(parent_cat))
+        {
+            target_parent_id = parent_id;
+        }
+    }
+
+    LLSD args;
+    args["NAME"] = LLViewerFolderType::lookupNewCategoryName(LLFolderType::FT_NONE);
+
+    LLSD payload;
+    payload["parent_id"] = target_parent_id;
+    if (move_cat_id.notNull())
+    {
+        payload["move_cat_id"] = move_cat_id;
+    }
+
+    LLNotificationsUtil::add("FSNewOutfitFolder", args, payload,
+        [](const LLSD& notification, const LLSD& response)
+        {
+            if (LLNotificationsUtil::getSelectedOption(notification, response) != 0)
+            {
+                return;
+            }
+            std::string folder_name = response["new_name"].asString();
+            LLStringUtil::trim(folder_name);
+            if (folder_name.empty())
+            {
+                return;
+            }
+            const LLUUID dest_parent_id = notification["payload"]["parent_id"].asUUID();
+            const LLUUID cat_to_move = notification["payload"].has("move_cat_id")
+                ? notification["payload"]["move_cat_id"].asUUID()
+                : LLUUID::null;
+
+            gInventory.createNewCategory(dest_parent_id, LLFolderType::FT_NONE, folder_name,
+                [cat_to_move](const LLUUID& new_folder_id)
+                {
+                    if (new_folder_id.notNull() && cat_to_move.notNull())
+                    {
+                        LLOutfitListBase::moveCategoryToFolder(cat_to_move, new_folder_id);
+                    }
+                });
+        });
+}
+
+void LLOutfitListBase::promptRenameFolder(const LLUUID& folder_id)
+{
+    const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
+    if (!cat || !isOutfitSubfolder(cat) || !get_is_category_renameable(&gInventory, folder_id))
+    {
+        return;
+    }
+
+    LLSD args;
+    args["NAME"] = cat->getName();
+
+    LLSD payload;
+    payload["cat_id"] = folder_id;
+
+    LLNotificationsUtil::add("FSRenameOutfitFolder", args, payload,
+        [](const LLSD& notification, const LLSD& response)
+        {
+            if (LLNotificationsUtil::getSelectedOption(notification, response) != 0)
+            {
+                return;
+            }
+            std::string new_name = response["new_name"].asString();
+            LLStringUtil::trim(new_name);
+            if (!new_name.empty())
+            {
+                const LLUUID cat_id = notification["payload"]["cat_id"].asUUID();
+                rename_category(&gInventory, cat_id, new_name);
+            }
+        });
+}
+
+void LLOutfitListBase::promptDeleteFolder(const LLUUID& folder_id)
+{
+    if (!getCanRemoveOutfitFolder(folder_id))
+    {
+        return;
+    }
+
+    const LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
+    if (!cat)
+    {
+        return;
+    }
+
+    S32 outfit_count = 0;
+    S32 subfolder_count = 0;
+    countFolderContents(folder_id, outfit_count, subfolder_count);
+
+    LLSD args;
+    args["NAME"] = cat->getName();
+    args["OUTFITS"] = outfit_count;
+    args["FOLDERS"] = subfolder_count;
+
+    std::string notif_name;
+    if (isFolderKnownEmpty(folder_id))
+    {
+        notif_name = "FSDeleteOutfitFolderEmpty";
+    }
+    else if (areSubfoldersComplete(folder_id) && (outfit_count > 0 || subfolder_count > 0))
+    {
+        notif_name = "FSDeleteOutfitFolder";
+    }
+    else
+    {
+        notif_name = "FSDeleteOutfitFolderUnknown";
+    }
+
+    LLNotificationsUtil::add(notif_name, args, LLSD(),
+        [folder_id](const LLSD& notification, const LLSD& response)
+        {
+            if (LLNotificationsUtil::getSelectedOption(notification, response) != 0)
+            {
+                return;
+            }
+            if (LLOutfitListBase::getCanRemoveOutfitFolder(folder_id))
+            {
+                gInventory.removeCategory(folder_id);
+            }
+        });
+}
+
+void LLOutfitListBase::populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& src_cat_id)
+{
+    if (!menu)
+    {
+        return;
+    }
+
+    menu->empty();
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (root_id.isNull() || src_cat_id.isNull())
+    {
+        return;
+    }
+
+    auto add_destination = [menu, src_cat_id](const LLUUID& dest_id, const std::string& label, const std::string& name)
+    {
+        std::string tooltip_msg;
+        const bool enabled = canMoveCategoryToFolder(src_cat_id, dest_id, tooltip_msg);
+        LLMenuItemCallGL::Params p;
+        p.name = name;
+        p.label = label;
+        p.enabled = enabled;
+        LLMenuItemCallGL* item = LLUICtrlFactory::create<LLMenuItemCallGL>(p, menu);
+        if (item)
+        {
+            item->setClickCallback([src_cat_id, dest_id](LLUICtrl*, const LLSD&)
+            {
+                LLOutfitListBase::moveCategoryToFolder(src_cat_id, dest_id);
+            });
+        }
+    };
+
+    add_destination(root_id, LLTrans::getString("FSOutfitFolderMoveToRoot"), "move_to_my_outfits_root");
+
+    // Collect all organization subfolders recursively and sort them alphabetically by tree path.
+    struct FolderEntry
+    {
+        LLUUID id;
+        std::string name;
+        S32 depth;
+    };
+    std::vector<FolderEntry> entries;
+
+    std::function<void(const LLUUID&, S32)> collect = [&](const LLUUID& parent_id, S32 depth)
+    {
+        LLInventoryModel::cat_array_t* cats = nullptr;
+        LLInventoryModel::item_array_t* items = nullptr;
+        gInventory.getDirectDescendentsOf(parent_id, cats, items);
+        if (!cats)
+        {
+            return;
+        }
+        std::vector<LLViewerInventoryCategory*> child_folders;
+        for (const auto& cat : *cats)
+        {
+            if (cat && isOutfitSubfolder(cat))
+            {
+                child_folders.push_back(cat);
+            }
+        }
+        std::sort(child_folders.begin(), child_folders.end(),
+            [](const LLViewerInventoryCategory* a, const LLViewerInventoryCategory* b)
+            {
+                return LLStringUtil::compareDict(a->getName(), b->getName()) < 0;
+            });
+        for (const LLViewerInventoryCategory* cat : child_folders)
+        {
+            entries.push_back({ cat->getUUID(), cat->getName(), depth });
+            collect(cat->getUUID(), depth + 1);
+        }
+    };
+    collect(root_id, 0);
+
+    if (!entries.empty())
+    {
+        LLMenuItemSeparatorGL::Params sep;
+        LLUICtrlFactory::create<LLMenuItemSeparatorGL>(sep, menu);
+
+        for (const FolderEntry& entry : entries)
+        {
+            const std::string indent(entry.depth * 2, ' ');
+            add_destination(entry.id, indent + entry.name, "move_to_" + entry.id.asString());
+        }
+    }
+
+    LLMenuItemSeparatorGL::Params sep_new;
+    LLUICtrlFactory::create<LLMenuItemSeparatorGL>(sep_new, menu);
+
+    const LLViewerInventoryCategory* src_cat = gInventory.getCategory(src_cat_id);
+    const LLUUID create_parent_id = (src_cat && isOutfitSubfolder(gInventory.getCategory(src_cat->getParentUUID())))
+        ? src_cat->getParentUUID()
+        : root_id;
+
+    LLMenuItemCallGL::Params new_params;
+    new_params.name = "move_to_new_folder";
+    new_params.label = LLTrans::getString("FSOutfitFolderNewFolder");
+    LLMenuItemCallGL* new_item = LLUICtrlFactory::create<LLMenuItemCallGL>(new_params, menu);
+    if (new_item)
+    {
+        new_item->setClickCallback([create_parent_id, src_cat_id](LLUICtrl*, const LLSD&)
+        {
+            LLOutfitListBase::promptCreateFolder(create_parent_id, src_cat_id);
+        });
+    }
+
+    menu->arrangeAndClear();
+}
+// </FS:JJ>
 
 void LLOutfitListBase::refreshList(const LLUUID& category_id)
 {
@@ -1317,7 +2720,13 @@ void LLOutfitListBase::refreshList(const LLUUID& category_id)
     // Fill added and removed items vectors.
     mRefreshListState.Added.clear();
     mRefreshListState.Removed.clear();
+    // <FS:JJ> Outfit folders support
+    mRefreshListState.Reclassified.clear();
+    // </FS:JJ>
     computeDifference(cat_array, mRefreshListState.Added, mRefreshListState.Removed);
+    // <FS:JJ> Outfit folders support
+    collectReclassifiedCategories(mRefreshListState.Reclassified);
+    // </FS:JJ>
     // Sort added items vector by item name.
     std::sort(mRefreshListState.Added.begin(), mRefreshListState.Added.end(),
         [names](const LLUUID& a, const LLUUID& b)
@@ -1327,6 +2736,9 @@ void LLOutfitListBase::refreshList(const LLUUID& category_id)
     // Initialize iterators for added and removed items vectors.
     mRefreshListState.AddedIterator = mRefreshListState.Added.begin();
     mRefreshListState.RemovedIterator = mRefreshListState.Removed.begin();
+    // <FS:JJ> Outfit folders support
+    mRefreshListState.ReclassifiedIterator = mRefreshListState.Reclassified.begin();
+    // </FS:JJ>
 
     LL_INFOS() << "added: " << mRefreshListState.Added.size() <<
         ", removed: " << mRefreshListState.Removed.size() <<
@@ -1359,9 +2771,17 @@ void LLOutfitListBase::refreshList(const LLUUID& category_id)
 
     // <FS:Ansariel> FIRE-12939: Add outfit count to outfits list
     {
+        S32 outfit_count = 0;
+        for (const auto& cat : cat_array)
+        {
+            if (isOutfitFolder(cat))
+            {
+                ++outfit_count;
+            }
+        }
         std::string count_string;
         LLLocale locale("");
-        LLResMgr::getInstance()->getIntegerString(count_string, (S32)cat_array.size());
+        LLResMgr::getInstance()->getIntegerString(count_string, outfit_count);
         getChild<LLTextBox>("OutfitcountText")->setTextArg("COUNT", count_string);
     }
     // </FS:Ansariel>
@@ -1440,6 +2860,21 @@ void LLOutfitListBase::onIdleRefreshList()
     }
     mRefreshListState.Removed.clear();
     mRefreshListState.RemovedIterator = mRefreshListState.Removed.end();
+
+    // <FS:JJ> Outfit folders support
+    // Reclassify categories whose outfit/subfolder state changed after contents loaded.
+    while (mRefreshListState.ReclassifiedIterator < mRefreshListState.Reclassified.end())
+    {
+        const LLUUID cat_id = (*mRefreshListState.ReclassifiedIterator++);
+        reclassifyCategory(cat_id);
+
+        curent_time = LLTimer::getTotalSeconds();
+        if (curent_time >= end_time)
+            return;
+    }
+    mRefreshListState.Reclassified.clear();
+    mRefreshListState.ReclassifiedIterator = mRefreshListState.Reclassified.end();
+    // </FS:JJ>
 
     // Get changed items from inventory model and update outfit tabs
     // which might have been renamed.
@@ -1641,7 +3076,20 @@ LLContextMenu* LLOutfitContextMenu::createMenu()
     enable_registrar.add("Outfit.OnEnable", boost::bind(&LLOutfitContextMenu::onEnable, this, _2));
     enable_registrar.add("Outfit.OnVisible", boost::bind(&LLOutfitContextMenu::onVisible, this, _2));
 
-    return createFromFile("menu_outfit_tab.xml");
+    // <FS:JJ> Outfit folders support
+    // return createFromFile("menu_outfit_tab.xml");
+    LLContextMenu* menu = createFromFile("menu_outfit_tab.xml");
+    if (menu)
+    {
+        const bool show_folders = LLOutfitListBase::getShowFolders();
+        if (show_folders)
+        {
+            LLOutfitListBase::populateMoveToFolderMenu(menu->findChildMenuByName("Move to Folder", true), selected_id);
+        }
+        menu->setItemVisible("Move to Folder", show_folders);
+    }
+    return menu;
+    // </FS:JJ>
 
 }
 
@@ -1744,6 +3192,100 @@ void LLOutfitContextMenu::onSave(const LLUUID &outfit_cat_id)
     }
 }
 
+// <FS:JJ> Outfit folders support
+LLContextMenu* LLOutfitFolderContextMenu::createMenu()
+{
+    LLUICtrl::CommitCallbackRegistry::ScopedRegistrar registrar;
+    LLUICtrl::EnableCallbackRegistry::ScopedRegistrar enable_registrar;
+    LLUUID selected_id = mUUIDs.front();
+
+    registrar.add("OutfitFolder.Open", boost::bind(&LLOutfitFolderContextMenu::onOpenFolder, this, selected_id));
+    registrar.add("OutfitFolder.NewSubfolder", boost::bind(&LLOutfitFolderContextMenu::onNewSubfolder, this, selected_id));
+    registrar.add("OutfitFolder.SaveHere", boost::bind(&LLOutfitFolderContextMenu::onSaveHere, this, selected_id));
+    registrar.add("OutfitFolder.Rename", boost::bind(&LLOutfitFolderContextMenu::onRenameFolder, this, selected_id));
+    registrar.add("OutfitFolder.Delete", boost::bind(&LLOutfitFolderContextMenu::onDeleteFolder, this, selected_id));
+
+    enable_registrar.add("OutfitFolder.OnEnable", boost::bind(&LLOutfitFolderContextMenu::onEnable, this, _2));
+    enable_registrar.add("OutfitFolder.OnVisible", boost::bind(&LLOutfitFolderContextMenu::onVisible, this, _2));
+
+    LLContextMenu* menu = createFromFile("menu_outfit_folder.xml");
+    if (menu)
+    {
+        const bool is_root = (selected_id == LLOutfitListBase::getMyOutfitsUUID());
+        if (LLMenuItemGL* new_item = menu->findChild<LLMenuItemGL>("new_folder"))
+        {
+            new_item->setLabel(LLStringExplicit(LLTrans::getString(
+                is_root ? "FSOutfitFolderNewFolder" : "FSOutfitFolderNewSubfolder")));
+        }
+        if (!is_root)
+        {
+            LLOutfitListBase::populateMoveToFolderMenu(menu->findChildMenuByName("Move to Folder", true), selected_id);
+        }
+    }
+    return menu;
+}
+
+bool LLOutfitFolderContextMenu::onEnable(LLSD::String param)
+{
+    LLUUID folder_id = mUUIDs.front();
+    if ("rename_folder" == param)
+    {
+        return get_is_category_renameable(&gInventory, folder_id);
+    }
+    else if ("delete_folder" == param)
+    {
+        return LLOutfitListBase::getCanRemoveOutfitFolder(folder_id);
+    }
+    return true;
+}
+
+bool LLOutfitFolderContextMenu::onVisible(LLSD::String param)
+{
+    LLUUID folder_id = mUUIDs.front();
+    const bool is_root = (folder_id == LLOutfitListBase::getMyOutfitsUUID());
+    if ("open_folder" == param)
+    {
+        return mShowOpenItem && !is_root;
+    }
+    else if ("not_root" == param)
+    {
+        return !is_root;
+    }
+    return true;
+}
+
+void LLOutfitFolderContextMenu::onOpenFolder(const LLUUID& folder_id)
+{
+    if (mOpenCallback && folder_id.notNull())
+    {
+        mOpenCallback(folder_id);
+    }
+}
+
+void LLOutfitFolderContextMenu::onNewSubfolder(const LLUUID& folder_id)
+{
+    LLOutfitListBase::promptCreateFolder(folder_id);
+}
+
+void LLOutfitFolderContextMenu::onSaveHere(const LLUUID& folder_id)
+{
+    if (LLPanelOutfitsInventory* panel = LLPanelOutfitsInventory::findInstance())
+    {
+        panel->onSaveToFolder(folder_id);
+    }
+}
+
+void LLOutfitFolderContextMenu::onRenameFolder(const LLUUID& folder_id)
+{
+    LLOutfitListBase::promptRenameFolder(folder_id);
+}
+
+void LLOutfitFolderContextMenu::onDeleteFolder(const LLUUID& folder_id)
+{
+    LLOutfitListBase::promptDeleteFolder(folder_id);
+}
+
+// </FS:JJ>
 LLOutfitListGearMenuBase::LLOutfitListGearMenuBase(LLOutfitListBase* olist)
     :   mOutfitList(olist),
         mMenu(NULL)
@@ -1761,6 +3303,9 @@ LLOutfitListGearMenuBase::LLOutfitListGearMenuBase(LLOutfitListBase* olist)
 
     registrar.add("Gear.WearAdd", boost::bind(&LLOutfitListGearMenuBase::onAdd, this));
     registrar.add("Gear.Save", boost::bind(&LLOutfitListGearMenuBase::onSave, this));
+    // <FS:JJ> Outfit folders support
+    registrar.add("Gear.NewFolder", boost::bind(&LLOutfitListGearMenuBase::onNewFolder, this));
+    // </FS:JJ>
 
     registrar.add("Gear.Thumbnail", boost::bind(&LLOutfitListGearMenuBase::onThumbnail, this));
     registrar.add("Gear.Favorite", boost::bind(&LLOutfitListGearMenuBase::onFavorite, this));
@@ -1786,7 +3331,30 @@ void LLOutfitListGearMenuBase::onUpdateItemsVisibility()
 {
     if (!mMenu) return;
 
-    bool have_selection = getSelectedOutfitID().notNull();
+    // <FS:JJ> Outfit folders support
+    // bool have_selection = getSelectedOutfitID().notNull();
+    const bool show_folders = LLOutfitListBase::getShowFolders();
+    const LLUUID selected_outfit_id = getSelectedOutfitID();
+    const LLUUID move_target_id = selected_outfit_id.notNull()
+        ? selected_outfit_id
+        : mOutfitList->getSelectedFolderUUID();
+    const bool can_move = show_folders && move_target_id.notNull() && move_target_id != LLOutfitListBase::getMyOutfitsUUID();
+    if (LLMenuGL* move_menu = mMenu->findChildMenuByName("Move to Folder", true))
+    {
+        if (can_move)
+        {
+            LLOutfitListBase::populateMoveToFolderMenu(move_menu, move_target_id);
+        }
+        else
+        {
+            move_menu->empty();
+        }
+    }
+    mMenu->setItemVisible("new_folder", show_folders);
+    mMenu->setItemVisible("Move to Folder", can_move);
+
+    bool have_selection = selected_outfit_id.notNull();
+    // </FS:JJ>
     mMenu->setItemVisible("wear_separator", have_selection);
     mMenu->arrangeAndClear(); // update menu height
 }
@@ -1846,6 +3414,13 @@ void LLOutfitListGearMenuBase::onSave()
     });
 }
 
+// <FS:JJ> Outfit folders support
+void LLOutfitListGearMenuBase::onNewFolder()
+{
+    LLOutfitListBase::promptCreateFolder(mOutfitList->getCurrentFolderUUID());
+}
+
+// </FS:JJ>
 void LLOutfitListGearMenuBase::onTakeOff()
 {
     // Take off selected outfit.
@@ -1987,6 +3562,9 @@ void LLOutfitListSortMenu::onUpdateItemsVisibility()
     // </FS:TP>
     mMenu->setItemVisible("sort_favorites_to_top", true);
     mMenu->setItemVisible("show_entire_outfit_in_search", true);
+    // <FS:JJ> Outfit folders support
+    mMenu->setItemVisible("show_folders", true);
+    // </FS:JJ>
 }
 
 bool LLOutfitListSortMenu::onEnable(LLSD::String param)
@@ -2017,6 +3595,12 @@ bool LLOutfitListSortMenu::onEnable(LLSD::String param)
         static LLCachedControl<bool> filter_mode(gSavedSettings, "OutfitListFilterFullList", 1);
         return filter_mode;
     }
+    // <FS:JJ> Outfit folders support
+    else if ("show_folders" == param)
+    {
+        return LLOutfitListBase::getShowFolders();
+    }
+    // </FS:JJ>
 
     return false;
 }
@@ -2025,20 +3609,230 @@ bool LLOutfitListSortMenu::onEnable(LLSD::String param)
 //////////////////// LLOutfitAccordionCtrlTab ////////////////////
 
 LLUIImage* LLOutfitAccordionCtrlTab::sFavoriteIcon;
+// <FS:JJ> Outfit folders support
+LLUIImage* LLOutfitAccordionCtrlTab::sFolderOpenIcon;
+LLUIImage* LLOutfitAccordionCtrlTab::sFolderClosedIcon;
+// </FS:JJ>
 LLUIColor LLOutfitAccordionCtrlTab::sFgColor;
 
 void LLOutfitAccordionCtrlTab::draw()
 {
     LLAccordionCtrlTab::draw();
+    // <FS:JJ> Outfit folders support
+    drawFolderIcon();
+    // </FS:JJ>
     drawFavoriteIcon();
+    // <FS:JJ> Outfit folders support
+    if (mIsOrgFolder && mDragHoverFrame + 1 >= LLFrameTimer::getFrameCount())
+    {
+        const S32 indent = getClampedHeaderIndent();
+        const S32 h = getHeaderHeight();
+        LLRect highlight_rect(indent, getRect().getHeight(), getRect().getWidth(), getRect().getHeight() - h);
+        gl_rect_2d(highlight_rect, LLUIColorTable::instance().getColor("OutfitGalleryItemSelected", LLColor4::white), false);
+    }
+    // </FS:JJ>
 }
+
+// <FS:JJ> Outfit folders support
+void LLOutfitAccordionCtrlTab::reshape(S32 width, S32 height, bool called_from_parent)
+{
+    if (mIsOrgFolder)
+    {
+        const S32 header_h = getHeaderHeight();
+        mExpandedHeight = header_h;
+        height = header_h;
+    }
+    LLAccordionCtrlTab::reshape(width, height, called_from_parent);
+}
+
+bool LLOutfitAccordionCtrlTab::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    const S32 indent = getClampedHeaderIndent();
+    if (getHeaderVisible() && x >= indent && y >= (getRect().getHeight() - getHeaderHeight()))
+    {
+        mDragStartPending = true;
+        mDidDrag = false;
+        localPointToScreen(x, y, &mDragStartX, &mDragStartY);
+        LLToolDragAndDrop::getInstance()->setDragStart(mDragStartX, mDragStartY);
+        gFocusMgr.setMouseCapture(this);
+
+        if (LLUICtrl* header = findChild<LLUICtrl>("dd_header"))
+        {
+            header->setFocus(true);
+        }
+        return true;
+    }
+    return LLAccordionCtrlTab::handleMouseDown(x, y, mask);
+}
+
+bool LLOutfitAccordionCtrlTab::handleHover(S32 x, S32 y, MASK mask)
+{
+    if (hasMouseCapture() && mDragStartPending)
+    {
+        S32 screen_x = 0, screen_y = 0;
+        localPointToScreen(x, y, &screen_x, &screen_y);
+        if (LLToolDragAndDrop::getInstance()->isOverThreshold(screen_x, screen_y))
+        {
+            mDragStartPending = false;
+            mDidDrag = true;
+            gFocusMgr.setMouseCapture(nullptr);
+            LLToolDragAndDrop::getInstance()->beginDrag(
+                DAD_CATEGORY,
+                mFolderID,
+                LLToolDragAndDrop::SOURCE_AGENT);
+            return LLToolDragAndDrop::getInstance()->handleHover(x, y, mask);
+        }
+        return true;
+    }
+    return LLAccordionCtrlTab::handleHover(x, y, mask);
+}
+
+bool LLOutfitAccordionCtrlTab::handleMouseUp(S32 x, S32 y, MASK mask)
+{
+    if (hasMouseCapture() && mDragStartPending)
+    {
+        mDragStartPending = false;
+        gFocusMgr.setMouseCapture(nullptr);
+        if (!mDidDrag
+            && getCollapsible()
+            && getHeaderVisible()
+            && canOpenClose()
+            && x >= getClampedHeaderIndent()
+            && y >= (getRect().getHeight() - getHeaderHeight()))
+        {
+            changeOpenClose(getDisplayChildren());
+        }
+        mDidDrag = false;
+        return true;
+    }
+    return LLAccordionCtrlTab::handleMouseUp(x, y, mask);
+}
+
+bool LLOutfitAccordionCtrlTab::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
+                                                 EDragAndDropType cargo_type,
+                                                 void* cargo_data,
+                                                 EAcceptance* accept,
+                                                 std::string& tooltip_msg)
+{
+    if (mIsOrgFolder
+        && getVisible()
+        && x >= getClampedHeaderIndent()
+        && y >= (getRect().getHeight() - getHeaderHeight()))
+    {
+        if (!drop && !isExpanded())
+        {
+            const U32 cur_frame = LLFrameTimer::getFrameCount();
+            if (!mAutoOpenTimer.getStarted() || mAutoOpenHoverFrame + 2 < cur_frame)
+            {
+                mAutoOpenTimer.reset();
+                mAutoOpenTimer.start();
+            }
+            else if (mAutoOpenTimer.getElapsedTimeF32() >= OUTFIT_FOLDER_AUTO_OPEN_SEC)
+            {
+                mAutoOpenTimer.stop();
+                changeOpenClose(false);
+            }
+            mAutoOpenHoverFrame = cur_frame;
+        }
+
+        if (cargo_type == DAD_CATEGORY && cargo_data)
+        {
+            LLInventoryCategory* cat = static_cast<LLInventoryCategory*>(cargo_data);
+            if (cat && LLOutfitListBase::canMoveCategoryToFolder(cat->getUUID(), mFolderID, tooltip_msg))
+            {
+                mDragHoverFrame = LLFrameTimer::getFrameCount();
+                *accept = ACCEPT_YES_SINGLE;
+                if (drop)
+                {
+                    mAutoOpenTimer.stop();
+                    LLOutfitListBase::moveCategoryToFolder(cat->getUUID(), mFolderID);
+                }
+                return true;
+            }
+            *accept = ACCEPT_NO;
+            return true;
+        }
+    }
+    else
+    {
+        mAutoOpenTimer.stop();
+    }
+
+    return LLAccordionCtrlTab::handleDragAndDrop(x, y, mask, drop, cargo_type, cargo_data, accept, tooltip_msg);
+}
+
+void LLOutfitAccordionCtrlTab::setIsOrgFolder(bool is_folder)
+{
+    mIsOrgFolder = is_folder;
+    if (mIsOrgFolder)
+    {
+        mExpandedHeight = getHeaderHeight();
+        setHeaderTitleOffset(20);
+    }
+}
+
+void LLOutfitAccordionCtrlTab::setDepth(S32 depth)
+{
+    mDepth = depth;
+    setHeaderIndent(llmin(depth * OUTFIT_FOLDER_INDENT_STEP, OUTFIT_FOLDER_INDENT_MAX));
+}
+
+void LLOutfitAccordionCtrlTab::setFolderSelected(bool val)
+{
+    mFolderSelected = val;
+    setSelected(val);
+    updateTitleColor();
+}
+
+void LLOutfitAccordionCtrlTab::setContainsActiveOutfit(bool val)
+{
+    if (mContainsActiveOutfit == val)
+    {
+        return;
+    }
+    mContainsActiveOutfit = val;
+    setTitleFontStyle(mContainsActiveOutfit ? "BOLD" : "NORMAL");
+    updateTitleColor();
+}
+
+void LLOutfitAccordionCtrlTab::setFolderDisplayExpanded(bool expanded)
+{
+    if (getDisplayChildren() != expanded)
+    {
+        setDisplayChildren(expanded);
+        reshape(getRect().getWidth(), getHeaderHeight(), false);
+    }
+}
+
+void LLOutfitAccordionCtrlTab::drawFolderIcon()
+{
+    if (!mIsOrgFolder)
+    {
+        return;
+    }
+    LLUIImage* icon = isExpanded() ? sFolderOpenIcon : sFolderClosedIcon;
+    if (!icon)
+    {
+        return;
+    }
+    const S32 icon_size = 16;
+    const S32 indent = getClampedHeaderIndent();
+    const S32 h = getHeaderHeight();
+    const S32 icon_x = indent + 26;
+    const S32 icon_y = getRect().getHeight() - h + (h - icon_size) / 2;
+    gl_draw_scaled_image(icon_x, icon_y, icon_size, icon_size, icon->getImage(), UI_VERTEX_COLOR);
+}
+// </FS:JJ>
 
 bool LLOutfitAccordionCtrlTab::handleToolTip(S32 x, S32 y, MASK mask)
 {
     // <FS:Ansariel> Make thumbnail tooltip work properly
     //if (y >= getLocalRect().getHeight() - getHeaderHeight())
     static LLCachedControl<bool> showInventoryThumbnailTooltips(gSavedSettings, "FSShowInventoryThumbnailTooltips");
-    if (showInventoryThumbnailTooltips && y >= getLocalRect().getHeight() - getHeaderHeight())
+    // <FS:JJ> Outfit folders support
+    // if (showInventoryThumbnailTooltips && y >= getLocalRect().getHeight() - getHeaderHeight())
+    if (showInventoryThumbnailTooltips && !mIsOrgFolder && y >= getLocalRect().getHeight() - getHeaderHeight())
+    // </FS:JJ>
     {
         LLSD params;
         params["inv_type"] = LLInventoryType::IT_CATEGORY;
@@ -2099,7 +3893,10 @@ void LLOutfitAccordionCtrlTab::updateTitleColor()
         {
             setTitleColor(LLUIColorTable::instance().getColor("InventoryFavoriteColor"));
         }
-    else if (mIsSelected)
+    // <FS:JJ> Outfit folders support
+    // else if (mIsSelected)
+    else if (mIsSelected || mFolderSelected)
+    // </FS:JJ>
     {
         setTitleColor(LLUIColorTable::instance().getColor("SelectedOutfitTextColor"));
     }

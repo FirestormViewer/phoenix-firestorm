@@ -96,6 +96,13 @@
         <on_click
          function="Outfit.Save" />
     </menu_item_call>
+    <!-- <FS:JJ> Outfit folders support -->
+    <menu
+     label="Move to Folder"
+     layout="topleft"
+     mouse_opaque="false"
+     name="Move to Folder" />
+    <!-- </FS:JJ> -->
     <menu_item_separator>
         <on_visible
         function="Outfit.OnVisible"

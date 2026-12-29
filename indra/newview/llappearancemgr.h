@@ -221,7 +221,10 @@ public:
     void onOutfitFolderCreated(const LLUUID& folder_id, bool show_panel);
     void onOutfitFolderCreatedAndClothingOrdered(const LLUUID& folder_id, bool show_panel);
 
-    void makeNewOutfitLinks(const std::string& new_folder_name,bool show_panel = true);
+    // <FS:JJ> Outfit folders support
+    // void makeNewOutfitLinks(const std::string& new_folder_name,bool show_panel = true);
+    void makeNewOutfitLinks(const std::string& new_folder_name, bool show_panel = true, const LLUUID& parent_folder_id = LLUUID::null);
+    // </FS:JJ>
 
     bool moveWearable(LLViewerInventoryItem* item, bool closer_to_body);
 

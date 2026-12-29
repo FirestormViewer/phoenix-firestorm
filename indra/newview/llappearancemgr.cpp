@@ -4578,7 +4578,10 @@ void LLAppearanceMgr::onOutfitFolderCreatedAndClothingOrdered(const LLUUID& fold
     slamCategoryLinks(getCOF(), folder_id, copy_folder_links, cb);
 }
 
-void LLAppearanceMgr::makeNewOutfitLinks(const std::string& new_folder_name, bool show_panel)
+// <FS:JJ> Outfit folders support
+// void LLAppearanceMgr::makeNewOutfitLinks(const std::string& new_folder_name, bool show_panel)
+void LLAppearanceMgr::makeNewOutfitLinks(const std::string& new_folder_name, bool show_panel, const LLUUID& parent_folder_id)
+// </FS:JJ>
 {
     if (!isAgentAvatarValid()) return;
 
@@ -4588,11 +4591,29 @@ void LLAppearanceMgr::makeNewOutfitLinks(const std::string& new_folder_name, boo
 
     gAgentWearables.notifyLoadingStarted();
 
-    // First, make a folder in the My Outfits directory.
-    const LLUUID parent_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+    // <FS:JJ> Outfit folders support
+    // // First, make a folder in the My Outfits directory.
+    // const LLUUID parent_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+    // First, make a folder in the target My Outfits directory (or subfolder inside My Outfits).
+    const LLUUID my_outfits_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+    LLUUID target_parent_id = my_outfits_id;
+    if (parent_folder_id.notNull()
+        && parent_folder_id != my_outfits_id
+        && gInventory.isObjectDescendentOf(parent_folder_id, my_outfits_id))
+    {
+        const LLViewerInventoryCategory* parent_cat = gInventory.getCategory(parent_folder_id);
+        if (parent_cat && LLOutfitListBase::isOutfitSubfolder(parent_cat))
+        {
+            target_parent_id = parent_folder_id;
+        }
+    }
+    // </FS:JJ>
 
     gInventory.createNewCategory(
-        parent_id,
+        // <FS:JJ> Outfit folders support
+        // parent_id,
+        target_parent_id,
+        // </FS:JJ>
         LLFolderType::FT_OUTFIT,
         new_folder_name,
         [show_panel](const LLUUID &new_cat_id)

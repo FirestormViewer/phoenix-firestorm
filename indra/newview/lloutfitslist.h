@@ -39,11 +39,20 @@
 #include "llviewermenu.h"
 
 class LLOutfitAccordionCtrlTab;
+// <FS:JJ> Outfit folders support
+class LLOutfitsList;
+// </FS:JJ>
 class LLInventoryCategoriesObserver;
 class LLOutfitListGearMenuBase;
 class LLOutfitListSortMenuBase;
+// <FS:JJ> Outfit folders support
+class LLOutfitFolderContextMenu;
+// </FS:JJ>
 class LLWearableItemsList;
 class LLListContextMenu;
+// <FS:JJ> Outfit folders support
+class LLMenuGL;
+// </FS:JJ>
 class LLTextBox;
 
 /**
@@ -108,6 +117,40 @@ public:
 };
 // </FS:TP>
 
+// <FS:JJ> Outfit folders support
+/**
+ * @class LLOutfitTreeTabComparator
+ *
+ * Wraps an outfit comparator with hierarchical tree-path comparison so
+ * organization subfolders stay grouped with their descendants and sort
+ * before sibling outfits.
+ */
+class LLOutfitTreeTabComparator : public LLAccordionCtrl::LLTabComparator
+{
+    LOG_CLASS(LLOutfitTreeTabComparator);
+
+public:
+    LLOutfitTreeTabComparator() = default;
+    virtual ~LLOutfitTreeTabComparator() = default;
+
+    void configure(const LLAccordionCtrl::LLTabComparator* outfit_comp, bool show_folders, bool favorites_to_top, const LLUUID& root_id)
+    {
+        mOutfitComparator = outfit_comp;
+        mShowFolders = show_folders;
+        mFavoritesToTop = favorites_to_top;
+        mRootID = root_id;
+    }
+
+    /*virtual*/ bool compare(const LLAccordionCtrlTab* tab1, const LLAccordionCtrlTab* tab2) const;
+
+private:
+    const LLAccordionCtrl::LLTabComparator* mOutfitComparator = nullptr;
+    bool mShowFolders = true;
+    bool mFavoritesToTop = false;
+    LLUUID mRootID;
+};
+
+// </FS:JJ>
 class LLOutfitListBase : public LLPanelAppearanceTab
 {
 public:
@@ -128,6 +171,10 @@ public:
 
 
     virtual void getCurrentCategories(uuid_vec_t& vcur) = 0;
+    // <FS:JJ> Outfit folders support
+    virtual void collectReclassifiedCategories(uuid_vec_t& reclassified) const {}
+    virtual bool reclassifyCategory(const LLUUID& cat_id) { return false; }
+    // </FS:JJ>
     virtual void updateAddedCategory(LLUUID cat_id) = 0;
     virtual void updateRemovedCategory(LLUUID cat_id) = 0;
     virtual void updateChangedCategoryName(LLViewerInventoryCategory *cat, std::string name) = 0;
@@ -148,9 +195,35 @@ public:
     void removeSelected();
     void setSelectedOutfitByUUID(const LLUUID& outfit_uuid);
     const LLUUID& getSelectedOutfitUUID() const { return mSelectedOutfitUUID; }
+    // <FS:JJ> Outfit folders support
+    virtual const LLUUID& getSelectedFolderUUID() const { return LLUUID::null; }
+    virtual LLUUID getCurrentFolderUUID() const;
+    // </FS:JJ>
     boost::signals2::connection setSelectionChangeCallback(selection_change_callback_t cb);
     void outfitRightClickCallBack(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id);
 
+    // <FS:JJ> Outfit folders support
+    // Shared helpers for My Outfits organization subfolders (FT_NONE)
+    static LLUUID getMyOutfitsUUID();
+    static bool isOutfitFolder(const LLViewerInventoryCategory* cat);
+    static bool isOutfitSubfolder(const LLViewerInventoryCategory* cat);
+    static bool isUnderMyOutfits(const LLUUID& cat_id);
+    static void buildAncestorPath(const LLUUID& cat_id, const LLUUID& root_id, uuid_vec_t& path);
+    static S32  getFolderDepth(const LLUUID& cat_id, const LLUUID& root_id);
+    static std::string getFolderPathLabel(const LLUUID& cat_id, const LLUUID& root_id);
+    static void countFolderContents(const LLUUID& folder_id, S32& out_outfits, S32& out_subfolders);
+    static bool isFolderKnownEmpty(const LLUUID& folder_id);
+    static bool areSubfoldersComplete(const LLUUID& folder_id);
+    static bool canMoveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id, std::string& tooltip_msg);
+    static bool moveCategoryToFolder(const LLUUID& src_cat_id, const LLUUID& dest_folder_id);
+    static bool getCanRemoveOutfitFolder(const LLUUID& folder_id);
+    static void promptCreateFolder(const LLUUID& parent_id, const LLUUID& move_cat_id = LLUUID::null);
+    static void promptRenameFolder(const LLUUID& folder_id);
+    static void promptDeleteFolder(const LLUUID& folder_id);
+    static void populateMoveToFolderMenu(LLMenuGL* menu, const LLUUID& src_cat_id);
+    static bool getShowFolders();
+
+    // </FS:JJ>
     void onAction(const LLSD& userdata);
     virtual bool isActionEnabled(const LLSD& userdata);
     virtual void performAction(std::string action);
@@ -187,8 +260,10 @@ protected:
     void onOutfitsRemovalConfirmation(const LLSD& notification, const LLSD& response);
     virtual void onChangeOutfitSelection(LLWearableItemsList* list, const LLUUID& category_id) = 0;
 
-    bool isOutfitFolder(LLViewerInventoryCategory* cat) const;
-
+    // <FS:JJ> Outfit folders support
+    // bool isOutfitFolder(LLViewerInventoryCategory* cat) const;
+    //
+    // </FS:JJ>
     void startIdleLoop(const LLUUID cat_id);
     static void onIdle(void* userdata);
     void onIdleRefreshList();
@@ -198,8 +273,14 @@ protected:
         LLUUID                      CategoryUUID;
         uuid_vec_t                  Added;
         uuid_vec_t                  Removed;
+        // <FS:JJ> Outfit folders support
+        uuid_vec_t                  Reclassified;
+        // </FS:JJ>
         uuid_vec_t::const_iterator  AddedIterator;
         uuid_vec_t::const_iterator  RemovedIterator;
+        // <FS:JJ> Outfit folders support
+        uuid_vec_t::const_iterator  ReclassifiedIterator;
+        // </FS:JJ>
     } mRefreshListState;
     std::set<LLUUID>                mChangedItems;
     std::set<LLUUID>                mPendingOutfitRefreshes;
@@ -245,6 +326,37 @@ private:
     LLOutfitListBase*   mOutfitList;
 };
 
+// <FS:JJ> Outfit folders support
+class LLOutfitFolderContextMenu : public LLListContextMenu
+{
+public:
+    typedef std::function<void(const LLUUID&)> open_folder_callback_t;
+
+    LLOutfitFolderContextMenu(LLOutfitListBase* outfit_list, bool show_open_item = false, open_folder_callback_t open_cb = nullptr)
+        : LLListContextMenu(),
+          mOutfitList(outfit_list),
+          mShowOpenItem(show_open_item),
+          mOpenCallback(open_cb)
+    {}
+
+protected:
+    /* virtual */ LLContextMenu* createMenu();
+
+    bool onEnable(LLSD::String param);
+    bool onVisible(LLSD::String param);
+    void onOpenFolder(const LLUUID& folder_id);
+    void onNewSubfolder(const LLUUID& folder_id);
+    void onSaveHere(const LLUUID& folder_id);
+    void onRenameFolder(const LLUUID& folder_id);
+    void onDeleteFolder(const LLUUID& folder_id);
+
+private:
+    LLOutfitListBase*       mOutfitList;
+    bool                    mShowOpenItem;
+    open_folder_callback_t  mOpenCallback;
+};
+
+// </FS:JJ>
 class LLOutfitListGearMenuBase
 {
 public:
@@ -274,6 +386,9 @@ private:
     void onTakeOff();
     void onRename();
     void onSave();
+    // <FS:JJ> Outfit folders support
+    void onNewFolder();
+    // </FS:JJ>
     void onCreate(const LLSD& data);
     bool onEnable(LLSD::String param);
     bool onVisible(LLSD::String param);
@@ -317,6 +432,17 @@ public:
 
     virtual void draw();
     virtual bool handleToolTip(S32 x, S32 y, MASK mask);
+    // <FS:JJ> Outfit folders support
+    virtual void reshape(S32 width, S32 height, bool called_from_parent = true);
+    virtual bool handleMouseDown(S32 x, S32 y, MASK mask);
+    virtual bool handleHover(S32 x, S32 y, MASK mask);
+    virtual bool handleMouseUp(S32 x, S32 y, MASK mask);
+    virtual bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
+                                   EDragAndDropType cargo_type,
+                                   void* cargo_data,
+                                   EAcceptance* accept,
+                                   std::string& tooltip_msg);
+    // </FS:JJ>
 
     void setFavorite(bool is_favorite);
     bool getFavorite() const { return mIsFavorite; }
@@ -325,23 +451,65 @@ public:
     U32 getFilterGeneration() const { return mFilterGeneration; }
     void setFilterGeneration(U32 generation) { mFilterGeneration = generation; }
 
+    // <FS:JJ> Outfit folders support
+    void setIsOrgFolder(bool is_folder);
+    bool isOrgFolder() const { return mIsOrgFolder; }
+    void setDepth(S32 depth);
+    S32  getDepth() const { return mDepth; }
+    void setFolderBaseName(const std::string& name) { mFolderBaseName = name; }
+    const std::string& getFolderBaseName() const { return mFolderBaseName; }
+    void setOwnerList(LLOutfitsList* owner) { mOwnerList = owner; }
+    void setFolderSelected(bool val);
+    void setContainsActiveOutfit(bool val);
+    void setFolderDisplayExpanded(bool expanded);
+
+    // </FS:JJ>
     static LLUIImage* sFavoriteIcon;
+    // <FS:JJ> Outfit folders support
+    static LLUIImage* sFolderOpenIcon;
+    static LLUIImage* sFolderClosedIcon;
+    // </FS:JJ>
     static LLUIColor sFgColor;
 
  protected:
     LLOutfitAccordionCtrlTab(const LLOutfitAccordionCtrlTab::Params &p)
         : LLAccordionCtrlTab(p),
           mFolderID(p.cat_id)
-    {}
+    // <FS:JJ> Outfit folders support
+    {
+        mAutoOpenTimer.stop();
+    }
+    // </FS:JJ>
     friend class LLUICtrlFactory;
 
     void updateTitleColor();
     void drawFavoriteIcon();
+    // <FS:JJ> Outfit folders support
+    void drawFolderIcon();
+    // </FS:JJ>
 
     LLUUID mFolderID;
+    // <FS:JJ> Outfit folders support
+    LLOutfitsList* mOwnerList = nullptr;
+    std::string mFolderBaseName;
+    // </FS:JJ>
     bool mIsFavorite = false;
     bool mIsSelected = false;
-    U32 mFilterGeneration = 0;
+    // <FS:JJ> Outfit folders support
+    // U32 mFilterGeneration = 0;
+    bool mIsOrgFolder = false;
+    bool mFolderSelected = false;
+    bool mContainsActiveOutfit = false;
+    bool mDragStartPending = false;
+    bool mDidDrag = false;
+    S32  mDragStartX = 0;
+    S32  mDragStartY = 0;
+    S32  mDepth = 0;
+    U32  mDragHoverFrame = 0;
+    U32  mAutoOpenHoverFrame = 0;
+    U32  mFilterGeneration = 0;
+    LLFrameTimer mAutoOpenTimer;
+    // </FS:JJ>
 };
   /**
  * @class LLOutfitsList
@@ -360,8 +528,24 @@ public:
     virtual ~LLOutfitsList();
 
     /*virtual*/ bool postBuild();
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ bool handleKeyHere(KEY key, MASK mask);
+    /*virtual*/ bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
+                                       EDragAndDropType cargo_type,
+                                       void* cargo_data,
+                                       EAcceptance* accept,
+                                       std::string& tooltip_msg);
+    /*virtual*/ bool handleRightMouseDown(S32 x, S32 y, MASK mask);
+    // </FS:JJ>
     void initComparator();
 
+    // <FS:JJ> Outfit folders support
+    void selectOrgFolder(const LLUUID& folder_id);
+    void onOrgFolderToggled(const LLUUID& folder_id, bool is_expanded);
+    /*virtual*/ const LLUUID& getSelectedFolderUUID() const { return mSelectedFolderUUID; }
+    /*virtual*/ LLUUID getCurrentFolderUUID() const;
+
+    // </FS:JJ>
     /*virtual*/ void onOpen(const LLSD& info);
 
 
@@ -414,6 +598,10 @@ private:
     //void computeDifference(const LLInventoryModel::cat_array_t& vcats, uuid_vec_t& vadded, uuid_vec_t& vremoved);
 
     void getCurrentCategories(uuid_vec_t& vcur);
+    // <FS:JJ> Outfit folders support
+    /*virtual*/ void collectReclassifiedCategories(uuid_vec_t& reclassified) const;
+    /*virtual*/ bool reclassifyCategory(const LLUUID& cat_id);
+    // </FS:JJ>
 
     /**
      * Updates tab displaying outfit identified by category_id.
@@ -422,6 +610,15 @@ private:
 
     /*virtual*/ void sortOutfits();
     /*virtual*/ void arrange(); // <FS:Ansariel> Arrange accordions after all have been added
+    // <FS:JJ> Outfit folders support
+    void refreshHierarchy();
+    void updateActiveOutfitFolderHighlight();
+    void updateFolderCountsAndLabels();
+    void updateFolderVisibility();
+    void handleShowFoldersChanged();
+    void clearOrgFolderSelection();
+    void expandAncestorFolders(const LLUUID& cat_id);
+    // </FS:JJ>
 
     // <FS:TP> [FIRE-36105] Resort the accordion when a tracked outfit's
     // contents change, not just when the outfit tab is first added (see
@@ -497,6 +694,13 @@ private:
     typedef std::map<LLUUID, LLOutfitAccordionCtrlTab*>       outfits_map_t;
     typedef outfits_map_t::value_type                   outfits_map_value_t;
     outfits_map_t                   mOutfitsMap;
+    // <FS:JJ> Outfit folders support
+    outfits_map_t                   mFoldersMap;
+    uuid_set_t                      mCollapsedFolders;
+    LLUUID                          mSelectedFolderUUID;
+    LLOutfitFolderContextMenu*      mFolderMenu = nullptr;
+    LLOutfitTreeTabComparator       mTreeComparator;
+    // </FS:JJ>
 
     // IDs of original items which are worn and linked in COF.
     // Used to monitor COF changes for updating items worn state. See EXT-8636.
@@ -511,6 +715,9 @@ private:
     bool                            mItemSelected;
 
     boost::signals2::connection                   mSavedSettingInvFavColor;
+    // <FS:JJ> Outfit folders support
+    boost::signals2::connection                   mSavedSettingShowFolders;
+    // </FS:JJ>
 };
 
 #endif //LL_LLOUTFITSLIST_H

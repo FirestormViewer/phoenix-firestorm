@@ -19,6 +19,64 @@
   <string name="no_matched_outfits_msg">
     No matching items.
   </string>
+  <!-- <FS:JJ> Outfit folders support -->
+  <string name="empty_folder_msg">
+    This folder is empty.
+  </string>
+  <string name="my_outfits_root_label">
+    My Outfits
+  </string>
+  <string name="folder_count_outfits">
+    [COUNT] outfits
+  </string>
+  <string name="folder_count_outfit_single">
+    1 outfit
+  </string>
+  <string name="folder_count_empty">
+    Empty
+  </string>
+  <panel
+    background_visible="false"
+    follows="left|top|right"
+    height="26"
+    layout="topleft"
+    left="3"
+    name="folder_nav_panel"
+    right="310"
+    top="0"
+    visible="true">
+    <button
+      follows="left|top"
+      height="22"
+      image_overlay="Arrow_Small_Up"
+      label=""
+      layout="topleft"
+      left="0"
+      name="gallery_up_btn"
+      tool_tip="Up to parent folder"
+      top="2"
+      width="22" />
+    <panel
+      background_visible="false"
+      follows="left|top|right"
+      height="24"
+      layout="topleft"
+      left_pad="2"
+      name="gallery_breadcrumbs_panel"
+      right="-26"
+      top="1" />
+    <button
+      follows="top|right"
+      height="22"
+      label="+"
+      layout="topleft"
+      name="gallery_new_folder_btn"
+      right="-1"
+      tool_tip="Create a new folder here"
+      top="2"
+      width="22" />
+  </panel>
+  <!-- </FS:JJ> -->
   <text
     type="string"
     clip_partial="false"
@@ -26,7 +84,7 @@
     layout="topleft"
     left="13"
     name="no_outfits_txt"
-    top="0"
+    top="28"
     height="32"
     valign="center"
     parse_urls="true"
@@ -35,11 +93,11 @@
   </text> 
   <scroll_container
    follows="all"
-   height="395"
+   height="369"
    right="310"
    layout="topleft"
    left="3"
-   top="0"
+   top="26"
    tab_stop="true"
    name="gallery_scroll_panel"
    opaque="false">

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<context_menu
+    layout="topleft"
+    name="Outfit Folder">
+    <menu_item_call
+        label="Open Folder"
+        layout="topleft"
+        name="open_folder">
+        <on_click
+            function="OutfitFolder.Open" />
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="open_folder" />
+    </menu_item_call>
+    <menu_item_separator
+        name="open_separator">
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="open_folder" />
+    </menu_item_separator>
+    <menu_item_call
+        label="New Subfolder..."
+        layout="topleft"
+        name="new_folder">
+        <on_click
+            function="OutfitFolder.NewSubfolder" />
+    </menu_item_call>
+    <menu_item_call
+        label="Save Current Outfit Here..."
+        layout="topleft"
+        name="save_here">
+        <on_click
+            function="OutfitFolder.SaveHere" />
+    </menu_item_call>
+    <menu_item_separator
+        name="modify_separator">
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="not_root" />
+    </menu_item_separator>
+    <menu_item_call
+        label="Rename Folder..."
+        layout="topleft"
+        name="rename_folder">
+        <on_click
+            function="OutfitFolder.Rename" />
+        <on_enable
+            function="OutfitFolder.OnEnable"
+            parameter="rename_folder" />
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="not_root" />
+    </menu_item_call>
+    <menu
+        label="Move to Folder"
+        layout="topleft"
+        mouse_opaque="false"
+        name="Move to Folder">
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="not_root" />
+    </menu>
+    <menu_item_separator
+        name="delete_separator">
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="not_root" />
+    </menu_item_separator>
+    <menu_item_call
+        label="Delete Folder"
+        layout="topleft"
+        name="delete_folder">
+        <on_click
+            function="OutfitFolder.Delete" />
+        <on_enable
+            function="OutfitFolder.OnEnable"
+            parameter="delete_folder" />
+        <on_visible
+            function="OutfitFolder.OnVisible"
+            parameter="not_root" />
+    </menu_item_call>
+</context_menu>
