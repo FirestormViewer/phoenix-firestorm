@@ -3,10 +3,10 @@
  name="group_titles"
  help_topic="fs_group_titles"
  title="Group Titles"
- width="505"
- height="340"
- min_width="505"
- min_height="200"
+ width="640"
+ height="372"
+ min_width="600"
+ min_height="232"
  save_rect="true"
  single_instance="true"
  can_resize="true"
@@ -16,6 +16,8 @@
  
 	<floater.string name="NoGroupTitle" value="&lt;No group title&gt;"/>
 	<floater.string name="ClearAllRegions" value="Clear All Regions"/>
+	<floater.string name="KeepCurrentOutfit" value="&lt;Keep current outfit&gt;"/>
+	<floater.string name="OutfitNotFound" value="&lt;Outfit not found&gt;"/>
 
 	<filter_editor
 	 follows="left|top|right"
@@ -52,6 +54,11 @@
 		<column
 		 name="regionname"
 		 label="Auto Region"
+		 width="140" />
+		<column
+		 name="outfitname"
+		 label="Outfit"
+		 tool_tip="Outfit worn together with the title"
 		 width="140" />
 		<column
 		 name="role_id"
@@ -150,4 +157,32 @@
 	 right="-4"
 	 top_delta="-3"
 	 follows="right|bottom"/>
+
+	<view_border
+	 bevel_style="none"
+	 follows="left|right|bottom"
+	 height="0"
+	 layout="topleft"
+	 left="5"
+	 name="outfit_separator"
+	 right="-5"
+	 top_pad="5" />
+	<text
+	 follows="left|bottom"
+	 height="16"
+	 layout="topleft"
+	 left="5"
+	 top_pad="8"
+	 name="title_outfit_label"
+	 value="Outfit of selected title:"
+	 width="210" />
+	<combo_box
+	 follows="left|right|bottom"
+	 height="23"
+	 layout="topleft"
+	 left="220"
+	 right="-4"
+	 top_delta="-4"
+	 name="title_outfit"
+	 tool_tip="Outfit that goes on together with the selected title: when a region switches to this title, or when you activate it yourself. It replaces the outfit you are wearing. After you arrive in a region the change takes about ten seconds, on a vehicle it waits until you stop." />
 </floater>

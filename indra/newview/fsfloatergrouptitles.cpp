@@ -29,13 +29,21 @@
 #include "fsfloatergrouptitles.h"
 #include "fscommon.h"
 #include "fsgrouptitleregionmgr.h"
+#include "llapp.h"
 #include "llcheckboxctrl.h"
+#include "llcombobox.h"
 #include "llfiltereditor.h"
+#include "llfocusmgr.h"
 #include "llgroupactions.h"
+#include "llinventoryfunctions.h"
+#include "llinventorymodel.h"
 #include "llmenugl.h"
 #include "llscrolllistctrl.h"
 #include "lltrans.h"
+#include "llviewerinventory.h"
 #include "llviewermenu.h"
+#include "rlvactions.h"
+#include "rlvhandler.h"
 
 /////////////////////////////////////////////////////
 // FSGroupTitlesObserver class
@@ -72,6 +80,7 @@ FSFloaterGroupTitles::FSFloaterGroupTitles(const LLSD& key) :
 {
     // Register observer and event listener
     LLGroupMgr::getInstance()->addObserver(this);
+    gInventory.addObserver(this);
 
     // Don't use "new group" listener. The "new group" event
     // will be fired n times with n = number of groups!
@@ -82,10 +91,16 @@ FSFloaterGroupTitles::~FSFloaterGroupTitles()
 {
     gAgent.removeListener(this);
     LLGroupMgr::getInstance()->removeObserver(this);
+    gInventory.removeObserver(this);
 
     if (mAssignmentsChangedConnection.connected())
     {
         mAssignmentsChangedConnection.disconnect();
+    }
+
+    if (mRlvBehaviourConnection.connected())
+    {
+        mRlvBehaviourConnection.disconnect();
     }
 
     if (LLContextMenu* menu = mClearRegionMenuHandle.get())
@@ -108,6 +123,8 @@ bool FSFloaterGroupTitles::postBuild()
     mClearRegionButton = getChild<LLButton>("btnClearRegion");
     mSetDefaultButton = getChild<LLButton>("btnSetDefault");
     mUseDefaultCheck = getChild<LLCheckBoxCtrl>("use_default_title");
+    mOutfitCombo = getChild<LLComboBox>("title_outfit");
+    mOutfitList = mOutfitCombo->findChild<LLScrollListCtrl>("ComboBox");
     mTitleList = getChild<LLScrollListCtrl>("title_list");
     mFilterEditor = getChild<LLFilterEditor>("filter_input");
 
@@ -119,6 +136,10 @@ bool FSFloaterGroupTitles::postBuild()
     mClearRegionButton->setCommitCallback(boost::bind(&FSFloaterGroupTitles::onClearRegion, this));
     mSetDefaultButton->setCommitCallback(boost::bind(&FSFloaterGroupTitles::onSetAsDefault, this));
     mUseDefaultCheck->setCommitCallback(boost::bind(&FSFloaterGroupTitles::onUseDefaultToggle, this));
+    // The keyboard opens the list of outfits without the prearrange callback
+    mOutfitCombo->setFocusReceivedCallback(boost::bind(&FSFloaterGroupTitles::fillOutfitCombo, this));
+    mOutfitCombo->setPrearrangeCallback(boost::bind(&FSFloaterGroupTitles::fillOutfitCombo, this));
+    mOutfitCombo->setCommitCallback(boost::bind(&FSFloaterGroupTitles::onSelectOutfit, this));
     mTitleList->setDoubleClickCallback(boost::bind(&FSFloaterGroupTitles::activateGroupTitle, this));
     mTitleList->setCommitCallback(boost::bind(&FSFloaterGroupTitles::selectedTitleChanged, this));
     mFilterEditor->setCommitCallback(boost::bind(&FSFloaterGroupTitles::onFilterEdit, this, _2));
@@ -127,8 +148,18 @@ bool FSFloaterGroupTitles::postBuild()
     mSetRegionManualButton->setEnabled(false);
     mClearRegionButton->setEnabled(false);
     mSetDefaultButton->setEnabled(false);
+    mOutfitCombo->setEnabled(false);
     mUseDefaultCheck->set(FSGroupTitleRegionMgr::getInstance()->getEnabled());
-    mAssignmentsChangedConnection = FSGroupTitleRegionMgr::getInstance()->setAssignmentsChangedCallback([this]() { updateRegionColumn(); });
+    mAssignmentsChangedConnection = FSGroupTitleRegionMgr::getInstance()->setAssignmentsChangedCallback([this]() { updateAssignmentColumns(); });
+    // RLVa hides the outfits together with the inventory, also in a list that is open or still has the focus
+    mRlvBehaviourConnection = gRlvHandler.setBehaviourToggleCallback([this](ERlvBehaviour behaviour, ERlvParamType)
+    {
+        if (behaviour == RLV_BHVR_SHOWINV && !LLApp::isExiting())
+        {
+            closeOutfitList();
+            fillOutfitCombo();
+        }
+    });
 
     mTitleList->sortByColumn("title_sort_column", true);
     mTitleList->setFilterColumn(mTitleList->getColumn("filter_text")->mIndex);
@@ -145,6 +176,37 @@ void FSFloaterGroupTitles::onOpen(const LLSD& key)
     mTitleList->setFocus(true);
 }
 
+void FSFloaterGroupTitles::draw()
+{
+    if (mOutfitsDirty)
+    {
+        mOutfitsDirty = false;
+        updateAssignmentColumns();
+    }
+
+    // The list does not commit every change of its selection
+    const auto* selected_item = getSelectedRow();
+    const auto row_id = selected_item ? selected_item->getValue().asString() : LLStringUtil::null;
+    if (selected_item && mTitleList->getNumSelected() > 1)
+    {
+        mTitleList->selectByValue(row_id); // Drops the rows hidden by the filter
+    }
+    if (row_id != mSelectedRowID)
+    {
+        selectedTitleChanged();
+    }
+
+    // Closed without a choice, the list of outfits keeps the selection that the keyboard gave it
+    const bool outfit_list_open = mOutfitList && mOutfitList->getVisible();
+    if (mOutfitListOpen && !outfit_list_open)
+    {
+        updateOutfitCombo();
+    }
+    mOutfitListOpen = outfit_list_open;
+
+    LLFloater::draw();
+}
+
 bool FSFloaterGroupTitles::handleKeyHere(KEY key, MASK mask)
 {
     if (FSCommon::isFilterEditorKeyCombo(key, mask))
@@ -154,6 +216,23 @@ bool FSFloaterGroupTitles::handleKeyHere(KEY key, MASK mask)
     }
 
     return LLFloater::handleKeyHere(key, mask);
+}
+
+bool FSFloaterGroupTitles::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    mOutfitPicked = false;
+    return LLFloater::handleMouseDown(x, y, mask);
+}
+
+bool FSFloaterGroupTitles::handleDoubleClick(S32 x, S32 y, MASK mask)
+{
+    // The first click picked an outfit and closed the list, the second one is not meant for what lies below it
+    if (mOutfitPicked)
+    {
+        mOutfitPicked = false;
+        return true;
+    }
+    return LLFloater::handleDoubleClick(x, y, mask);
 }
 
 void FSFloaterGroupTitles::changed(LLGroupChange gc)
@@ -167,6 +246,15 @@ void FSFloaterGroupTitles::changed(LLGroupChange gc)
             break;
         default:
             ;
+    }
+}
+
+void FSFloaterGroupTitles::changed(U32 mask)
+{
+    // Outfits can be renamed, deleted and restored
+    if (mask & (LLInventoryObserver::LABEL | LLInventoryObserver::ADD | LLInventoryObserver::REMOVE | LLInventoryObserver::STRUCTURE))
+    {
+        mOutfitsDirty = true;
     }
 }
 
@@ -195,6 +283,7 @@ void FSFloaterGroupTitles::addListItem(const LLUUID& group_id, const LLUUID& rol
 {
     std::string font_style = (is_active ? "BOLD" : "NORMAL");
     std::string region_name = FSGroupTitleRegionMgr::getInstance()->getRegionForTitle(group_id, role_id);
+    std::string outfit_name = getOutfitName(FSGroupTitleRegionMgr::getInstance()->getOutfitForTitle(group_id, role_id));
 
     LLSD item;
     item["id"] = group_id.asString() + role_id.asString(); // Only combination of group id and role id is unique!
@@ -224,11 +313,15 @@ void FSFloaterGroupTitles::addListItem(const LLUUID& group_id, const LLUUID& rol
     item["columns"][6]["value"] = (is_group ? ("1_" + group_name) : "0");
     item["columns"][7]["column"] = "filter_text";
     item["columns"][7]["type"] = "text";
-    item["columns"][7]["value"] = title + " " + group_name + " " + region_name;
+    item["columns"][7]["value"] = title + " " + group_name + " " + region_name + " " + outfit_name;
     item["columns"][8]["column"] = "default_marker";
     item["columns"][8]["type"] = "icon";
     item["columns"][8]["halign"] = "center";
     item["columns"][8]["value"] = LLStringUtil::null;
+    item["columns"][9]["column"] = "outfitname";
+    item["columns"][9]["type"] = "text";
+    item["columns"][9]["font"]["style"] = font_style;
+    item["columns"][9]["value"] = outfit_name;
 
     mTitleList->addElement(item);
 
@@ -274,23 +367,14 @@ void FSFloaterGroupTitles::processGroupTitleResults(const LLGroupData& group_dat
 
 void FSFloaterGroupTitles::activateGroupTitle()
 {
-    LLScrollListItem* selected_item = mTitleList->getFirstSelected();
+    LLScrollListItem* selected_item = getSelectedRow();
     if (selected_item)
     {
         LLUUID group_id = selected_item->getColumn(mTitleList->getColumn("group_id")->mIndex)->getValue().asUUID();
         LLUUID role_id = selected_item->getColumn(mTitleList->getColumn("role_id")->mIndex)->getValue().asUUID();
 
-        // Don't update group title for role if "no group" is going to be activated
-        if (group_id.notNull())
-        {
-            LLGroupMgr::getInstance()->sendGroupTitleUpdate(group_id, role_id);
-        }
-
-        // Send activate group request only if group is different from current group
-        if (gAgent.getGroupID() != group_id)
-        {
-            LLGroupActions::activate(group_id);
-        }
+        // Sends the title and the group as before, and wears the outfit of the title
+        FSGroupTitleRegionMgr::getInstance()->activateTitle(group_id, role_id);
     }
 }
 
@@ -315,7 +399,7 @@ void FSFloaterGroupTitles::refreshGroupTitles()
 
 void FSFloaterGroupTitles::selectedTitleChanged()
 {
-    LLScrollListItem* selected_item = mTitleList->getFirstSelected();
+    LLScrollListItem* selected_item = getSelectedRow();
     if (selected_item)
     {
         LLUUID group_id = selected_item->getColumn(mTitleList->getColumn("group_id")->mIndex)->getValue().asUUID();
@@ -335,11 +419,34 @@ void FSFloaterGroupTitles::selectedTitleChanged()
         mClearRegionButton->setEnabled(false);
         mSetDefaultButton->setEnabled(false);
     }
+
+    const auto row_id = selected_item ? selected_item->getValue().asString() : LLStringUtil::null;
+    if (row_id != mSelectedRowID)
+    {
+        // An open list of outfits was meant for the title selected before
+        closeOutfitList();
+        mSelectedRowID = row_id;
+    }
+    mOutfitCombo->setEnabled(selected_item != nullptr);
+    updateOutfitCombo();
+}
+
+LLScrollListItem* FSFloaterGroupTitles::getSelectedRow() const
+{
+    // With a filter the list can have selected rows that are hidden
+    for (auto* item : mTitleList->getAllSelected())
+    {
+        if (!mTitleList->isFiltered(item))
+        {
+            return item;
+        }
+    }
+    return nullptr;
 }
 
 void FSFloaterGroupTitles::openGroupInfo()
 {
-    LLScrollListItem* selected_item = mTitleList->getFirstSelected();
+    LLScrollListItem* selected_item = getSelectedRow();
     if (selected_item)
     {
         LLUUID group_id = selected_item->getColumn(mTitleList->getColumn("group_id")->mIndex)->getValue().asUUID();
@@ -368,7 +475,7 @@ void FSFloaterGroupTitles::onFilterEdit(const std::string& search_string)
 
 void FSFloaterGroupTitles::onSetRegion()
 {
-    auto* selected_item = mTitleList->getFirstSelected();
+    auto* selected_item = getSelectedRow();
     if (!selected_item)
     {
         return;
@@ -381,7 +488,7 @@ void FSFloaterGroupTitles::onSetRegion()
 
 void FSFloaterGroupTitles::onSetRegionManual()
 {
-    auto* selected_item = mTitleList->getFirstSelected();
+    auto* selected_item = getSelectedRow();
     if (!selected_item)
     {
         return;
@@ -393,7 +500,7 @@ void FSFloaterGroupTitles::onSetRegionManual()
 
 void FSFloaterGroupTitles::onClearRegion()
 {
-    auto* selected_item = mTitleList->getFirstSelected();
+    auto* selected_item = getSelectedRow();
     if (!selected_item)
     {
         return;
@@ -467,7 +574,7 @@ void FSFloaterGroupTitles::onUseDefaultToggle()
 
 void FSFloaterGroupTitles::onSetAsDefault()
 {
-    LLScrollListItem* selected_item = mTitleList->getFirstSelected();
+    LLScrollListItem* selected_item = getSelectedRow();
     if (!selected_item)
     {
         return;
@@ -479,6 +586,100 @@ void FSFloaterGroupTitles::onSetAsDefault()
     mgr->setEnabled(true);
     mUseDefaultCheck->set(true);
     updateDefaultColumn();
+}
+
+void FSFloaterGroupTitles::onSelectOutfit()
+{
+    mOutfitPicked = true;
+
+    const auto* selected_item = getSelectedRow();
+    // Nothing is selected in the combo box as long as it does not list the outfit of the title
+    const auto outfit = mOutfitCombo->getValue();
+    if (!selected_item || !outfit.isDefined())
+    {
+        return;
+    }
+    const auto group_id = selected_item->getColumn(mTitleList->getColumn("group_id")->mIndex)->getValue().asUUID();
+    const auto role_id  = selected_item->getColumn(mTitleList->getColumn("role_id")->mIndex)->getValue().asUUID();
+    FSGroupTitleRegionMgr::getInstance()->setOutfitForTitle(group_id, role_id, outfit.asUUID());
+}
+
+void FSFloaterGroupTitles::fillOutfitCombo()
+{
+    LLInventoryModel::cat_array_t outfits;
+    // A null id would collect the outfits of the whole inventory and of the Library
+    const auto my_outfits_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_MY_OUTFITS);
+    if (my_outfits_id.notNull() && !RlvActions::hasBehaviour(RLV_BHVR_SHOWINV))
+    {
+        LLInventoryModel::item_array_t items;
+        LLIsFolderType is_outfit(LLFolderType::FT_OUTFIT);
+        gInventory.collectDescendentsIf(my_outfits_id, outfits, items, LLInventoryModel::EXCLUDE_TRASH, is_outfit);
+    }
+    std::sort(outfits.begin(), outfits.end(), [](const auto& a, const auto& b)
+    {
+        return LLStringUtil::compareDict(a->getName(), b->getName()) < 0;
+    });
+
+    mOutfitCombo->clearRows();
+    mOutfitCombo->addSimpleElement(getString("KeepCurrentOutfit"), ADD_BOTTOM, LLUUID::null);
+    for (const auto& outfit : outfits)
+    {
+        mOutfitCombo->addSimpleElement(outfit->getName(), ADD_BOTTOM, outfit->getUUID());
+    }
+    updateOutfitCombo();
+
+    if (mOutfitList)
+    {
+        // Filling it scrolled the list to the top
+        mOutfitList->setScrollPos(mOutfitList->getFirstSelectedIndex());
+    }
+}
+
+void FSFloaterGroupTitles::updateOutfitCombo()
+{
+    const auto* selected_item = getSelectedRow();
+    LLUUID outfit_id;
+    if (selected_item)
+    {
+        const auto group_id = selected_item->getColumn(mTitleList->getColumn("group_id")->mIndex)->getValue().asUUID();
+        const auto role_id  = selected_item->getColumn(mTitleList->getColumn("role_id")->mIndex)->getValue().asUUID();
+        outfit_id = FSGroupTitleRegionMgr::getInstance()->getOutfitForTitle(group_id, role_id);
+    }
+
+    // Do not move the selection in an open list
+    if (!mOutfitList || !mOutfitList->getVisible())
+    {
+        mOutfitCombo->setValue(outfit_id);
+    }
+
+    // The label is set as well, the list may not have the outfit or only its old name
+    std::string label;
+    if (selected_item)
+    {
+        label = outfit_id.isNull() ? getString("KeepCurrentOutfit") : getOutfitName(outfit_id);
+    }
+    mOutfitCombo->setLabel(label);
+}
+
+void FSFloaterGroupTitles::closeOutfitList()
+{
+    // With the mouse button still held down, its release would pick an outfit in the hidden list
+    if (gFocusMgr.childHasMouseCapture(mOutfitCombo))
+    {
+        gFocusMgr.setMouseCapture(nullptr);
+        mOutfitCombo->onListMouseUp(); // Lets go of the pressed button
+    }
+    mOutfitCombo->hideList();
+}
+
+std::string FSFloaterGroupTitles::getOutfitName(const LLUUID& outfit_id) const
+{
+    if (outfit_id.isNull())
+    {
+        return LLStringUtil::null;
+    }
+    const auto* outfit = FSGroupTitleRegionMgr::findOutfit(outfit_id);
+    return outfit ? outfit->getName() : getString("OutfitNotFound");
 }
 
 void FSFloaterGroupTitles::updateDefaultColumn()
@@ -512,9 +713,10 @@ void FSFloaterGroupTitles::updateDefaultColumn()
     }
 }
 
-void FSFloaterGroupTitles::updateRegionColumn()
+void FSFloaterGroupTitles::updateAssignmentColumns()
 {
     const auto region_col_idx   = mTitleList->getColumn("regionname")->mIndex;
+    const auto outfit_col_idx   = mTitleList->getColumn("outfitname")->mIndex;
     const auto title_col_idx    = mTitleList->getColumn("grouptitle")->mIndex;
     const auto group_col_idx    = mTitleList->getColumn("groupname")->mIndex;
     const auto filter_col_idx   = mTitleList->getColumn("filter_text")->mIndex;
@@ -526,17 +728,26 @@ void FSFloaterGroupTitles::updateRegionColumn()
         const auto group_id = item->getColumn(group_id_col_idx)->getValue().asUUID();
         const auto role_id  = item->getColumn(role_id_col_idx)->getValue().asUUID();
         const std::string region_name = mgr->getRegionForTitle(group_id, role_id);
+        const std::string outfit_name = getOutfitName(mgr->getOutfitForTitle(group_id, role_id));
 
         if (auto* cell = item->getColumn(region_col_idx))
         {
             cell->setValue(region_name);
         }
 
+        if (auto* cell = item->getColumn(outfit_col_idx))
+        {
+            cell->setValue(outfit_name);
+        }
+
         if (auto* filter_cell = item->getColumn(filter_col_idx))
         {
             const std::string title = item->getColumn(title_col_idx)->getValue().asString();
             const std::string group_name = item->getColumn(group_col_idx)->getValue().asString();
-            filter_cell->setValue(title + " " + group_name + " " + region_name);
+            filter_cell->setValue(title + " " + group_name + " " + region_name + " " + outfit_name);
         }
     }
+
+    // Buttons and outfit of the selected title
+    selectedTitleChanged();
 }
