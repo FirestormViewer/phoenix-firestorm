@@ -1025,6 +1025,7 @@ bool FSFloaterIM::postBuild()
     mUnreadMessagesNotificationPanel = getChild<LLLayoutPanel>("unread_messages_holder");
     mUnreadMessagesNotificationTextBox = getChild<LLTextBox>("unread_messages_text");
     mChatHistory->setUnreadMessagesUpdateCallback(boost::bind(&FSFloaterIM::updateUnreadMessageNotification, this, _1));
+    mUnreadMessagesNotificationTextBox->setClickedCallback([this](void*) { mChatHistory->setCursorAndScrollToEnd(); });
 
     mInputEditor->setAutoreplaceCallback(boost::bind(&LLAutoReplace::autoreplaceCallback, LLAutoReplace::getInstance(), _1, _2, _3, _4, _5));
     mInputEditor->setFocusReceivedCallback(boost::bind(&FSFloaterIM::onInputEditorFocusReceived, this));
