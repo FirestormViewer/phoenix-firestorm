@@ -981,6 +981,10 @@ void FSFloaterWearableFavorites::onDoubleClick()
         uuid_vec_t ids;
         ids.push_back(selected_item_id);
         LLViewerInventoryItem* item = gInventory.getItem(selected_item_id);
+        if (!item)
+        {
+            return;
+        }
 
         if (get_is_item_worn(selected_item_id))
         {
