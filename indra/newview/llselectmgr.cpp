@@ -9311,14 +9311,14 @@ void LLSelectMgr::showGLTFMaterial()
 
                 // Restore gltf material
                 LLUUID asset_id = saved_gltf_material_ids[te];
-                LLGLTFMaterial* material = saved_gltf_override_materials[te];
+                // Keep a reference, setRenderMaterialID() can replace the saved override
+                LLPointer<LLGLTFMaterial> material = saved_gltf_override_materials[te];
 
                 // Update material locally
                 objectp->setRenderMaterialID(te, asset_id, false);
-                if (material)
+                if (material.notNull())
                 {
-                    material = new LLGLTFMaterial(*material);
-                    objectp->setTEGLTFMaterialOverride(te, material);
+                    objectp->setTEGLTFMaterialOverride(te, new LLGLTFMaterial(*material));
                 }
 
                 // Do not enqueue update to server
