@@ -2226,6 +2226,12 @@ void LLFloaterPreference::buildPopupList()
 void LLFloaterPreference::onSelectPopup()
 {
     LLScrollListItem* last = mPopupList->getLastSelectedItem();
+    // <FS:PP> Deselecting the last selected item leaves the selection without one
+    if (!last)
+    {
+        return;
+    }
+    // </FS:PP>
     for (auto popup : mPopupList->getAllSelected())
     {
         LLNotificationTemplatePtr templatep = LLNotifications::instance().getTemplate(*(std::string*)(popup->getUserdata()));
