@@ -255,7 +255,7 @@ std::string responseToString(LLCore::HttpResponse * response)
 HttpCoroHandler::HttpCoroHandler(LLEventStream &reply) :
     mReplyPump(reply),
     mReplyPumpAlive(reply.listen(LLEventPump::inventName("HttpCoroHandler"),
-                                 [](const LLSD&) { return false; }))
+                                 +[](const LLSD&) { return false; }))
 {
 }
 
