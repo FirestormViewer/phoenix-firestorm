@@ -28,6 +28,7 @@
 #define LL_LLTOOLFACE_H
 
 #include "lltool.h"
+#include "llpointer.h" // <FS:Trish/> For mTextureObject
 
 class LLViewerObject;
 class LLPickInfo;
@@ -52,7 +53,7 @@ public:
     void    stopGrabbing();
 
     static bool mTextureGrabbed;
-    static LLViewerObject* mTextureObject;
+    static LLPointer<LLViewerObject> mTextureObject;
     static S32 mFaceGrabbed;
 
     S32 mGrabX;

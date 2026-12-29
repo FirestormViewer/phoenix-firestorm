@@ -50,7 +50,7 @@
 #include "llwindow.h"
 
 bool LLToolFace::mTextureGrabbed = false;
-LLViewerObject* LLToolFace::mTextureObject = nullptr;
+LLPointer<LLViewerObject> LLToolFace::mTextureObject = nullptr;
 S32 LLToolFace::mFaceGrabbed=0;
 
 #undef TEXTURE_GRAB_UPDATE_REGULARLY    // continuous update of texture grabbing, might cause twitching
@@ -206,7 +206,7 @@ void LLToolFace::render()
 #endif
 
     // do nothing if no texture was grabbed or no associated object was found, or the object is no modify
-    if(!LLToolFace::mTextureGrabbed || !LLToolFace::mTextureObject || !mTextureObject->permModify())
+    if(!LLToolFace::mTextureGrabbed || !LLToolFace::mTextureObject || mTextureObject->isDead() || !mTextureObject->permModify())
     {
         return;
     }
@@ -360,7 +360,7 @@ void LLToolFace::render()
 
 void LLToolFace::stopGrabbing()
 {
-    if (mTextureObject)
+    if (mTextureObject && !mTextureObject->isDead())
     {
         mTextureObject->sendTEUpdate();
     }
@@ -373,7 +373,7 @@ void LLToolFace::stopGrabbing()
 
 bool LLToolFace::handleMouseUp(S32 x, S32 y, MASK mask)
 {
-    if (mTextureObject)
+    if (mTextureObject && !mTextureObject->isDead())
     {
         mTextureObject->sendTEUpdate();
     }
