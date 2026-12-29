@@ -2031,7 +2031,8 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                 // <FS:Ansariel> FIRE-12908: Add busy response indicator back to busy messages
                 //gIMMgr->addMessage(session_id, from_id, name, message);
                 buffer = llformat("(%s): %s", LLTrans::getString("BusyResponse").c_str(), message.c_str());
-                gIMMgr->addMessage(session_id, from_id, name, buffer);
+                // Replies to teleport offers can come with the id of the offer: those go to the normal IM session
+                gIMMgr->addMessage(gIMMgr->hasSession(session_id) ? session_id : LLUUID::null, from_id, name, buffer);
                 // </FS:Ansariel>
             }
             break;
@@ -2077,7 +2078,7 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                         {
                             LLIMProcessing::sendAutoresponseTextForAvatar(from_id,
                                 avatar_name,
-                                session_id,
+                                LLUUID::null, // session_id is the id of the offer here, not of the IM session
                                 is_do_not_disturb,
                                 is_autorespond,
                                 is_autorespond_nonfriends,
@@ -2162,7 +2163,7 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                             {
                                 LLIMProcessing::sendAutoresponseTextForAvatar(from_id,
                                     avatar_name,
-                                    session_id,
+                                    LLUUID::null, // session_id is the id of the offer here, not of the IM session
                                     is_do_not_disturb,
                                     is_autorespond,
                                     is_autorespond_nonfriends,
@@ -2262,7 +2263,7 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                             {
                                 LLIMProcessing::sendAutoresponseTextForAvatar(from_id,
                                     avatar_name,
-                                    session_id,
+                                    LLUUID::null, // session_id is the id of the offer here, not of the IM session
                                     is_do_not_disturb,
                                     is_autorespond,
                                     is_autorespond_nonfriends,
