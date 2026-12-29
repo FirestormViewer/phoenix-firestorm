@@ -20,6 +20,7 @@
 #include "lleventtimer.h"
 #include "llinventorymodel.h"
 #include "llviewerinventory.h"
+#include "llviewerobject.h"
 #include "llwearabletype.h"
 
 #include "rlvdefines.h"
@@ -548,7 +549,8 @@ protected:
     }
     bool isRemAttachment(const LLViewerObject* pAttachObj) const
     {
-        return std::find(m_remAttachments.begin(), m_remAttachments.end(), pAttachObj) != m_remAttachments.end();
+        return std::any_of(m_remAttachments.begin(), m_remAttachments.end(),
+                           [pAttachObj](const LLPointer<LLViewerObject>& pObj) { return pObj.get() == pAttachObj; });
     }
     bool isAddWearable(const LLViewerInventoryItem* pItem) const
     {
@@ -583,7 +585,7 @@ protected:
     typedef std::map<S32, LLInventoryModel::item_array_t> addattachments_map_t;
     addattachments_map_t             m_addAttachments;
     LLInventoryModel::item_array_t   m_addGestures;
-    std::vector<LLViewerObject*>     m_remAttachments;  // This should match the definition of LLAgentWearables::llvo_vec_t
+    std::vector<LLPointer<LLViewerObject>> m_remAttachments; // Objects can be deleted before done() gets to them
     std::list<const LLViewerWearable*> m_remWearables;
     LLInventoryModel::item_array_t   m_remGestures;
 

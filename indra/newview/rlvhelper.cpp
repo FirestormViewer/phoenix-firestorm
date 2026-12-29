@@ -1583,7 +1583,11 @@ void RlvForceWear::addAttachment(const LLViewerInventoryItem* pItem, EWearAction
     // Remove it from 'm_remAttachments' if it's queued for detaching
     const LLViewerObject* pAttachObj = (isAgentAvatarValid()) ? gAgentAvatarp->getWornAttachment(pItem->getLinkedUUID()) : NULL;
     if ( (pAttachObj) && (isRemAttachment(pAttachObj)) )
-        m_remAttachments.erase(std::remove(m_remAttachments.begin(), m_remAttachments.end(), pAttachObj), m_remAttachments.end());
+    {
+        m_remAttachments.erase(std::remove_if(m_remAttachments.begin(), m_remAttachments.end(),
+                                              [pAttachObj](const LLPointer<LLViewerObject>& pObj) { return pObj.get() == pAttachObj; }),
+                               m_remAttachments.end());
+    }
 
     S32 idxAttachPt = RlvAttachPtLookup::getAttachPointIndex(pItem, true);
     if (ACTION_WEAR_ADD == eAction)
@@ -1763,8 +1767,15 @@ void RlvForceWear::done()
     // Attachments
     if (m_remAttachments.size())
     {
-        LLAgentWearables::userRemoveMultipleAttachments(m_remAttachments);
-        for (const LLViewerObject* pAttachObj : m_remAttachments)
+        // NOTE: userRemoveMultipleAttachments() removes the attachments that are locked from the list
+        LLAgentWearables::llvo_vec_t remAttachments;
+        for (const LLPointer<LLViewerObject>& pAttachObj : m_remAttachments)
+        {
+            if (!pAttachObj->isDead())
+                remAttachments.push_back(pAttachObj.get());
+        }
+        LLAgentWearables::userRemoveMultipleAttachments(remAttachments);
+        for (const LLViewerObject* pAttachObj : remAttachments)
             remItems.push_back(pAttachObj->getAttachmentItemID());
         m_remAttachments.clear();
     }
