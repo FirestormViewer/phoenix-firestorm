@@ -571,6 +571,18 @@ Czy na pewno chcesz kontynuować?
 		Na pewno chcesz usunąć strój &quot;[NAME]&quot;?
 		<usetemplate name="okcancelbuttons" notext="Anuluj" />
 	</notification>
+	<notification name="FSDeleteOutfitFolder">
+		Usunąć folder &quot;[NAME]&quot; i przenieść jego zawartość (stroje: [OUTFITS], podfoldery: [FOLDERS]) do Kosza?
+		<usetemplate name="okcancelbuttons" notext="Anuluj" />
+	</notification>
+	<notification name="FSDeleteOutfitFolderEmpty">
+		Usunąć pusty folder &quot;[NAME]&quot;?
+		<usetemplate name="okcancelbuttons" notext="Anuluj" />
+	</notification>
+	<notification name="FSDeleteOutfitFolderUnknown">
+		Usunąć folder &quot;[NAME]&quot; i przenieść jego zawartość do Kosza?
+		<usetemplate name="okcancelbuttons" notext="Anuluj" />
+	</notification>
 	<notification name="PromptGoToEventsPage">
 		Odwiedzić internetową stronę imprez [CURRENT_GRID]?
 		<usetemplate name="okcancelbuttons" notext="Anuluj" />
@@ -1329,6 +1341,18 @@ do
 	</notification>
 	<notification label="Zmień nazwę stroju" name="RenameOutfit">
 		Nowa nazwa stroju:
+		<form name="form">
+			<button name="Cancel" text="Anuluj"/>
+		</form>
+	</notification>
+	<notification label="Nowy folder strojów" name="FSNewOutfitFolder">
+		Nazwa nowego folderu:
+		<form name="form">
+			<button name="Cancel" text="Anuluj"/>
+		</form>
+	</notification>
+	<notification label="Zmień nazwę folderu strojów" name="FSRenameOutfitFolder">
+		Nowa nazwa folderu:
 		<form name="form">
 			<button name="Cancel" text="Anuluj"/>
 		</form>

@@ -9,6 +9,25 @@
 	<string name="no_matched_outfits_msg">
 		Brak wyników.
 	</string>
+	<string name="empty_folder_msg">
+		Ten folder jest pusty.
+	</string>
+	<string name="my_outfits_root_label">
+		Moje stroje
+	</string>
+	<string name="folder_count_outfits">
+		Strojów: [COUNT]
+	</string>
+	<string name="folder_count_outfit_single">
+		1 strój
+	</string>
+	<string name="folder_count_empty">
+		Pusty
+	</string>
+	<panel name="folder_nav_panel">
+		<button name="gallery_up_btn" tool_tip="Przejdź do folderu nadrzędnego" />
+		<button name="gallery_new_folder_btn" tool_tip="Utwórz tutaj nowy folder" />
+	</panel>
 	<text name="no_outfits_txt">
 		Szukam...
 	</text> 

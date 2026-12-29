@@ -9,5 +9,6 @@
 	<menu_item_call label="Edytuj strój" name="edit" />
 	<menu_item_call label="Zmień nazwę stroju" name="rename" />
 	<menu_item_call label="Zapisz w tym stroju" name="save" />
+	<menu label="Przenieś do folderu" name="Move to Folder" />
 	<menu_item_call label="Usuń strój" name="delete" />
 </context_menu>

@@ -6864,4 +6864,13 @@ Twoja aktualna pozycja: [AVATAR_POS]
 	<string name="FSMacOSNewViewerInstance">
 		Nowa instancja przeglądarki
 	</string>
+	<string name="FSOutfitFolderMoveToRoot">
+		Moje stroje (folder główny)
+	</string>
+	<string name="FSOutfitFolderNewFolder">
+		Nowy folder...
+	</string>
+	<string name="FSOutfitFolderNewSubfolder">
+		Nowy podfolder...
+	</string>
 </strings>

@@ -6,4 +6,5 @@
 	<menu_item_check label="Sortuj od najnowszych" name="sort_newest_first" />
 	<menu_item_check label="Ulubione na górze" name="sort_favorites_to_top" />
 	<menu_item_check label="Pokaż cały strój w wyszukiwarce" name="show_entire_outfit_in_search" />
+	<menu_item_check label="Pokaż foldery" name="show_folders" />
 </toggleable_menu>

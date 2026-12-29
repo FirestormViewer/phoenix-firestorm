@@ -8,6 +8,8 @@
 	<menu_item_call label="Usuń z ulubionych strojów" name="favorites_remove" />
 	<menu_item_call label="Zmień nazwę stroju" name="rename" />
 	<menu_item_call label="Zapisz w tym stroju" name="save" />
+	<menu_item_call label="Nowy folder..." name="new_folder" />
+	<context_menu label="Przenieś do folderu" name="Move to Folder" />
 	<menu_item_call label="Usuń strój" name="delete_outfit" />
 	<context_menu label="Nowe ubranie" name="New Clothes">
 		<menu_item_call label="Nowa koszula" name="New Shirt"/>

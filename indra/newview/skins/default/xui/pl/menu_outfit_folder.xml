@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<context_menu name="Outfit Folder">
+	<menu_item_call label="Otwórz folder" name="open_folder" />
+	<menu_item_call label="Nowy podfolder..." name="new_folder" />
+	<menu_item_call label="Zapisz tutaj obecny strój..." name="save_here" />
+	<menu_item_call label="Zmień nazwę folderu..." name="rename_folder" />
+	<menu label="Przenieś do folderu" name="Move to Folder" />
+	<menu_item_call label="Usuń folder" name="delete_folder" />
+</context_menu>
