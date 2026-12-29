@@ -1620,7 +1620,10 @@ void LLFlatListView::notifyParentItemsRectChanged()
     if (mNoItemsCommentTextbox && mNoItemsCommentTextbox->getVisible())
     {
         // top text padding inside the textbox is included into the height
-        comment_height = mNoItemsCommentTextbox->getTextPixelHeight();
+        // <FS:JJ> Outfit folders support
+        // comment_height = mNoItemsCommentTextbox->getTextPixelHeight();
+        comment_height = mNoItemsCommentTextbox->getTextPixelHeight() + mNoItemsCommentTextbox->getVPad();
+        // </FS:JJ>
 
         // take into account a distance from parent's top border to textbox's top
         comment_height += getRect().getHeight() - mNoItemsCommentTextbox->getRect().mTop;

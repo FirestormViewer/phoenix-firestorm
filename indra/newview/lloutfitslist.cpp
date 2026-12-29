@@ -906,6 +906,9 @@ void LLOutfitsList::onHighlightBaseOutfit(LLUUID base_id, LLUUID prev_id)
     {
         mOutfitsMap[base_id]->setOutfitSelected(true);
     }
+    // <FS:JJ> Outfit folders support
+    updateActiveOutfitFolderHighlight();
+    // </FS:JJ>
 }
 
 void LLOutfitsList::onListSelectionChange(LLUICtrl* ctrl)
@@ -1719,8 +1722,34 @@ bool LLOutfitsList::reclassifyCategory(const LLUUID& cat_id)
 
 void LLOutfitsList::refreshHierarchy()
 {
+    updateActiveOutfitFolderHighlight();
     updateFolderCountsAndLabels();
     updateFolderVisibility();
+}
+
+void LLOutfitsList::updateActiveOutfitFolderHighlight()
+{
+    std::set<LLUUID> active_ancestors;
+    const LLUUID base_id = LLAppearanceMgr::getInstance()->getBaseOutfitUUID();
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (base_id.notNull() && root_id.notNull())
+    {
+        uuid_vec_t path;
+        buildAncestorPath(base_id, root_id, path);
+        // Exclude the active outfit itself (path.back()) so only ancestor folders are highlighted.
+        for (size_t i = 0; i + 1 < path.size(); ++i)
+        {
+            active_ancestors.insert(path[i]);
+        }
+    }
+
+    for (auto& pair : mFoldersMap)
+    {
+        if (LLOutfitAccordionCtrlTab* tab = pair.second)
+        {
+            tab->setContainsActiveOutfit(active_ancestors.find(pair.first) != active_ancestors.end());
+        }
+    }
 }
 
 void LLOutfitsList::updateFolderCountsAndLabels()
@@ -3747,7 +3776,6 @@ void LLOutfitAccordionCtrlTab::setIsOrgFolder(bool is_folder)
     {
         mExpandedHeight = getHeaderHeight();
         setHeaderTitleOffset(20);
-        setTitleFontStyle("BOLD");
     }
 }
 
@@ -3761,6 +3789,17 @@ void LLOutfitAccordionCtrlTab::setFolderSelected(bool val)
 {
     mFolderSelected = val;
     setSelected(val);
+    updateTitleColor();
+}
+
+void LLOutfitAccordionCtrlTab::setContainsActiveOutfit(bool val)
+{
+    if (mContainsActiveOutfit == val)
+    {
+        return;
+    }
+    mContainsActiveOutfit = val;
+    setTitleFontStyle(mContainsActiveOutfit ? "BOLD" : "NORMAL");
     updateTitleColor();
 }
 

@@ -21,6 +21,10 @@
      show_item_widgets="true"
      name="wearable_items_list"
      translate="false"
-     standalone="false"
-    />
+     standalone="false">
+        <!-- <FS:JJ> Outfit folders support -->
+        <wearable_items_list.no_items_text
+         v_pad="6" />
+        <!-- </FS:JJ> -->
+    </wearable_items_list>
 </accordion_tab>

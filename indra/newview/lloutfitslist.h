@@ -460,6 +460,7 @@ public:
     const std::string& getFolderBaseName() const { return mFolderBaseName; }
     void setOwnerList(LLOutfitsList* owner) { mOwnerList = owner; }
     void setFolderSelected(bool val);
+    void setContainsActiveOutfit(bool val);
     void setFolderDisplayExpanded(bool expanded);
 
     // </FS:JJ>
@@ -498,6 +499,7 @@ public:
     // U32 mFilterGeneration = 0;
     bool mIsOrgFolder = false;
     bool mFolderSelected = false;
+    bool mContainsActiveOutfit = false;
     bool mDragStartPending = false;
     bool mDidDrag = false;
     S32  mDragStartX = 0;
@@ -610,6 +612,7 @@ private:
     /*virtual*/ void arrange(); // <FS:Ansariel> Arrange accordions after all have been added
     // <FS:JJ> Outfit folders support
     void refreshHierarchy();
+    void updateActiveOutfitFolderHighlight();
     void updateFolderCountsAndLabels();
     void updateFolderVisibility();
     void handleShowFoldersChanged();

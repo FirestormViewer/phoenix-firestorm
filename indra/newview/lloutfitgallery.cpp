@@ -690,6 +690,7 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
     buf_items.reserve(mFoldersMap.size() + mOutfitMap.size());
 
     updateFolderTileCounts();
+    updateActiveOutfitFolderHighlight();
 
     // Folder tiles
     for (const auto& pair : mFoldersMap)
@@ -1125,6 +1126,34 @@ void LLOutfitGallery::updateFolderTileCounts()
             LLResMgr::getInstance()->getIntegerString(count_str, count);
             args["COUNT"] = count_str;
             item->setSubtitle(getString("folder_count_outfits", args));
+        }
+    }
+}
+
+void LLOutfitGallery::updateActiveOutfitFolderHighlight()
+{
+    std::set<LLUUID> active_ancestors;
+    const LLUUID base_id = LLAppearanceMgr::getInstance()->getBaseOutfitUUID();
+    const LLUUID root_id = getMyOutfitsUUID();
+    if (base_id.notNull() && root_id.notNull())
+    {
+        uuid_vec_t path;
+        buildAncestorPath(base_id, root_id, path);
+        for (size_t i = 0; i + 1 < path.size(); ++i)
+        {
+            active_ancestors.insert(path[i]);
+        }
+    }
+
+    for (auto& pair : mFoldersMap)
+    {
+        if (LLOutfitGalleryItem* item = pair.second)
+        {
+            const bool is_active_ancestor = (active_ancestors.find(pair.first) != active_ancestors.end());
+            if (item->isWorn() != is_active_ancestor)
+            {
+                item->setOutfitWorn(is_active_ancestor);
+            }
         }
     }
 }
@@ -1620,6 +1649,10 @@ void LLOutfitGallery::onHighlightBaseOutfit(LLUUID base_id, LLUUID prev_id)
     {
         prev_it->second->setOutfitWorn(false);
     }
+
+    // <FS:JJ> Outfit folders support
+    updateActiveOutfitFolderHighlight();
+    // </FS:JJ>
 }
 
 void LLOutfitGallery::onSetSelectedOutfitByUUID(const LLUUID& outfit_uuid)
@@ -2133,7 +2166,7 @@ void LLOutfitGalleryItem::setIsFolder(bool is_folder)
         {
             mPreviewIcon->setVisible(false);
         }
-        mOutfitNameText->setFont(LLFontGL::getFontSansSerifBold());
+        mOutfitNameText->setFont(mWorn ? LLFontGL::getFontSansSerifBold() : LLFontGL::getFontSansSerifSmall());
         mOutfitNameText->setText(mOutfitName);
     }
 }
@@ -2184,7 +2217,7 @@ void LLOutfitGalleryItem::setOutfitWorn(bool value)
     {
         mOutfitWornText->setFont(LLFontGL::getFontSansSerifSmall());
         mOutfitWornText->setValue(mSubtitle);
-        mOutfitNameText->setFont(LLFontGL::getFontSansSerifBold());
+        mOutfitNameText->setFont(value ? LLFontGL::getFontSansSerifBold() : LLFontGL::getFontSansSerifSmall());
     }
     else
     {

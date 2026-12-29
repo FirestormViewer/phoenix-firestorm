@@ -168,6 +168,7 @@ private:
     void updateNavBarLayout();
     void rebuildBreadcrumbs();
     void updateFolderTileCounts();
+    void updateActiveOutfitFolderHighlight();
     void updateOutfitCountDisplay(S32 count);
     void selectFolderTile(const LLUUID& folder_id);
     void clearFolderSelection();
@@ -328,6 +329,9 @@ public:
     std::string getItemName() {return mOutfitName;}
     bool isDefaultImage() {return mDefaultImage;}
     bool isFavorite() { return mFavorite; }
+    // <FS:JJ> Outfit folders support
+    bool isWorn() const { return mWorn; }
+    // </FS:JJ>
 
     bool isHidden() {return mHidden;}
     void setHidden(bool hidden) {mHidden = hidden;}
