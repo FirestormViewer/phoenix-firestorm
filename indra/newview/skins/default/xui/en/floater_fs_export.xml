@@ -27,7 +27,7 @@
 		Backup [OBJECT] working - Fetching textures...
 	</floater.string>
 	<floater.string name="nothing_exportable">
-		Nothing in the selection can be backed up (you need to be the creator and owner).
+		Nothing in the selection can be backed up. You need to be the creator and owner, and mesh can't be backed up this way (use Save as > Collada).
 	</floater.string>
 	<layout_stack
 	 follows="all"
