@@ -34,38 +34,33 @@
 
 #include "llaccordionctrltab.h"
 #include "llappearancemgr.h"
-// <FS:JJ> Outfit folders support
-#include "llbutton.h"
-#include "llcallbacklist.h"
-// </FS:JJ>
 #include "llerror.h"
 #include "llfilepicker.h"
 #include "llfloaterperms.h"
 #include "llfloaterreg.h"
 #include "llfloatersimplesnapshot.h"
-// <FS:JJ> Outfit folders support
-#include "llfocusmgr.h"
-#include "llframetimer.h"
-// </FS:JJ>
 #include "llimagedimensionsinfo.h"
 #include "llinventoryfunctions.h"
 #include "llinventorymodel.h"
 #include "lllocalbitmaps.h"
 #include "llnotificationsutil.h"
 #include "llpaneloutfitsinventory.h"
-// <FS:JJ> Outfit folders support
-#include "llresmgr.h"
-// </FS:JJ>
 #include "lltabcontainer.h"
 #include "lltexturectrl.h"
-// <FS:JJ> Outfit folders support
-#include "lltooldraganddrop.h"
-// </FS:JJ>
 #include "lltrans.h"
 #include "llviewercontrol.h"
 #include "llviewermenufile.h"
 #include "llviewertexturelist.h"
 #include "llwearableitemslist.h"
+
+// <FS:JJ> Outfit folders support
+#include "llbutton.h"
+#include "llcallbacklist.h"
+#include "llfocusmgr.h"
+#include "llframetimer.h"
+#include "llresmgr.h"
+#include "lltooldraganddrop.h"
+// </FS:JJ>
 
 static LLPanelInjector<LLOutfitGallery> t_outfit_gallery("outfit_gallery");
 
@@ -279,6 +274,32 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
     switch (key)
     {
         // <FS:JJ> Outfit folders support
+//        case KEY_RETURN:
+//            // Open selected items if enter key hit on the inventory panel
+//            if (mask == MASK_NONE && mSelectedOutfitUUID.notNull())
+//            {
+//                // Or should it wearSelectedOutfit?
+//                getSelectedItem()->openOutfitsContent();
+//            }
+//            handled = true;
+//            break;
+//        case KEY_DELETE:
+//#if LL_DARWIN
+//        case KEY_BACKSPACE:
+//#endif
+//            // Delete selected items if delete or backspace key hit on the inventory panel
+//            // Note: on Mac laptop keyboards, backspace and delete are one and the same
+//            if (mSelectedOutfitUUID.notNull())
+//            {
+//                onRemoveOutfit(mSelectedOutfitUUID);
+//            }
+//            handled = true;
+//            break;
+//
+//        case KEY_F2:
+//            LLAppearanceMgr::instance().renameOutfit(mSelectedOutfitUUID);
+//            handled = true;
+//            break;
         case KEY_RETURN:
             if (mask == MASK_NONE)
             {
@@ -407,6 +428,125 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
 }
 
 // <FS:JJ> Outfit folders support
+//void LLOutfitGallery::moveUp()
+//{
+//    if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
+//    {
+//        LLOutfitGalleryItem* item = getSelectedItem();
+//        if (item)
+//        {
+//            S32 n = mItemIndexMap[item];
+//            n -= mItemsInRow;
+//            if (n >= 0)
+//            {
+//                item = mIndexToItemMap[n];
+//                LLUUID item_id = item->getUUID();
+//                ChangeOutfitSelection(nullptr, item_id);
+//                item->setFocus(true);
+//
+//                scrollToShowItem(mSelectedOutfitUUID);
+//            }
+//        }
+//    }
+//}
+//
+//void LLOutfitGallery::moveDown()
+//{
+//    if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
+//    {
+//        LLOutfitGalleryItem* item = getSelectedItem();
+//        if (item)
+//        {
+//            S32 n = mItemIndexMap[item];
+//            n += mItemsInRow;
+//            if (n < mItemsAddedCount)
+//            {
+//                item = mIndexToItemMap[n];
+//                LLUUID item_id = item->getUUID();
+//                ChangeOutfitSelection(nullptr, item_id);
+//                item->setFocus(true);
+//
+//                scrollToShowItem(mSelectedOutfitUUID);
+//            }
+//        }
+//    }
+//}
+//
+//void LLOutfitGallery::moveLeft()
+//{
+//    if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
+//    {
+//        LLOutfitGalleryItem* item = getSelectedItem();
+//        if (item)
+//        {
+//            // Might be better to get item from panel
+//            S32 n = mItemIndexMap[item];
+//            n--;
+//            if (n < 0)
+//            {
+//                n = mItemsAddedCount - 1;
+//            }
+//            item = mIndexToItemMap[n];
+//            LLUUID item_id = item->getUUID();
+//            ChangeOutfitSelection(nullptr, item_id);
+//            item->setFocus(true);
+//
+//            scrollToShowItem(mSelectedOutfitUUID);
+//        }
+//    }
+//}
+//
+//void LLOutfitGallery::moveRight()
+//{
+//    if (mSelectedOutfitUUID.notNull() && mItemsAddedCount > 1)
+//    {
+//        LLOutfitGalleryItem* item = getSelectedItem();
+//        if (item)
+//        {
+//            S32 n = mItemIndexMap[item];
+//            n++;
+//            if (n == mItemsAddedCount)
+//            {
+//                n = 0;
+//            }
+//            item = mIndexToItemMap[n];
+//            LLUUID item_id = item->getUUID();
+//            ChangeOutfitSelection(nullptr, item_id);
+//            item->setFocus(true);
+//
+//            scrollToShowItem(mSelectedOutfitUUID);
+//        }
+//    }
+//}
+//
+//void LLOutfitGallery::onFocusLost()
+//{
+//    LLOutfitListBase::onFocusLost();
+//
+//    if (mSelectedOutfitUUID.notNull())
+//    {
+//        LLOutfitGalleryItem* item = getSelectedItem();
+//        if (item)
+//        {
+//            item->setSelected(false);
+//        }
+//    }
+//}
+//
+//void LLOutfitGallery::onFocusReceived()
+//{
+//    LLOutfitListBase::onFocusReceived();
+//
+//    if (mSelectedOutfitUUID.notNull())
+//    {
+//        LLOutfitGalleryItem* item = getSelectedItem();
+//        if (item)
+//        {
+//            item->setSelected(true);
+//        }
+//    }
+//}
+
 void LLOutfitGallery::moveUp()
 {
     LLOutfitGalleryItem* item = getSelectedItem();
@@ -672,6 +812,40 @@ static LLUUID get_gallery_parent_id(const LLViewerInventoryCategory* cat, const 
 // </FS:Trish>
 
 // <FS:JJ> Outfit folders support
+//void LLOutfitGallery::reArrangeRows(S32 row_diff)
+//{
+//    std::vector<LLOutfitGalleryItem*> buf_items = mItems;
+//    for (std::vector<LLOutfitGalleryItem*>::const_reverse_iterator it = buf_items.rbegin(); it != buf_items.rend(); ++it)
+//    {
+//        removeFromGalleryLast(*it);
+//    }
+//    for (std::vector<LLOutfitGalleryItem*>::const_reverse_iterator it = mHiddenItems.rbegin(); it != mHiddenItems.rend(); ++it)
+//    {
+//        buf_items.push_back(*it);
+//    }
+//    mHiddenItems.clear();
+//
+//    mItemsInRow += row_diff;
+//    updateGalleryWidth();
+//    std::sort(buf_items.begin(), buf_items.end(), compareGalleryItem);
+//
+//    std::string cur_filter = getFilterSubString();
+//    LLStringUtil::toUpper(cur_filter);
+//
+//    for (std::vector<LLOutfitGalleryItem*>::const_iterator it = buf_items.begin(); it != buf_items.end(); ++it)
+//    {
+//        std::string outfit_name = (*it)->getItemName();
+//        LLStringUtil::toUpper(outfit_name);
+//
+//        bool hidden = (std::string::npos == outfit_name.find(cur_filter));
+//        (*it)->setHidden(hidden);
+//
+//        addToGallery(*it);
+//    }
+//
+//    updateMessageVisibility();
+//}
+
 void LLOutfitGallery::reArrangeRows(S32 row_diff)
 {
     if (!mGalleryCreated)
