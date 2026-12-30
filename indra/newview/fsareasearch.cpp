@@ -528,6 +528,12 @@ void FSAreaSearch::refreshList(bool cache_clear)
     mPanelList->setCounterText();
     mPanelList->setAgentLastPosition(gAgent.getPositionGlobal());
     mNamesRequested.clear();
+    // Names still on their way are asked for again below: their callbacks would no longer be known to the destructor
+    for (auto& cb : mNameCacheConnections)
+    {
+        cb.second.disconnect();
+    }
+    mNameCacheConnections.clear();
     mRefresh = true;
     findObjects();
 }
@@ -1352,7 +1358,9 @@ void FSAreaSearch::callbackLoadFullName(const LLUUID& id, const std::string& ful
 
     for (auto& entry : mObjectDetails)
     {
-        if (entry.second.name_requested && !entry.second.listed)
+        // only the objects this name belongs to
+        if (entry.second.name_requested && !entry.second.listed &&
+            (entry.second.ownership_id == id || entry.second.creator_id == id || entry.second.last_owner_id == id || entry.second.group_id == id))
         {
             const LLUUID& object_id = entry.second.id;
             LLViewerObject* objectp = gObjectList.findObject(object_id);
