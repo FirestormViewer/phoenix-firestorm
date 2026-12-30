@@ -16,7 +16,7 @@
 		Backup von [OBJECT] in Arbeit - Lade Texturen...
 	</floater.string>
 	<floater.string name="nothing_exportable">
-		Von Nichts in der Auswahl kann ein Backup erstellt werden (Sie müssen Ersteller und Eigentümer sein).
+		Von Nichts in der Auswahl kann ein Backup erstellt werden. Sie müssen Ersteller und Eigentümer sein und Mesh kann auf diese Weise nicht exportiert werden (Speichern unter > Collada verwenden).
 	</floater.string>
 	<layout_stack name="resizing_stack">
 		<layout_panel name="control_panel">
