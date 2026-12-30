@@ -3972,7 +3972,7 @@ void FSPanelFace::onSelectPbr(const LLUICtrl* map_ctrl)
                     }
                     case MATERIAL_EMISIVE_COLOR_DIRTY:
                     {
-                        nodep->mSavedGLTFOverrideMaterials[te]->setEmissiveColorFactor(LLColor3(mCtrl->getValue()), true);
+                        nodep->mSavedGLTFOverrideMaterials[te]->setEmissiveColorFactor(LLColor3(linearColor4(LLColor4(mCtrl->getValue()))), true);
                         break;
                     }
                     default:
