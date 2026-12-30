@@ -790,7 +790,7 @@ bool LLToolPie::teleportToClickedLocation()
     // </FS:Ansariel>
     {
 // [RLVa:KB] - Checked: RLVa-2.0.0
-        if (RlvActions::isRlvEnabled() && !RlvActions::canTeleportToLocal(mPick.mPosGlobal))
+        if (RlvActions::isRlvEnabled() && !RlvActions::canTeleportToLocal(mHoverPick.mPosGlobal))
         {
             RlvUtil::notifyBlocked(RlvStringKeys::Blocked::AutoPilot);
             return false;
