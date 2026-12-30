@@ -243,6 +243,10 @@ protected:
     static LLHandle<LLFloater> sBuyPassDialogHandle;
 
     S32         mLastParcelLocalID;
+    // <FS:Trish> The UUID shown, for that parcel in this region
+    LLUUID      mFSLastRegionID;
+    std::string mFSParcelUUID;
+    // </FS:Trish>
 
 // LLRemoteParcelInfoObserver interface:
 /*virtual*/ void processParcelInfo(const LLParcelData& parcel_data);

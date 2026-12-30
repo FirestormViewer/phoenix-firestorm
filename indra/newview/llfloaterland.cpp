@@ -779,7 +779,15 @@ void LLPanelLandGeneral::refresh()
 
         mEditName->setText( parcel->getName() );
         mEditDesc->setText( parcel->getDesc() );
-        mEditUUID->setText(LLStringUtil::null);
+        // <FS:Trish> Parcel UUID support
+        //mEditUUID->setText(LLStringUtil::null);
+        if (!regionp || regionp->getRegionID() != mFSLastRegionID || parcel->getLocalID() != mLastParcelLocalID)
+        {
+            mLastParcelLocalID = 0;
+            mFSParcelUUID.clear();
+        }
+        mEditUUID->setText(mFSParcelUUID);
+        // </FS:Trish>
 
         bool for_sale = parcel->getForSale();
 
@@ -890,6 +898,7 @@ void LLPanelLandGeneral::refresh()
             (mLastParcelLocalID == 0 || mLastParcelLocalID != parcel->getLocalID()) )
         {
             mLastParcelLocalID = parcel->getLocalID();
+            mFSLastRegionID = regionp->getRegionID(); // <FS:Trish/>
             std::string url = regionp->getCapability("RemoteParcelRequest");
             if (!url.empty())
             {
@@ -1177,6 +1186,7 @@ void LLPanelLandGeneral::setParcelID(const LLUUID& parcel_id)
 {
     // No sanity check needed here. LLRemoteParcelRequestResponder
     // will do that for us!
+    mFSParcelUUID = parcel_id.asString(); // <FS:Trish/>
     mEditUUID->setText(parcel_id.asString());
 }
 
