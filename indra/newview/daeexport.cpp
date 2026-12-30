@@ -277,7 +277,6 @@ void ColladaExportFloater::updateSelection()
 
     mObjectSelection = object_selection;
     dirty();
-    refresh();
 }
 
 S32 ColladaExportFloater::getNumExportableTextures() const

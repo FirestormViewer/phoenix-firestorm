@@ -291,7 +291,6 @@ void FSFloaterObjectExport::updateSelection()
 
     mObjectSelection = object_selection;
     dirty();
-    refresh();
 }
 
 bool FSFloaterObjectExport::exportSelection()
