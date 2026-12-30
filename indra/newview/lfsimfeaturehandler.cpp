@@ -344,6 +344,23 @@ void LFSimFeatureHandler::updateCurrencySymbols()
 }
 // </COLOSI opensim multi-currency support>
 
+// Returns the address of the search page in the current region. If the region hasn't sent an address yet,
+// then this function returns the address from the login response.
+std::string LFSimFeatureHandler::searchURL() const
+{
+    // The current region's address. It's empty until the region sends its features.
+    std::string url = mSearchURL;
+
+    // Fallback: the login response's address, the search page of the grid that the user logged in to
+    if (url.empty() && LLLoginInstance::getInstance()->hasResponse("search"))
+    {
+        url = LLLoginInstance::getInstance()->getResponse("search").asString();
+    }
+
+    // If it's still empty, then the caller uses the default address from the settings
+    return url;
+}
+
 boost::signals2::connection LFSimFeatureHandler::setSupportsExportCallback(const SignaledType<bool>::changed_signal_t& slot)
 {
     return mSupportsExport.connect(slot);

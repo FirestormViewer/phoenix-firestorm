@@ -91,7 +91,8 @@ public:
     std::string gridStatusURL() const { return mGridStatusURL; }
     std::string gridStatusRSS() const { return mGridStatusRSS; }
     std::string hyperGridURL() const { return mHyperGridPrefix; }
-    std::string searchURL() const { return mSearchURL; }
+    // The address of the search page in the current region
+    std::string searchURL() const;
     U32 sayRange() const { return mSayRange; }
     U32 shoutRange() const { return mShoutRange; }
     U32 whisperRange() const { return mWhisperRange; }

@@ -114,7 +114,12 @@ bool LLFloaterDirectory::postBuild()
     // </FS:Ansariel>
 
     // <FS:TJ> Always navigate if the SearchURL has changed
-    mLastSearchURL = LLGridManager::getInstance()->isInSecondLife() ? gSavedSettings.getString("SearchURL") : gSavedSettings.getString("SearchURLOpenSim");
+    // Remember which address the Web tab loaded, so that onOpen() can check whether it has changed
+    mLastSearchURL = LFSimFeatureHandler::instance().searchURL();
+    if (mLastSearchURL.empty())
+    {
+        mLastSearchURL = LLGridManager::getInstance()->isInSecondLife() ? gSavedSettings.getString("SearchURL") : gSavedSettings.getString("SearchURLOpenSim");
+    }
     // </FS:TJ>
 
     return true;
