@@ -194,6 +194,13 @@ LLPointer<LLViewerFetchedTexture> LLWorldMipmap::loadObjectsTile(U32 grid_x, U32
     //std::string imageurl = gSavedSettings.getString("CurrentMapServerURL") + llformat("map-%d-%d-%d-objects.jpg", level, grid_x, grid_y);
     std::string imageurl = LFSimFeatureHandler::instance().mapServerURL() + llformat("map-%d-%d-%d-objects.jpg", level, grid_x, grid_y);
     // </FS:CR>
+    // <FS:Trish> Before the first region's features arrive there is no address there: a tile asked for
+    // then had no host in its URL and never loaded. Use the one from the login reply.
+    if (LFSimFeatureHandler::instance().mapServerURL().empty())
+    {
+        imageurl = gSavedSettings.getString("CurrentMapServerURL") + imageurl;
+    }
+    // </FS:Trish>
 
     // DO NOT COMMIT!! DEBUG ONLY!!!
     // Use a local jpeg for every tile to test map speed without S3 access
