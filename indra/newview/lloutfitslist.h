@@ -636,6 +636,8 @@ private:
     // contents change, not just when the outfit tab is first added (see
     // updateAddedCategory() / onOutfitItemsChanged() in the .cpp)
     void onOutfitItemsChanged(const LLUUID& cat_id);
+    /*virtual*/ void draw();
+    bool mResortNeeded{ false };
     // </FS:TP>
 
     /*virtual*/ void onSetSelectedOutfitByUUID(const LLUUID& outfit_uuid);

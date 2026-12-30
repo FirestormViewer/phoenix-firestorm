@@ -1593,8 +1593,19 @@ void LLOutfitsList::onOutfitItemsChanged(const LLUUID& cat_id)
     S32 mode = gSavedSettings.getS32("FSOutfitListSortOrder");
     if (mode & OUTFIT_SORT_NEWEST_FIRST)
     {
+        // Many outfits can change at once: sort once for all of them, in draw()
+        mResortNeeded = true;
+    }
+}
+
+void LLOutfitsList::draw()
+{
+    if (mResortNeeded)
+    {
+        mResortNeeded = false;
         sortOutfits();
     }
+    LLOutfitListBase::draw();
 }
 // </FS:TP>
 
