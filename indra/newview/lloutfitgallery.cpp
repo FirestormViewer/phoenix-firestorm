@@ -1241,10 +1241,10 @@ void LLOutfitGallery::rebuildBreadcrumbs()
         if (i > start_idx)
         {
             LLTextBox::Params sep_params;
-            sep_params.name("crumb_sep");
+            sep_params.name("crumb_sep_" + std::to_string(i));
             sep_params.initial_value(">");
             sep_params.font(font);
-            sep_params.text_valign(LLFontGL::VCENTER);
+            sep_params.text_valign(LLFontGL::BASELINE);
             sep_params.rect(LLRect(cur_x, panel_h - 1, cur_x + sep_w, 1));
             sep_params.follows.flags(FOLLOWS_LEFT | FOLLOWS_TOP);
             if (LLTextBox* sep_tb = LLUICtrlFactory::create<LLTextBox>(sep_params, mBreadcrumbsPanel))
