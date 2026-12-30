@@ -4890,6 +4890,13 @@ void LLIMMgr::processIMTypingStop(const LLUUID& from_id, const EInstantMessage i
 // <FS:Ansariel> Announce incoming IMs
 static void typingNameCallback(const LLUUID& av_id, const LLAvatarName& av_name, const LLUUID& session_id)
 {
+    // <FS:Trish> The message itself was faster than the name
+    if (gIMMgr->hasSession(session_id))
+    {
+        return;
+    }
+    // </FS:Trish>
+
     LLStringUtil::format_map_t args;
     args["[NAME]"] = av_name.getCompleteName();
 
