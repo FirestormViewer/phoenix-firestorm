@@ -5,7 +5,7 @@
 			<text name="add_grid_text">
 				Neues Grid hinzufügen
 			</text>
-			<line_editor name="add_grid" label="Login-URI eingeben"/>
+			<line_editor name="add_grid" label="Grid-URI eingeben"/>
 			<button label="Löschen" label_selected="Löschen" name="clear_grid" width="65"/>
 			<button label="Anwenden" name="apply_new_grid" width="75"/>
 			<text name="add_grid_text">
@@ -13,7 +13,7 @@
 			</text>
 			<scroll_list name="grid_list">
 				<scroll_list.columns label="Name" name="grid_label"/>
-				<scroll_list.columns label="Login URI" name="login_uri"/>
+				<scroll_list.columns label="Grid-URI" name="grid_uri"/>
 			</scroll_list>
 			<button label="Aktualisieren" name="refresh_grid" width="85"/>
 			<button label="Entfernen" name="remove_grid" width="85"/>
@@ -22,7 +22,7 @@
 					Grid-Name:
 				</text>
 				<text name="grid_uri_text">
-					Grid-URI:
+					Login-URI:
 				</text>
 				<text name="login_page_text">
 					Login-Seite:

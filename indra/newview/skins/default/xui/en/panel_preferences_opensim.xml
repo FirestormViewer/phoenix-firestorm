@@ -53,7 +53,7 @@
       max_length_chars="4096"
       name="add_grid"
       top_pad="5"
-	  label="Enter a LoginURI"
+	  label="Enter a Grid URI"
       width="270" />
     <button
       follows="left|top"
@@ -106,8 +106,8 @@
           width="150" />
         <scroll_list.columns
           dynamic_width="true"
-          label="Login URI"
-          name="login_uri" />
+          label="Grid URI"
+          name="grid_uri" />
     </scroll_list>
       <button
       follows="left|top"
@@ -191,7 +191,7 @@
 			  height="16"
 			  name="grid_uri_text"
 			  width="130">
-			  Grid URI:
+			  Login URI:
 		  </text>
 		  <line_editor
 		  enabled_control="FSEditGrid"

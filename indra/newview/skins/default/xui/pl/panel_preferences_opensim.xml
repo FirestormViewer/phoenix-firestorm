@@ -5,7 +5,7 @@
 			<text name="add_grid_text">
 				Dodaj świat
 			</text>
-			<line_editor name="add_grid" label="Wpisz URI logowania" />
+			<line_editor name="add_grid" label="Wpisz URI świata" />
 			<button label="Czyść" label_selected="Czyść" name="clear_grid" />
 			<button label="Dodaj" name="apply_new_grid" />
 			<text name="add_grid_text">
@@ -13,7 +13,7 @@
 			</text>
 			<scroll_list name="grid_list">
 				<scroll_list.columns label="Nazwa" name="grid_label" />
-				<scroll_list.columns label="URI logowania" name="login_uri" />
+				<scroll_list.columns label="URI świata" name="grid_uri" />
 			</scroll_list>
 			<button label="Odśwież" name="refresh_grid" />
 			<button label="Usuń" name="remove_grid" />
@@ -22,7 +22,7 @@
 					Nazwa świata:
 				</text>
 				<text name="grid_uri_text">
-					URI świata:
+					URI logowania:
 				</text>
 				<text name="login_page_text">
 					Strona logowania:

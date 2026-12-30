@@ -6464,7 +6464,6 @@ void LLPanelPreferenceOpensim::refreshGridList(bool success)
     {
         if (!grid_iter->first.empty() && !grid_iter->second.empty())
         {
-            LLURI login_uri = LLURI(LLGridManager::getInstance()->getLoginURI(grid_iter->first));
             LLSD element;
             const std::string connected_grid = LLGridManager::getInstance()->getGrid();
 
@@ -6481,8 +6480,10 @@ void LLPanelPreferenceOpensim::refreshGridList(bool success)
             element["columns"][col]["font"]["name"] = "SANSSERIF";
             element["columns"][col]["font"]["style"] = style;
             col++;
-            element["columns"][col]["column"] = "login_uri";
-            element["columns"][col]["value"] = login_uri.authority();
+            // Show the Grid URI, which is the address that identifies the grid. The Login URI is sometimes
+            // different (e.g. when using HTTPS logins). It's shown in the grid's details, below the list.
+            element["columns"][col]["column"] = "grid_uri";
+            element["columns"][col]["value"] = grid_iter->first;
             element["columns"][col]["font"]["name"] = "SANSSERIF";
             element["columns"][col]["font"]["style"] = style;
 
