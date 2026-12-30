@@ -530,7 +530,10 @@ void FSFloaterImport::onClickBtnImport()
 
         if (!getChild<LLCheckBoxCtrl>("temp_asset")->get())
         {
-            U32 expected_upload_cost = mTexturesTotal * (U32)LLAgentBenefitsMgr::current().getTextureUploadCost();
+            const auto& benefits = LLAgentBenefitsMgr::current();
+            U32 expected_upload_cost = mTexturesTotal * (U32)benefits.getTextureUploadCost()
+                + mSoundsTotal * (U32)benefits.getSoundUploadCost()
+                + mAnimsTotal * (U32)benefits.getAnimationUploadCost();
             if(!(can_afford_transaction(expected_upload_cost)))
             {
                 LLStringUtil::format_map_t args;
