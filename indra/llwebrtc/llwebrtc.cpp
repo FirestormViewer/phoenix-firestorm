@@ -829,11 +829,20 @@ void LLWebRTCImpl::workerDeployDevices(bool reset_module)
     // Prevents threads from interacting with the hardware at the same time as other audio/voice threads.
     if (!lock.owns_lock())
     {
+        // still counted in mDevicesDeploying: without another try no later device change would be applied
+        if (mWorkerThread)
+        {
+            mWorkerThread->PostDelayedTask([this, reset_module]
+            {
+                workerDeployDevices(reset_module || mDevicesDeployingNeedsReset.exchange(false, std::memory_order_relaxed));
+            }, webrtc::TimeDelta::Millis(250));
+        }
         return;
     }
     // </FS:minerjr> [FIRE-36022]
     if (!mDeviceModule)
     {
+        mDevicesDeploying.store(0, std::memory_order_relaxed); // <FS:Trish/>
         // <FS:minerjr> [FIRE-36022]
         // If the device is not avaiable, then make sure the flag for the WebRTC updated devices flag is turned off for the co-routine
         gWebRTCUpdateDevices = false;
@@ -948,6 +957,7 @@ void LLWebRTCImpl::workerDeployDevices(bool reset_module)
         }
         // Device no longer being interacted with
         gWebRTCUpdateDevices = false;
+        mDevicesDeploying.store(0, std::memory_order_relaxed); // <FS:Trish/>
         return;
     }
     catch (const std::exception& e)
@@ -955,6 +965,7 @@ void LLWebRTCImpl::workerDeployDevices(bool reset_module)
         mLogSink->OnLogMessage(std::string("Excepton: WebRTC: ") + e.what());
         // Device no longer being interacted with
         gWebRTCUpdateDevices = false;
+        mDevicesDeploying.store(0, std::memory_order_relaxed); // <FS:Trish/>
         return;
     }
     // </FS:minerjr> [FIRE-36022]
@@ -1281,6 +1292,7 @@ void LLWebRTCImpl::setTuningMode(bool enable)
                 // connection to render (so the output device isn't left
                 // spinning with no engine data).
                 workerStartPlayout();
+                gWebRTCUpdateDevices = false; // <FS:Trish/> It only means a stuck device while a start is running
             }
             mSignalingThread->PostTask(
                 [this]
@@ -1520,6 +1532,7 @@ void LLWebRTCImpl::startPlayout()
             {
                 workerStartRecording();
             }
+            gWebRTCUpdateDevices = false; // <FS:Trish/> It only means a stuck device while a start is running
         });
 }
 
