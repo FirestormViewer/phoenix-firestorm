@@ -61,7 +61,11 @@ OmnifilterEngine::~OmnifilterEngine()
 {
     // If the user changed a setting and quickly closed the viewer, the changes would not be saved, but
     // the changes to the settings.xml would, which would cause issues. So save upon close just in case.
-    saveNeedles();
+    // Only with changes: another viewer may have saved the file since this one read it.
+    if (mDirty)
+    {
+        saveNeedles();
+    }
 }
 
 void OmnifilterEngine::init()
