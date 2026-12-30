@@ -1317,7 +1317,7 @@
     value="0 .2 0 1" />
   <color
     name="OutfitGalleryItemSelected"
-    reference="EmphasisColor" />
+    reference="AnsaStormBlue_Dk_66" />
   <color
     name="OutfitGalleryItemWorn"
     reference="EmphasisColor" />
