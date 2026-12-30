@@ -1992,7 +1992,15 @@ void LLViewerParcelMgr::processParcelProperties(LLMessageSystem *msg, void **use
 //      U8* bitmap = new U8[ bitmap_size ];
 //      msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, bitmap_size);
 // [SL:KB] - Patch: World-MinimapOverlay | Checked: 2012-06-20 (Catznip-3.3)
-        msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, parcel_mgr.mCollisionBitmap, static_cast<S32>(parcel_mgr.getCollisionBitmapSize()));
+        // <FS:Trish> The size sent may not be the one expected, which is a fatal error. The buffer is that of the largest region
+        //msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, parcel_mgr.mCollisionBitmap, static_cast<S32>(parcel_mgr.getCollisionBitmapSize()));
+        memset(parcel_mgr.mCollisionBitmap, 0, parcel_mgr.getCollisionBitmapSize());
+        const S32 received_size = msg->getSizeFast(_PREHASH_ParcelData, _PREHASH_Bitmap);
+        if (received_size > 0)
+        {
+            msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, parcel_mgr.mCollisionBitmap, received_size);
+        }
+        // </FS:Trish>
 // [/SL:KB]
 
         parcel_mgr.resetSegments(parcel_mgr.mCollisionSegments);
