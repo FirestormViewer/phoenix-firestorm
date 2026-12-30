@@ -1462,7 +1462,20 @@ bool LLToolPie::handleTooltipObject( LLViewerObject* hover_object, std::string l
                             std::string l;
                             std::string m;
                             LLUUID id( hover_object->getID() );
-                            mNamecacheConnections.push_back( LLAvatarNameCache::get(owner, boost::bind(&LLToolPie::handleTooltipObjectById, this, id, l, m)) );
+                            // <FS:Trish> Once per object: this runs every frame, and all of them were called when the name came
+                            //mNamecacheConnections.push_back( LLAvatarNameCache::get(owner, boost::bind(&LLToolPie::handleTooltipObjectById, this, id, l, m)) );
+                            static LLUUID fs_asked_for;
+                            if (id != fs_asked_for || mNamecacheConnections.empty() || !mNamecacheConnections.back().connected())
+                            {
+                                fs_asked_for = id;
+                                for (auto& fs_connection : mNamecacheConnections)
+                                {
+                                    fs_connection.disconnect();
+                                }
+                                mNamecacheConnections.clear();
+                                mNamecacheConnections.push_back( LLAvatarNameCache::get(owner, boost::bind(&LLToolPie::handleTooltipObjectById, this, id, l, m)) );
+                            }
+                            // </FS:Trish>
                         }
 
                         // Owner name
