@@ -991,7 +991,9 @@ static std::string reformat_switch_statements(std::string script, bool &lackDefa
             boost::smatch matches;
             std::string::const_iterator bstart = buffer.begin();
 
-            while (boost::regex_search(bstart, std::string::const_iterator(buffer.end()), matches, findswitches, boost::match_default))
+            // the base iterator lets the lookbehind see what was passed already: light_switch( is not a switch
+            while (boost::regex_search(bstart, std::string::const_iterator(buffer.end()), matches, findswitches, boost::match_default,
+                std::string::const_iterator(buffer.begin())))
             {
                 if (matches[1].matched)
                 {
@@ -1027,7 +1029,8 @@ static std::string reformat_switch_statements(std::string script, bool &lackDefa
                     std::map<std::string, std::string> ifs;
                     std::string::const_iterator rstart = rstate.begin();
 
-                    while (boost::regex_search(rstart, std::string::const_iterator(rstate.end()), statematches, findcases, boost::match_default))
+                    while (boost::regex_search(rstart, std::string::const_iterator(rstate.end()), statematches, findcases, boost::match_default,
+                        std::string::const_iterator(rstate.begin())))
                     {
                         if (statematches[1].matched)
                         {
