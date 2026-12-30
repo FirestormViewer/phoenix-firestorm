@@ -1962,7 +1962,13 @@ bool LLWorldMapView::handleDoubleClick( S32 x, S32 y, MASK mask )
             {
                 if (LLWorldMap::getInstance()->isTracking())
                 {
-                    LLWorldMap::getInstance()->setTrackingDoubleClick();
+                    // <FS:Trish> The same option as below, for a place whose region isn't known yet
+                    //LLWorldMap::getInstance()->setTrackingDoubleClick();
+                    if (gSavedSettings.getBOOL("FSWorldMapDoubleclickTeleport"))
+                    {
+                        LLWorldMap::getInstance()->setTrackingDoubleClick();
+                    }
+                    // </FS:Trish>
                 }
                 else
                 {
