@@ -557,8 +557,8 @@ struct LLSelectedTEGetmatId : public LLSelectedTEFunctor
                 if (te_override->mMetallicFactor != LLGLTFMaterial::getDefaultMetallicFactor()) mMaterialOverride.mMetallicFactor = te_override->mMetallicFactor;
                 if (te_override->mRoughnessFactor != LLGLTFMaterial::getDefaultRoughnessFactor()) mMaterialOverride.mRoughnessFactor = te_override->mRoughnessFactor;
                 if (te_override->mEmissiveColor != LLGLTFMaterial::getDefaultEmissiveColor()) mMaterialOverride.mEmissiveColor = te_override->mEmissiveColor;
-                if (te_override->mDoubleSided != LLGLTFMaterial::getDefaultDoubleSided()) mMaterialOverride.mDoubleSided = te_override->mDoubleSided;
-                if (te_override->mAlphaMode != LLGLTFMaterial::getDefaultAlphaMode()) mMaterialOverride.setAlphaMode(te_override->getAlphaMode());
+                if (te_override->mDoubleSided != LLGLTFMaterial::getDefaultDoubleSided() || te_override->mOverrideDoubleSided) mMaterialOverride.mDoubleSided = te_override->mDoubleSided;
+                if (te_override->mAlphaMode != LLGLTFMaterial::getDefaultAlphaMode() || te_override->mOverrideAlphaMode) mMaterialOverride.setAlphaMode(te_override->getAlphaMode());
                 if (te_override->mAlphaCutoff != LLGLTFMaterial::getDefaultAlphaCutoff()) mMaterialOverride.mAlphaCutoff = te_override->mAlphaCutoff;
             }
 
@@ -617,8 +617,8 @@ struct LLSelectedTEGetmatId : public LLSelectedTEFunctor
                 if (override->mMetallicFactor != LLGLTFMaterial::getDefaultMetallicFactor()) mMaterialSummary.mMetallicFactor = override->mMetallicFactor;
                 if (override->mRoughnessFactor != LLGLTFMaterial::getDefaultRoughnessFactor()) mMaterialSummary.mRoughnessFactor = override->mRoughnessFactor;
                 if (override->mEmissiveColor != LLGLTFMaterial::getDefaultEmissiveColor()) mMaterialSummary.mEmissiveColor = override->mEmissiveColor;
-                if (override->mDoubleSided != LLGLTFMaterial::getDefaultDoubleSided()) mMaterialSummary.mDoubleSided = override->mDoubleSided;
-                if (override->mAlphaMode != LLGLTFMaterial::getDefaultAlphaMode()) mMaterialSummary.setAlphaMode(override->getAlphaMode());
+                if (override->mDoubleSided != LLGLTFMaterial::getDefaultDoubleSided() || override->mOverrideDoubleSided) mMaterialSummary.mDoubleSided = override->mDoubleSided;
+                if (override->mAlphaMode != LLGLTFMaterial::getDefaultAlphaMode() || override->mOverrideAlphaMode) mMaterialSummary.setAlphaMode(override->getAlphaMode());
                 if (override->mAlphaCutoff != LLGLTFMaterial::getDefaultAlphaCutoff()) mMaterialSummary.mAlphaCutoff = override->mAlphaCutoff;
             }
 
@@ -3862,7 +3862,7 @@ void FSPanelFace::updatePBROverrideDisplay()
 
         mBaseTintPBR->setLabelColor(override_material->mBaseColor == LLGLTFMaterial::getDefaultBaseColor() ? labelTextColor : emphasisColor);
         mAlphaPBR->setLabelColor(override_material->mBaseColor == LLGLTFMaterial::getDefaultBaseColor() ? labelTextColor : emphasisColor);
-        mLabelAlphaModePBR->setColor(override_material->mAlphaMode == LLGLTFMaterial::getDefaultAlphaMode() ? labelTextColor : emphasisColor);
+        mLabelAlphaModePBR->setColor(override_material->mAlphaMode == LLGLTFMaterial::getDefaultAlphaMode() && !override_material->mOverrideAlphaMode ? labelTextColor : emphasisColor);
         mMaskCutoffPBR->setLabelColor(override_material->mAlphaCutoff == LLGLTFMaterial::getDefaultAlphaCutoff() ? labelTextColor : emphasisColor);
 
         mMetallicFactorPBR->setLabelColor(override_material->mMetallicFactor == LLGLTFMaterial::getDefaultMetallicFactor() ? labelTextColor : emphasisColor);
@@ -3870,7 +3870,7 @@ void FSPanelFace::updatePBROverrideDisplay()
 
         mEmissiveTintPBR->setLabelColor(override_material->mEmissiveColor == LLGLTFMaterial::getDefaultEmissiveColor() ? labelTextColor : emphasisColor);
 
-        mCheckDoubleSidedPBR->setEnabledColor(override_material->mDoubleSided == LLGLTFMaterial::getDefaultDoubleSided() ? labelTextColor : emphasisColor);
+        mCheckDoubleSidedPBR->setEnabledColor(override_material->mDoubleSided == LLGLTFMaterial::getDefaultDoubleSided() && !override_material->mOverrideDoubleSided ? labelTextColor : emphasisColor);
         // refresh checkbox, as LLCheckBoxCtrl does not refresh its label when you change the color
         mCheckDoubleSidedPBR->setEnabled(mCheckDoubleSidedPBR->getEnabled());
 
