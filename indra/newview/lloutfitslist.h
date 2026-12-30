@@ -130,16 +130,27 @@ class LLOutfitTreeTabComparator : public LLAccordionCtrl::LLTabComparator
     LOG_CLASS(LLOutfitTreeTabComparator);
 
 public:
+    // <FS:Trish> Order siblings by their own tabs
+    // Returns the tab showing the given category, or nullptr if it has none.
+    typedef std::function<const LLOutfitAccordionCtrlTab*(const LLUUID&)> tab_lookup_t;
+    // </FS:Trish>
+
     LLOutfitTreeTabComparator() = default;
     virtual ~LLOutfitTreeTabComparator() = default;
 
-    void configure(const LLAccordionCtrl::LLTabComparator* outfit_comp, bool show_folders, bool favorites_to_top, const LLUUID& root_id)
+    // <FS:Trish> Order siblings by their own tabs; the root id is set separately before each sort
+    // void configure(const LLAccordionCtrl::LLTabComparator* outfit_comp, bool show_folders, bool favorites_to_top, const LLUUID& root_id)
+    void configure(const LLAccordionCtrl::LLTabComparator* outfit_comp, bool show_folders, bool favorites_to_top, tab_lookup_t tab_lookup)
     {
         mOutfitComparator = outfit_comp;
         mShowFolders = show_folders;
         mFavoritesToTop = favorites_to_top;
-        mRootID = root_id;
+        // mRootID = root_id;
+        mTabLookup = std::move(tab_lookup);
     }
+
+    void setRootID(const LLUUID& root_id) { mRootID = root_id; }
+    // </FS:Trish>
 
     /*virtual*/ bool compare(const LLAccordionCtrlTab* tab1, const LLAccordionCtrlTab* tab2) const;
 
@@ -148,6 +159,7 @@ private:
     bool mShowFolders = true;
     bool mFavoritesToTop = false;
     LLUUID mRootID;
+    tab_lookup_t mTabLookup; // <FS:Trish/> Order siblings by their own tabs
 };
 
 // </FS:JJ>

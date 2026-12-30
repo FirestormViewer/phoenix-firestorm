@@ -282,8 +282,16 @@ bool LLOutfitTreeTabComparator::compare(const LLAccordionCtrlTab* tab1, const LL
             const LLViewerInventoryCategory* cat_a = gInventory.getCategory(a);
             const LLViewerInventoryCategory* cat_b = gInventory.getCategory(b);
 
-            const bool is_folder_a = (a == id1) ? t1->isOrgFolder() : (cat_a && !LLOutfitListBase::isOutfitFolder(cat_a));
-            const bool is_folder_b = (b == id2) ? t2->isOrgFolder() : (cat_b && !LLOutfitListBase::isOutfitFolder(cat_b));
+            // <FS:Trish> a and b are siblings: compare them by their own tabs, never by the
+            // tabs being sorted. Those can be descendants (a category nested inside an outfit),
+            // const bool is_folder_a = (a == id1) ? t1->isOrgFolder() : (cat_a && !LLOutfitListBase::isOutfitFolder(cat_a));
+            // const bool is_folder_b = (b == id2) ? t2->isOrgFolder() : (cat_b && !LLOutfitListBase::isOutfitFolder(cat_b));
+            const LLOutfitAccordionCtrlTab* tab_a = (a == id1) ? t1 : (mTabLookup ? mTabLookup(a) : nullptr);
+            const LLOutfitAccordionCtrlTab* tab_b = (b == id2) ? t2 : (mTabLookup ? mTabLookup(b) : nullptr);
+
+            const bool is_folder_a = tab_a ? tab_a->isOrgFolder() : (cat_a && !LLOutfitListBase::isOutfitFolder(cat_a));
+            const bool is_folder_b = tab_b ? tab_b->isOrgFolder() : (cat_b && !LLOutfitListBase::isOutfitFolder(cat_b));
+            // </FS:Trish>
 
             if (is_folder_a != is_folder_b)
             {
@@ -307,7 +315,27 @@ bool LLOutfitTreeTabComparator::compare(const LLAccordionCtrlTab* tab1, const LL
                 return a < b;
             }
 
-            return mOutfitComparator ? mOutfitComparator->compare(tab1, tab2) : (a < b);
+            // <FS:Trish> Compare the siblings
+            // return mOutfitComparator ? mOutfitComparator->compare(tab1, tab2) : (a < b);
+            if ((tab_a != nullptr) != (tab_b != nullptr))
+            {
+                return tab_a != nullptr;
+            }
+            if (tab_a && tab_b && mOutfitComparator)
+            {
+                if (mOutfitComparator->compare(tab_a, tab_b))
+                {
+                    return true;
+                }
+                if (mOutfitComparator->compare(tab_b, tab_a))
+                {
+                    return false;
+                }
+            }
+            // Outfits that compare equal (same name) still need a fixed order,
+            // otherwise their descendants would not stay grouped with them.
+            return a < b;
+            // </FS:Trish>
         }
     }
 
@@ -437,7 +465,23 @@ void LLOutfitsList::initComparator()
         outfit_comp = &OUTFIT_TAB_FAV_COMPARATOR;
     }
 
-    mTreeComparator.configure(outfit_comp, getShowFolders(), favorites_to_top, getMyOutfitsUUID());
+    // <FS:Trish> Order siblings by their own tabs
+    mTreeComparator.configure(outfit_comp, getShowFolders(), favorites_to_top,
+        [this](const LLUUID& cat_id) -> const LLOutfitAccordionCtrlTab*
+        {
+            auto folder_it = mFoldersMap.find(cat_id);
+            if (folder_it != mFoldersMap.end())
+            {
+                return folder_it->second;
+            }
+            auto outfit_it = mOutfitsMap.find(cat_id);
+            if (outfit_it != mOutfitsMap.end())
+            {
+                return outfit_it->second;
+            }
+            return nullptr;
+        });
+    // </FS:Trish>
     mAccordion->setComparator(&mTreeComparator);
     // </FS:JJ>
     // </FS:TP>
@@ -1523,6 +1567,9 @@ void LLOutfitsList::sortOutfits()
     // <FS:JJ> Outfit folders support
     sAncestorPathCache = &path_cache;
     // </FS:JJ>
+    // <FS:Trish> My Outfits may not have been known yet when the comparator was configured
+    mTreeComparator.setRootID(getMyOutfitsUUID());
+    // </FS:Trish>
     mAccordion->sort();
     // <FS:JJ> Outfit folders support
     sAncestorPathCache = nullptr;

@@ -653,6 +653,24 @@ bool compareGalleryItem(LLOutfitGalleryItem* item1, LLOutfitGalleryItem* item2)
     return (LLStringUtil::compareDict(name1, name2) < 0);
 }
 
+// <FS:Trish> Show categories nested inside an outfit
+static LLUUID get_gallery_parent_id(const LLViewerInventoryCategory* cat, const LLUUID& root_id)
+{
+    LLUUID parent_id = cat ? cat->getParentUUID() : LLUUID::null;
+    uuid_set_t visited;
+    while (parent_id.notNull() && parent_id != root_id && visited.insert(parent_id).second)
+    {
+        const LLViewerInventoryCategory* parent = gInventory.getCategory(parent_id);
+        if (!parent || LLOutfitListBase::isOutfitSubfolder(parent))
+        {
+            break;
+        }
+        parent_id = parent->getParentUUID();
+    }
+    return parent_id;
+}
+// </FS:Trish>
+
 // <FS:JJ> Outfit folders support
 void LLOutfitGallery::reArrangeRows(S32 row_diff)
 {
@@ -714,7 +732,10 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
             }
             else
             {
-                hidden = (cat->getParentUUID() != mCurrentFolderUUID);
+                // <FS:Trish> Show categories nested inside an outfit
+                // hidden = (cat->getParentUUID() != mCurrentFolderUUID);
+                hidden = (get_gallery_parent_id(cat, root_id) != mCurrentFolderUUID);
+                // </FS:Trish>
                 item->setItemToolTip(item->getItemName());
             }
         }
@@ -751,7 +772,10 @@ void LLOutfitGallery::reArrangeRows(S32 row_diff)
         }
         else if (show_folders)
         {
-            hidden = (!cat || cat->getParentUUID() != mCurrentFolderUUID);
+            // <FS:Trish> Show categories nested inside an outfit
+            // hidden = (!cat || cat->getParentUUID() != mCurrentFolderUUID);
+            hidden = (!cat || get_gallery_parent_id(cat, root_id) != mCurrentFolderUUID);
+            // </FS:Trish>
             item->setItemToolTip(item->getItemName());
         }
         else
@@ -925,7 +949,10 @@ void LLOutfitGallery::navigateUp()
     }
 
     const LLViewerInventoryCategory* cat = gInventory.getCategory(mCurrentFolderUUID);
-    const LLUUID parent_id = cat ? cat->getParentUUID() : root_id;
+    // <FS:Trish> Go up to the folder that shows this one, which skips outfits in between
+    // const LLUUID parent_id = cat ? cat->getParentUUID() : root_id;
+    const LLUUID parent_id = cat ? get_gallery_parent_id(cat, root_id) : root_id;
+    // </FS:Trish>
     navigateToFolder(isOutfitSubfolder(gInventory.getCategory(parent_id)) ? parent_id : root_id);
 }
 
@@ -998,7 +1025,11 @@ void LLOutfitGallery::rebuildBreadcrumbs()
         buildAncestorPath(mCurrentFolderUUID, root_id, path);
         for (const LLUUID& id : path)
         {
-            if (const LLViewerInventoryCategory* cat = gInventory.getCategory(id))
+            // <FS:Trish> Leave out outfits, they can't be navigated to
+            // if (const LLViewerInventoryCategory* cat = gInventory.getCategory(id))
+            const LLViewerInventoryCategory* cat = gInventory.getCategory(id);
+            if (cat && isOutfitSubfolder(cat))
+            // </FS:Trish>
             {
                 crumbs.push_back({ id, cat->getName() });
             }
@@ -1269,7 +1300,11 @@ bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
         return handled;
     }
 
-    if (cargo_type == DAD_CATEGORY && cargo_data && getShowFolders() && mScrollPanel)
+    // <FS:Trish> Search results come from every folder, so a drop next to them has no clear
+    // destination. Without this, dragging a result slightly moved it to the folder that was open.
+    // if (cargo_type == DAD_CATEGORY && cargo_data && getShowFolders() && mScrollPanel)
+    if (cargo_type == DAD_CATEGORY && cargo_data && getShowFolders() && mScrollPanel && getFilterSubString().empty())
+    // </FS:Trish>
     {
         S32 sx = 0, sy = 0;
         localPointToOtherView(x, y, &sx, &sy, mScrollPanel);
@@ -1294,7 +1329,13 @@ bool LLOutfitGallery::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
             {
                 const LLUUID dest_id = mCurrentFolderUUID.notNull() ? mCurrentFolderUUID : getMyOutfitsUUID();
                 LLInventoryCategory* cat = static_cast<LLInventoryCategory*>(cargo_data);
-                if (cat && canMoveCategoryToFolder(cat->getUUID(), dest_id, tooltip_msg))
+                // <FS:Trish> Ignore tiles already shown here. canMoveCategoryToFolder() only rejects direct
+                // children, so a category nested inside an outfit would be moved out by a small drag.
+                // if (cat && canMoveCategoryToFolder(cat->getUUID(), dest_id, tooltip_msg))
+                if (cat
+                    && get_gallery_parent_id(gInventory.getCategory(cat->getUUID()), getMyOutfitsUUID()) != dest_id
+                    && canMoveCategoryToFolder(cat->getUUID(), dest_id, tooltip_msg))
+                // </FS:Trish>
                 {
                     *accept = ACCEPT_YES_SINGLE;
                     if (drop)

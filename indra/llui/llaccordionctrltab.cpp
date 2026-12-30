@@ -894,7 +894,10 @@ S32 LLAccordionCtrlTab::notify(const LLSD& info)
 
         if (str_action == "select_last")
         {
-            if (!getDisplayChildren())
+            // <FS:Trish> An expanded tab may have no content view (outfit folder tabs), select its header then
+            // if (!getDisplayChildren())
+            if (!getDisplayChildren() || !getAccordionView())
+            // </FS:Trish>
             {
                 showAndFocusHeader();
             }
@@ -944,7 +947,10 @@ bool LLAccordionCtrlTab::handleKey(KEY key, MASK mask, bool called_from_parent)
     if (key == KEY_DOWN && mask == MASK_NONE)
     {
         // if collapsed go to the next accordion
-        if (!getDisplayChildren())
+        // <FS:Trish> An expanded tab may have no content view (outfit folder tabs), select its header then
+        // if (!getDisplayChildren())
+        if (!getDisplayChildren() || !getAccordionView())
+        // </FS:Trish>
         {
             // we're processing notifyParent so let call parent directly
             getParent()->notifyParent(LLSD().with("action", "select_next"));
