@@ -45,10 +45,10 @@
         <button name="go" label="Los" tool_tip="Bewegt die Kamera zur ausgewählten Ansicht. Falls einer anderen Region, erfolgt zunächst ein Teleport." width="40" />
         <button name="copy" label="Link kopieren" tool_tip="Kopiert die ausgewählte Ansicht als Link zum Einfügen in den Chat oder einer Notizkarte. Mehrere ausgewählte werden als 'Name: Link'-Zeilen kopiert." width="105" />
         <button name="rename" label="Umbenennen" width="88" />
-        <button name="update_view" label="Setze akt. Ansicht" tool_tip="Ersetzt die Ansicht des ausgewählten Lesenzeichens mit der aktuellen Kamerasicht." width="112" />
+        <button name="update_view" label="Setze akt. Ansicht" tool_tip="Ersetzt die Ansicht des ausgewählten Lesezeichens mit der aktuellen Kamerasicht." width="112" />
         <button name="delete" label="Löschen"/>
-        <button name="move_up" label="Hoch" tool_tip="Verschiebt das ausgewählte Lesenzeichen nach oben" width="42" />
-        <button name="move_down" label="Runter" tool_tip="Verschiebt das ausgewählte Lesenzeichen nach unten"/>
+        <button name="move_up" label="Hoch" tool_tip="Verschiebt das ausgewählte Lesezeichen nach oben" width="42" />
+        <button name="move_down" label="Runter" tool_tip="Verschiebt das ausgewählte Lesezeichen nach unten"/>
     </panel>
     <panel name="tours_panel">
         <text name="tour_label">Tour:</text>
