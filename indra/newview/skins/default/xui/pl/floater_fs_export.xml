@@ -16,7 +16,7 @@
 		Zapis [OBJECT] w toku - pobieranie tekstur...
 	</floater.string>
 	<floater.string name="nothing_exportable">
-		Niczego w selekcji nie można zapisać (musisz być twórcą i właścicielem).
+		Niczego w selekcji nie można zapisać. Musisz być twórcą i właścicielem, a meszy nie można zapisać w ten sposób (użyj Zapisz jako > Collada).
 	</floater.string>
 	<layout_stack name="resizing_stack">
 		<layout_panel name="control_panel">
