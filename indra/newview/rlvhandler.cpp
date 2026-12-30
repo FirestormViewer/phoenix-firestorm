@@ -1257,6 +1257,9 @@ std::string utf8str_chtruncate(const std::string& utf8, size_t length)
             length--;
         idx++;
     }
+    // The rest of the last character
+    while ((pUTF8[idx] & 0xC0) == 0x80)
+        idx++;
 
     return utf8.substr(0, idx);
 }
