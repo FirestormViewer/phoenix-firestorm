@@ -41,7 +41,7 @@ bool FSFloaterRadar::postBuild()
     {
         return false;
     }
-    mRadarPanel->setVisibleCheckFunction(boost::bind(&FSFloaterRadar::getVisible, this));
+    mRadarPanel->setVisibleCheckFunction([this]() { return getVisible() && !isMinimized(); });
 
     return true;
 }
