@@ -258,6 +258,11 @@ Settings groups to be restored (backup will always save all):
             <column name="restore_per_account_files_label">Region Group Titles</column>
             <column name="value">region_group_titles.xml</column>
         </row>
+        <row name="restore_per_account_row_camera_bookmarks">
+            <column type="checkbox" name="restore_per_account_files_check" value="true" />
+            <column name="restore_per_account_files_label">Camera Bookmarks</column>
+            <column name="value">camera_bookmarks.xml</column>
+        </row>
     </scroll_list>
     <!-- since enabled_control does not work properly on scroll list items and
          enabling/disabling in code did not show any visual difference, we just use
