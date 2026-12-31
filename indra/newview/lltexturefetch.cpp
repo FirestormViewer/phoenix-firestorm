@@ -3132,6 +3132,22 @@ LLTextureFetchWorker* LLTextureFetch::getWorker(const LLUUID& id)
 }                                                                       // -Mfq
 
 
+// <Kitely>
+// Threads:  T*
+bool LLTextureFetch::hasSwitchedToUDP(const LLUUID& id)
+{
+    LLTextureFetchWorker* worker = getWorker(id);
+    if (!worker)
+    {
+        return false;
+    }
+    worker->lockWorkMutex();                                            // +Mw
+    const bool switched = !worker->getCanUseHTTP();
+    worker->unlockWorkMutex();                                          // -Mw
+    return switched;
+}
+// </Kitely>
+
 // Threads:  T*
 bool LLTextureFetch::getRequestFinished(const LLUUID& id, S32& discard_level, S32& worker_state,
                                         LLPointer<LLImageRaw>& raw, LLPointer<LLImageRaw>& aux,
