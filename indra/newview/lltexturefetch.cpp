@@ -1665,6 +1665,12 @@ bool LLTextureFetchWorker::doWork(S32 param)
         // Will call callbackHttpGet when curl request completes
         // Only server bake images use the returned headers currently, for getting retry-after field.
         LLCore::HttpOptions::ptr_t options = (mFTType == FTT_SERVER_BAKE) ? mFetcher->mHttpOptionsWithHeaders: mFetcher->mHttpOptions;
+        // <Kitely>
+        if (mFTType == FTT_HOST_BAKE && mCanUseNET)
+        {
+            options = mFetcher->mHttpOptionsHostBake;
+        }
+        // </Kitely>
         if (disable_range_req)
         {
             // 'Range:' requests may be disabled in which case all HTTP
@@ -2746,6 +2752,7 @@ LLTextureFetch::LLTextureFetch(LLTextureCache* cache, bool threaded, bool qa_mod
       mHttpRequest(NULL),
       mHttpOptions(),
       mHttpOptionsWithHeaders(),
+      mHttpOptionsHostBake(), // <Kitely/>
       mHttpHeaders(),
       mHttpPolicyClass(LLCore::HttpRequest::DEFAULT_POLICY_ID),
       mHttpMetricsHeaders(),
@@ -2765,6 +2772,10 @@ LLTextureFetch::LLTextureFetch(LLTextureCache* cache, bool threaded, bool qa_mod
     mHttpOptions  = std::make_shared<LLCore::HttpOptions>();
     mHttpOptionsWithHeaders = std::make_shared<LLCore::HttpOptions>();
     mHttpOptionsWithHeaders->setWantHeaders(true);
+    // <Kitely> Loading a host bake over HTTP has only one retry. (If that fails then we'll fall back to UDP.)
+    mHttpOptionsHostBake = std::make_shared<LLCore::HttpOptions>();
+    mHttpOptionsHostBake->setRetries(1);
+    // </Kitely>
     mHttpHeaders = std::make_shared<LLCore::HttpHeaders>();
     mHttpHeaders->append(HTTP_OUT_HEADER_ACCEPT, HTTP_CONTENT_IMAGE_X_J2C);
     mHttpPolicyClass = app_core_http.getPolicy(LLAppCoreHttp::AP_TEXTURE);

@@ -388,6 +388,7 @@ private:
     LLCore::HttpRequest *               mHttpRequest;                   // Ttf
     LLCore::HttpOptions::ptr_t          mHttpOptions;                   // Ttf
     LLCore::HttpOptions::ptr_t          mHttpOptionsWithHeaders;        // Ttf
+    LLCore::HttpOptions::ptr_t          mHttpOptionsHostBake;           // Ttf // <Kitely/>
     LLCore::HttpHeaders::ptr_t          mHttpHeaders;                   // Ttf
     LLCore::HttpRequest::policy_t       mHttpPolicyClass;               // T*
     LLCore::HttpHeaders::ptr_t          mHttpMetricsHeaders;            // Ttf
