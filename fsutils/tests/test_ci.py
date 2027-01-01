@@ -80,6 +80,134 @@ class CIWorkflow(Workspace):
         self.assertTrue(gate['passed'])
         self.assertEqual(len(gate['results']), 12)
 
+    def test_abandoned_nightly_deploys_eight_and_retries_only_unassigned_jobs(self):
+        with patch.dict(os.environ, GITHUB_RUN_ATTEMPT='1', CI_MATRIX_RESULT='abandoned', CI_DEPLOY='True'):
+            plan, records, jobs, artifacts = self.fixture()
+            for job in jobs[:2]:
+                job.update(conclusion='cancelled', steps=[], runner_id=0, runner_name='')
+            for job in jobs[2:4]:
+                job.update(conclusion='failure', steps=[{'name': 'build', 'conclusion': 'failure'}])
+            for record in records[2:4]:
+                record['steps']['build'] = 'failure'
+            ci.write_json('ci-plan.json', plan)
+            for index, record in enumerate(records[2:], start=2):
+                ci.write_json(Path('ci-reports') / str(index) / 'result.json', record)
+            with redirect_stdout(io.StringIO()), patch.object(ci, 'send_report') as report, \
+                    patch.object(ci, 'pages', side_effect=[jobs, artifacts]), patch.object(ci, 'github') as api:
+                ci.collect(None)
+            report.assert_not_called()
+            api.assert_not_called()
+        gate = ci.read_json('ci-gate.json')
+        self.assertFalse(gate['passed'])
+        self.assertEqual(len(gate['results']), 12)
+        self.assertEqual([row['artifact']['id'] for row in ci.deployment_rows(gate)], list(range(5, 13)))
+        self.assertEqual(gate['retry_cells'], plan['cells'][:2])
+        output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
+        self.assertEqual(output['artifact_ids'], ','.join(map(str, range(5, 13))))
+        self.assertEqual(json.loads(output['retry_matrix']), {'include': plan['cells'][:2]})
+        self.assertIn('PARTIAL DEPLOYMENT ALLOWED FOR 8 VERIFIED BUILDS', ci.report_text(gate))
+        self.assertIn('CI failed', ci.report_text(gate))
+        with patch.dict(os.environ, FS_BUILD_WEBHOOK_URL='https://discord.invalid/test'), \
+                patch.object(ci, 'request_json') as send:
+            ci.notify(argparse.Namespace(gate='ci-gate.json'))
+        self.assertIn('UPLOADED 8 VERIFIED BUILDS', send.call_args.kwargs['payload']['content'])
+
+    def test_strict_channels_and_invalid_aggregates_block_partial_deployment(self):
+        plan, records, jobs, artifacts = self.fixture()
+        jobs[0]['conclusion'] = 'failure'
+        for channel in ('Release', 'Beta', 'Alpha', 'Manual', 'Profiling'):
+            with self.subTest(channel=channel):
+                plan['release_type'] = channel
+                for artifact, cell in zip(artifacts, plan['cells']):
+                    artifact['name'] = ci.artifact_name(channel, cell)
+                gate = ci.check_results(plan, records, jobs, artifacts, 'failure')
+                self.assertTrue(any(row['state'] == 'passed' for row in gate['results']))
+                self.assertFalse(ci.deployment_rows(gate))
+        plan['release_type'] = 'Nightly'
+        for artifact, cell in zip(artifacts, plan['cells']):
+            artifact['name'] = ci.artifact_name('Nightly', cell)
+        self.assertFalse(ci.deployment_rows(ci.check_results(plan, records, jobs, artifacts, 'unknown')))
+        jobs[0]['conclusion'] = 'success'
+        self.assertFalse(ci.deployment_rows(ci.check_results(plan, records, jobs, artifacts, 'abandoned')))
+
+    def test_runner_failure_requires_infrastructure_evidence(self):
+        annotation = {'annotation_level': 'failure',
+                      'message': 'The job was not acquired by Runner of type hosted even after multiple attempts.'}
+        job = {'id': 10, 'conclusion': 'cancelled', 'runner_id': 0, 'runner_name': '', 'steps': []}
+        with patch.object(ci, 'github', return_value=[]):
+            self.assertFalse(ci.runner_failure(job, 'cancelled', False))
+            self.assertFalse(ci.runner_failure(dict(job, runner_id=22), 'abandoned', False))
+            self.assertFalse(ci.runner_failure(job, 'abandoned', True))
+            self.assertFalse(ci.runner_failure(dict(job, conclusion='timed_out'), 'failure', False))
+            missing_runner = dict(id=10, conclusion='failure', steps=[])
+            self.assertFalse(ci.runner_failure(missing_runner, 'abandoned', False))
+        with patch.object(ci, 'github', return_value=[annotation]) as api:
+            self.assertTrue(ci.runner_failure(job, 'cancelled', False))
+            api.assert_called_once_with('check-runs/10/annotations?per_page=100')
+        with patch.object(ci, 'github', return_value=[annotation]) as api:
+            for name in ('Configure', 'build', 'Build and run automated tests'):
+                with self.subTest(name=name):
+                    failed = dict(job, conclusion='failure', steps=[{'name': name, 'conclusion': 'failure'}])
+                    self.assertFalse(ci.runner_failure(failed, 'abandoned', True))
+            api.assert_not_called()
+        for message in (
+                'The hosted runner encountered an error while running your job. (Error Type: Disconnect)',
+                'The hosted runner: GitHub Actions 339 lost communication with the server.'):
+            with self.subTest(message=message), patch.object(
+                    ci, 'github', return_value=[dict(annotation, message=message)]):
+                self.assertTrue(ci.runner_failure(dict(job, runner_id=22), 'failure', False))
+        with patch.object(ci, 'github', side_effect=ValueError('API unavailable')), redirect_stdout(io.StringIO()):
+            self.assertFalse(ci.runner_failure(job, 'cancelled', False))
+
+    def test_empty_nightly_still_requests_retry_without_deployment(self):
+        with patch.dict(os.environ, GITHUB_RUN_ATTEMPT='1', CI_MATRIX_RESULT='abandoned', CI_DEPLOY='true'):
+            plan, _, jobs, _ = self.fixture(ci.matrix(mac_only=True))
+            ci.write_json('ci-plan.json', plan)
+            jobs[0].update(conclusion='cancelled', steps=None, runner_id=0, runner_name='')
+            with redirect_stdout(io.StringIO()), patch.object(ci, 'send_report', side_effect=ValueError), \
+                    patch.object(ci, 'pages', side_effect=[jobs, []]):
+                with self.assertRaisesRegex(ValueError, 'deployment is blocked'):
+                    ci.collect(None)
+        gate = ci.read_json('ci-gate.json')
+        self.assertFalse(ci.deployment_rows(gate))
+        self.assertEqual(gate['retry_cells'], plan['cells'])
+        self.assertEqual(Path('outputs').read_text(), 'retry_matrix=' + json.dumps(
+            {'include': plan['cells']}, separators=(',', ':')) + '\n')
+
+    def test_retry_verifies_only_selected_retry_jobs(self):
+        version = Path('indra/newview/VIEWER_VERSION_FS.txt')
+        version.parent.mkdir(parents=True)
+        version.write_text('7.3.0')
+        cells = ci.matrix()[:2]
+        os.environ.update(GITHUB_EVENT_NAME='schedule', GITHUB_REF_NAME='master',
+                          CI_RETRY_MATRIX=json.dumps({'include': cells}), GITHUB_RUN_ATTEMPT='1')
+        with patch.object(ci.subprocess, 'check_output', return_value='123'):
+            ci.prepare(argparse.Namespace(mac_only=False))
+        plan = ci.read_json('ci-plan.json')
+        self.assertEqual(plan['cells'], cells)
+        self.assertTrue(plan['retry'])
+        _, records, jobs, artifacts = self.fixture(cells)
+        retry_jobs = [dict(job, name=job['name'].replace('Build / ', 'Retry / ')) for job in jobs]
+        retry_jobs[0].update(conclusion='cancelled', runner_id=0, steps=[])
+        gate = ci.check_results(plan, records[1:], jobs + retry_jobs, artifacts, 'abandoned')
+        self.assertEqual([row['artifact']['id'] for row in ci.deployment_rows(gate)], [2])
+        self.assertFalse(ci.retry_cells(gate, jobs + retry_jobs))
+        self.assertIn('CI retry failed', ci.report_text(gate))
+
+    def test_retry_prepare_rejects_invalid_selections_and_non_nightly(self):
+        version = Path('indra/newview/VIEWER_VERSION_FS.txt')
+        version.parent.mkdir(parents=True)
+        version.write_text('7.3.0')
+        cell = ci.matrix()[0]
+        for event, candidate in (
+                ('schedule', []), ('schedule', [cell, cell]), ('schedule', [dict(cell, os='unknown')]),
+                ('workflow_dispatch', [cell])):
+            with self.subTest(event=event, candidate=candidate), patch.dict(
+                    os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF_NAME='master',
+                    CI_RETRY_MATRIX=json.dumps({'include': candidate})):
+                with self.assertRaisesRegex(ValueError, 'Invalid Nightly retry matrix'):
+                    ci.prepare(argparse.Namespace(mac_only=False))
+
     def test_collect_accepts_successes_from_three_attempts(self):
         plan, records, jobs, artifacts = self.fixture()
         plan['attempt'] = '3'
@@ -387,6 +515,18 @@ class CIWorkflow(Workspace):
         for row in gate['results']:
             self.assertTrue((Path('to_deploy') / row['artifact']['name'] / 'Phoenix-test.dmg').is_file())
 
+    def test_partial_stage_uses_selected_count_and_sets_release_folder(self):
+        gate = self.staged_gate(1)
+        gate.update(passed=False, matrix_result='abandoned')
+        gate['results'].append({'cell': ci.matrix()[1], 'state': 'cancelled', 'artifact': {}})
+        ci.write_json('gate.json', gate)
+        with patch.dict(os.environ, GITHUB_ENV='deployment-env'):
+            ci.stage(argparse.Namespace(gate='gate.json'))
+        expected = Path('to_deploy') / gate['results'][0]['artifact']['name'] / 'Phoenix-test.dmg'
+        self.assertTrue(expected.is_file())
+        self.assertEqual(list(Path('to_deploy').rglob('*.dmg')), [expected])
+        self.assertEqual(Path('deployment-env').read_text(), 'FS_RELEASE_FOLDER=nightly\n')
+
     def test_changed_or_missing_installer_cannot_be_deployed(self):
         self.staged_gate(1)
         Path('downloaded-artifacts/Phoenix-test.dmg').write_bytes(b'tampered!')
@@ -499,6 +639,54 @@ class CIDeployRecheck(Workspace):
                 ci.write_json(self.gate_path, dict(self.gate, **change))
                 self.verify()
         self.assertFalse(Path(os.environ['GITHUB_OUTPUT']).exists())
+
+    def nightly_source_with_mac_failures(self, matrix_result):
+        self.run.update(event='schedule', head_branch='master')
+        plan = dict(self.gate, release_type='Nightly', signing_required=False)
+        for record, artifact in zip(self.records, self.artifacts):
+            artifact['name'] = ci.artifact_name('Nightly', record['cell'])
+        for job in self.jobs[:2]:
+            job.update(conclusion='cancelled', steps=[], runner_id=0, runner_name='')
+        for job in self.jobs[2:4]:
+            job.update(conclusion='failure', steps=[{'name': 'build', 'conclusion': 'failure'}])
+        for record in self.records[2:4]:
+            record['steps']['build'] = 'failure'
+        self.records = self.records[2:]
+        gate = ci.check_results(plan, self.records, self.jobs, self.artifacts, matrix_result)
+        ci.write_json(self.gate_path, gate)
+
+    def test_nightly_recheck_outputs_only_verified_artifacts(self):
+        self.nightly_source_with_mac_failures('abandoned')
+        saved_gate = ci.read_json(self.gate_path)
+        for matrix_result in ('abandoned', 'failure'):
+            with self.subTest(matrix_result=matrix_result):
+                ci.write_json(self.gate_path, dict(saved_gate, matrix_result=matrix_result))
+                with patch.dict(os.environ, RECHECK_CI='false'), self.assertRaises(ValueError):
+                    self.verify()
+                Path('outputs').write_text('')
+                self.verify()
+                gate = ci.read_json(self.gate_path)
+                self.assertFalse(gate['passed'])
+                self.assertEqual(len(gate['results']), 12)
+                self.assertEqual(gate['matrix_result'], matrix_result)
+                self.assertNotIn('retry_cells', gate)
+                output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
+                self.assertEqual(output['artifact_ids'], ','.join(map(str, range(5, 13))))
+                self.assertEqual(output['release_type'], 'Nightly')
+                self.assertIn('PARTIAL DEPLOYMENT ALLOWED FOR 8 VERIFIED BUILDS',
+                              Path('summary').read_text())
+
+    def test_recheck_rejects_cancelled_or_mislabeled_nightly_source(self):
+        self.nightly_source_with_mac_failures('abandoned')
+        for run_change in ({'conclusion': 'cancelled'}, {'event': 'workflow_dispatch'},
+                           {'event': 'push', 'head_branch': '7.4.x_preview'}, {'status': 'in_progress'}):
+            with self.subTest(run_change=run_change), patch.dict(self.run, run_change), self.assertRaises(ValueError):
+                self.verify()
+        gate = ci.read_json(self.gate_path)
+        ci.write_json(self.gate_path, dict(gate, matrix_result='cancelled'))
+        with self.assertRaises(ValueError):
+            self.verify()
+        self.assertFalse(Path('outputs').exists())
 
     def test_recheck_rejects_failed_jobs_incomplete_reports_unsigned_or_expired_artifacts(self):
         changes = [

@@ -73,7 +73,7 @@ jobs:
   build_matrix:
     name: Build / ${{ matrix.os }}/${{ matrix.grid }}/${{ matrix.variant }}
     needs: prepare
-    env:
+    env: &build_env
       FS_RELEASE_TYPE: ${{ needs.prepare.outputs.release_type }}
       # Certificate setup must use the same platform policy as ci.py build.
       CI_SIGNING_REQUIRED: ${{ startsWith(matrix.os, 'macos') && needs.prepare.outputs.macos_signing_required || needs.prepare.outputs.signing_required }}
@@ -89,7 +89,7 @@ jobs:
       viewer_variant: ${{ matrix.variant }}
       viewer_build: ${{ steps.version.outputs.viewer_build }}
       viewer_release_type: ${{ steps.version.outputs.viewer_release_type }}
-    steps:
+    steps: &build_steps
       - name: Install Bash 4 and GNU sed on Mac
         if: runner.os == 'macOS'
         run: |
@@ -568,21 +568,26 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ci-result-${{ matrix.os }}-${{ matrix.grid }}-${{ matrix.variant }}-${{ github.run_attempt }}
+          name: ${{ github.job == 'retry_matrix' && 'ci-retry-result' || 'ci-result' }}-${{ matrix.os }}-${{ matrix.grid }}-${{ matrix.variant }}-${{ github.run_attempt }}
           path: ci-results/
           if-no-files-found: error
 
   ci_gate:
     name: CI gate
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [prepare, build_matrix]
     runs-on: ubuntu-latest
-    permissions:
+    permissions: &gate_permissions
       actions: read
+      checks: read
       contents: read
+    env:
+      CI_DEPLOY: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
+      CI_MATRIX_RESULT: ${{ needs.build_matrix.result }}
     outputs:
       artifact_ids: ${{ steps.gate.outputs.artifact_ids }}
-    steps:
+      retry_matrix: ${{ steps.gate.outputs.retry_matrix }}
+    steps: &gate_steps
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -598,14 +603,13 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          pattern: ci-result-*
+          pattern: ${{ github.job == 'retry_gate' && 'ci-retry-result-*' || 'ci-result-*' }}
           path: ci-reports
       - name: Check builds, tests and deliverables; report results
         id: gate
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_MATRIX_RESULT: ${{ needs.build_matrix.result }}
           RELEASE_WEBHOOK_URL: ${{ secrets.RELEASE_WEBHOOK_URL }}
           BETA_WEBHOOK_URL: ${{ secrets.BETA_WEBHOOK_URL }}
           NIGHTLY_WEBHOOK_URL: ${{ secrets.NIGHTLY_WEBHOOK_URL }}
@@ -615,18 +619,27 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ci-gate-${{ github.run_attempt }}
+          name: ${{ github.job == 'retry_gate' && 'ci-retry-gate' || 'ci-gate' }}-${{ github.run_attempt }}
           path: ci-gate.json
           if-no-files-found: error
 
   deploy:
     runs-on: ubuntu-latest
     needs: [prepare, build_matrix, ci_gate]
+    if: >-
+      ${{ !cancelled() &&
+          needs.prepare.result == 'success' &&
+          needs.ci_gate.result == 'success' &&
+          needs.ci_gate.outputs.artifact_ids != '' &&
+          (needs.prepare.outputs.release_type == 'Nightly' || needs.build_matrix.result == 'success') &&
+          (github.event_name != 'workflow_dispatch' || inputs.deploy) }}
     env:
-      FS_BUILD_WEBHOOK_URL:
-      FS_RELEASE_FOLDER:
-    if: github.event_name != 'workflow_dispatch' || inputs.deploy
-    steps:
+      CI_ARTIFACT_IDS: ${{ needs.ci_gate.outputs.artifact_ids }}
+      CI_GATE_ARTIFACT: ci-gate-${{ github.run_attempt }}
+      FS_VIEWER_VERSION: ${{ needs.prepare.outputs.version }}
+      FS_VIEWER_BUILD: ${{ needs.prepare.outputs.build }}
+      FS_VIEWER_RELEASE_TYPE: ${{ needs.prepare.outputs.release_type }}
+    steps: &deploy_steps
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
@@ -652,20 +665,31 @@ jobs:
         uses: actions/download-artifact@v8
         id: download
         with:
-          artifact-ids: ${{ needs.ci_gate.outputs.artifact_ids }}
+          artifact-ids: ${{ env.CI_ARTIFACT_IDS }}
           path: downloaded-artifacts
           merge-multiple: false
 
-      - name: Download passing CI gate
+      - name: Download CI gate report
         uses: actions/download-artifact@v8
         with:
-          name: ci-gate-${{ github.run_attempt }}
+          name: ${{ env.CI_GATE_ARTIFACT }}
           path: .
 
-      - name: Verify and stage the complete artifact set
+      - name: Verify and stage selected artifacts
         run: python fsutils/ci.py stage
 
-      - name: Select deployment channel and Discord hook
+      - name: Prepare files for upload
+        run: python fsutils/download_list.py ./to_deploy --prepare
+
+      - name: Setup rclone
+        uses: beqjanus/setup-rclone@main
+        with:
+          rclone_config: ${{ secrets.RCLONE_CONFIG }}
+
+      - name: Copy files to remote host
+        run: rclone copy "./to_deploy/${FS_RELEASE_FOLDER:?}" "fs_r2_deploy:downloads/${FS_RELEASE_FOLDER}"
+
+      - name: Select deployment Discord hook
         env:
           FS_RELEASE_TYPE: ${{ needs.prepare.outputs.release_type }}
           RELEASE_WEBHOOK_URL: ${{ secrets.RELEASE_WEBHOOK_URL }}
@@ -674,16 +698,17 @@ jobs:
           MANUAL_WEBHOOK_URL: ${{ secrets.MANUAL_WEBHOOK_URL }}
         run: python fsutils/ci.py select-hook
 
-      - name: List artifacts download
-        run: ls -R
-        working-directory: to_deploy
+      - name: Post CI report after upload
+        continue-on-error: true
+        run: python fsutils/ci.py notify
+
+      - name: Publish download links
+        env:
+          FS_VERSION_MGR_KEY: ${{ secrets.FS_VERSION_MGR_KEY }}
+        run: python fsutils/download_list.py ./to_deploy --publish
 
       - name: Create Build Info artifact
-        env:
-          FS_VIEWER_VERSION: 
-          FS_VIEWER_BUILD: 
-          FS_VIEWER_RELEASE_TYPE: 
-        id: create_build_info
+        if: github.job == 'deploy'
         run: |
           cat <<EOF > build_info.json
           {
@@ -695,25 +720,64 @@ jobs:
           EOF
           echo "Build info created: $(cat build_info.json)"
 
-      # Upload Build Info Artifact (note that this file is expected to be identical for each matrix run, so items like OS and VARIANT cannot be in this file.)
+      # The same build info applies to the whole run, including retried jobs.
       - name: Upload Tag Info
+        if: github.job == 'deploy'
         uses: actions/upload-artifact@v7
         with:
           name: build_info
           path: build_info.json
+          overwrite: true
 
-      - name: Reorganise artifacts ready for server upload.
-        env:
-          FS_VIEWER_VERSION: ${{ needs.prepare.outputs.version }}
-          FS_VIEWER_BUILD: ${{ needs.prepare.outputs.build }}
-          FS_VIEWER_RELEASE_TYPE: ${{ needs.prepare.outputs.release_type }}
-          FS_VERSION_MGR_KEY: ${{ secrets.FS_VERSION_MGR_KEY }}
-        run: python ./fsutils/download_list.py ./to_deploy -w "$FS_BUILD_WEBHOOK_URL"
+  # Select only infrastructure failures and run in parallel with the initial deployment.
+  retry_matrix:
+    name: Retry / ${{ matrix.os }}/${{ matrix.grid }}/${{ matrix.variant }}
+    needs: [prepare, ci_gate]
+    if: >-
+      ${{ !cancelled() &&
+          github.run_attempt == '1' &&
+          needs.prepare.result == 'success' &&
+          needs.prepare.outputs.release_type == 'Nightly' &&
+          needs.ci_gate.outputs.retry_matrix != '' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.ci_gate.outputs.retry_matrix) }}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container_image }}
+    env: *build_env
+    steps: *build_steps
 
-      - name: Setup rclone and download the folder
-        uses: beqjanus/setup-rclone@main
-        with:
-          rclone_config: ${{ secrets.RCLONE_CONFIG }}
+  retry_gate:
+    name: Nightly retry gate
+    needs: [ci_gate, retry_matrix]
+    if: >-
+      ${{ !cancelled() &&
+          needs.ci_gate.outputs.retry_matrix != '' &&
+          needs.retry_matrix.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions: *gate_permissions
+    env:
+      CI_DEPLOY: 'true'
+      CI_MATRIX_RESULT: ${{ needs.retry_matrix.result }}
+      CI_RETRY_MATRIX: ${{ needs.ci_gate.outputs.retry_matrix }}
+    outputs:
+      artifact_ids: ${{ steps.gate.outputs.artifact_ids }}
+    steps: *gate_steps
 
-      - name: Copy files to remote host
-        run: rclone copy ./to_deploy/${{ env.FS_RELEASE_FOLDER }} fs_r2_deploy:downloads/${{ env.FS_RELEASE_FOLDER }}
+  deploy_retry:
+    name: Deploy recovered nightly builds
+    runs-on: ubuntu-latest
+    needs: [prepare, retry_gate]
+    if: >-
+      ${{ !cancelled() &&
+          needs.prepare.result == 'success' &&
+          needs.prepare.outputs.release_type == 'Nightly' &&
+          needs.retry_gate.result == 'success' &&
+          needs.retry_gate.outputs.artifact_ids != '' }}
+    env:
+      CI_ARTIFACT_IDS: ${{ needs.retry_gate.outputs.artifact_ids }}
+      CI_GATE_ARTIFACT: ci-retry-gate-${{ github.run_attempt }}
+      FS_VIEWER_VERSION: ${{ needs.prepare.outputs.version }}
+      FS_VIEWER_BUILD: ${{ needs.prepare.outputs.build }}
+      FS_VIEWER_RELEASE_TYPE: ${{ needs.prepare.outputs.release_type }}
+    steps: *deploy_steps

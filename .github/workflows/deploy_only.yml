@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       build_run_number:
-        description: 'Run number of the Build viewer run to deploy after CI passes'
+        description: 'Build viewer run number to deploy'
         required: true
       recheck_ci:
-        description: 'Recheck the saved build and test results and deploy only if the recheck passes'
+        description: 'Recheck saved CI results. Allows verified Nightly builds to deploy from an incomplete run.'
         type: boolean
         default: false
 
@@ -53,7 +53,7 @@ jobs:
           pattern: ci-result-*
           path: ci-reports
           merge-multiple: false
-      - name: Require successful source builds and tests
+      - name: Verify source CI and select deployable builds
         id: verified
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,7 +79,19 @@ jobs:
         run: python fsutils/ci.py stage --gate source-gate/ci-gate.json
       - name: Install python requirements
         run: python -m pip install -r requirements.txt
-      - name: Select source deployment channel and Discord hook
+      - name: Prepare files for upload
+        env:
+          FS_VIEWER_VERSION: ${{ steps.verified.outputs.version }}
+          FS_VIEWER_BUILD: ${{ steps.verified.outputs.build }}
+          FS_VIEWER_RELEASE_TYPE: ${{ steps.verified.outputs.release_type }}
+        run: python fsutils/download_list.py ./to_deploy --prepare
+      - name: Setup rclone
+        uses: beqjanus/setup-rclone@main
+        with:
+          rclone_config: ${{ secrets.RCLONE_CONFIG }}
+      - name: Copy files to remote host
+        run: rclone copy "./to_deploy/${FS_RELEASE_FOLDER:?}" "fs_r2_deploy:downloads/${FS_RELEASE_FOLDER}"
+      - name: Select deployment Discord hook
         env:
           FS_RELEASE_TYPE: ${{ steps.verified.outputs.release_type }}
           RELEASE_WEBHOOK_URL: ${{ secrets.RELEASE_WEBHOOK_URL }}
@@ -87,16 +99,10 @@ jobs:
           NIGHTLY_WEBHOOK_URL: ${{ secrets.NIGHTLY_WEBHOOK_URL }}
           MANUAL_WEBHOOK_URL: ${{ secrets.MANUAL_WEBHOOK_URL }}
         run: python fsutils/ci.py select-hook
-      - name: Reorganise artifacts ready for server upload
+      - name: Publish download links
         env:
           FS_VIEWER_VERSION: ${{ steps.verified.outputs.version }}
           FS_VIEWER_BUILD: ${{ steps.verified.outputs.build }}
           FS_VIEWER_RELEASE_TYPE: ${{ steps.verified.outputs.release_type }}
           FS_VERSION_MGR_KEY: ${{ secrets.FS_VERSION_MGR_KEY }}
-        run: python fsutils/download_list.py ./to_deploy -w "$FS_BUILD_WEBHOOK_URL"
-      - name: Setup rclone
-        uses: beqjanus/setup-rclone@main
-        with:
-          rclone_config: ${{ secrets.RCLONE_CONFIG }}
-      - name: Copy files to remote host
-        run: rclone copy ./to_deploy/${{ env.FS_RELEASE_FOLDER }} fs_r2_deploy:downloads/${{ env.FS_RELEASE_FOLDER }}
+        run: python fsutils/download_list.py ./to_deploy --publish

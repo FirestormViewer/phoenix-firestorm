@@ -32,6 +32,13 @@ CHANNELS = {
     'Profiling': ('test', 'MANUAL_WEBHOOK_URL'),
 }
 REQUIRED_STEPS = ('configure', 'build', 'tests', 'deliverables')
+RETRY_CONCLUSIONS = ('failure', 'cancelled', 'timed_out')
+RUNNER_FAILURE_MESSAGES = (
+    'the job was not acquired by runner of type hosted even after multiple attempts',
+    'the hosted runner lost communication with the server',
+    'the hosted runner encountered an error while running your job. (error type: disconnect)',
+    'the job failed due to a github actions internal error',
+)
 
 
 def write_json(path, value):
@@ -126,11 +133,22 @@ def prepare(args):
     channel = release_type(os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_REF_NAME'],
                            os.environ.get('INCLUDE_TRACY') == 'true')
     cells = matrix(args.mac_only)
+    retry = os.environ.get('CI_RETRY_MATRIX')
+    if retry:
+        parsed = json.loads(retry)
+        selection = parsed.get('include') if isinstance(parsed, dict) else None
+        if (channel != 'Nightly' or not isinstance(selection, list) or not selection
+                or any(cell not in cells for cell in selection)
+                or len({cell_key(cell) for cell in selection}) != len(selection)):
+            raise ValueError('Invalid Nightly retry matrix')
+        cells = selection
     version = Path('indra/newview/VIEWER_VERSION_FS.txt').read_text().strip()
     build = subprocess.check_output(['git', 'rev-list', '--count', 'HEAD'], text=True).strip()
     required = signing_required(channel, os.environ.get('OVERRIDE_SIGNING') == 'true')
     plan = dict(identity(), release_type=channel, signing_required=required,
                 version=version, build=build, cells=cells)
+    if retry:
+        plan['retry'] = True
     write_json('ci-plan.json', plan)
     outputs(release_type=channel, fail_fast=channel not in ('Nightly', 'Manual', 'Profiling'),
             signing_required=required, macos_signing_required=signing_required(channel, platform='macOS'),
@@ -376,7 +394,8 @@ def check_results(plan, records, jobs, artifacts, matrix_result):
             raise ValueError(f'Duplicate result for attempt {attempt}: {key}')
         reports[attempt] = result
 
-    job_cells = {f'Build / {key}': key for key in expected_cells}
+    job_prefix = 'Retry' if plan.get('retry') else 'Build'
+    job_cells = {f'{job_prefix} / {key}': key for key in expected_cells}
     matrix_jobs = {}
     for job in jobs:
         key = job_cells.get(job['name'])
@@ -406,7 +425,7 @@ def check_results(plan, records, jobs, artifacts, matrix_result):
                           if earlier_job.get('conclusion') == 'success'
                           and earlier_job.get('started_at') == started_at
                           and earlier_job.get('completed_at') == completed_at)
-        failed_steps = [step['name'] for step in job.get('steps', [])
+        failed_steps = [step['name'] for step in (job.get('steps') or [])
                         if step.get('conclusion') in ('failure', 'timed_out')]
         reports = reports_by_cell.get(key, {})
         result = reports.get(attempt, {})
@@ -431,7 +450,7 @@ def check_results(plan, records, jobs, artifacts, matrix_result):
             and artifact.get('size_in_bytes', 0) > 0)
         latest_report = max(reports, default=0)
         if latest_report > attempt:
-            state, detail = 'failed', f'Missing build job for result from attempt {latest_report}'
+            state, detail = 'unknown', f'Missing build job for result from attempt {latest_report}'
         elif complete:
             state, detail = 'passed', 'Build, tests and deliverable checks passed'
         elif state == 'success':
@@ -446,18 +465,45 @@ def check_results(plan, records, jobs, artifacts, matrix_result):
             state = 'failed'
         rows.append({'cell': cell, 'state': state, 'detail': detail, 'tests': tests,
                      'url': job.get('html_url', ''), 'artifact': artifact,
-                     'deliverables': deliverables})
+                     'deliverables': deliverables, 'recorded': bool(result)})
     passed = matrix_result == 'success' and bool(rows) and all(row['state'] == 'passed' for row in rows)
     return dict(plan, passed=passed, matrix_result=matrix_result, results=rows)
 
 
-def report_text(gate, failures_only=False):
+def deployment_rows(gate):
+    """Return just the verified builds that can be deployed under channel policy."""
+    rows = gate['results']
+    verified = [row for row in rows if row['state'] == 'passed']
+    if gate['passed'] and len(verified) == len(rows):
+        return verified
+    if (gate['release_type'] == 'Nightly'
+            and gate['matrix_result'] in ('success', 'failure', 'abandoned', 'cancelled')
+            and len(verified) < len(rows)
+            and all(row['state'] in ('passed', 'failed', 'cancelled', 'skipped', 'missing') for row in rows)):
+        return verified
+    return []
+
+
+def report_text(gate, failures_only=False, *, deployed=False):
     counts = Counter(row['state'] for row in gate['results'])
     channel = gate['release_type']
-    lines = [f"{'✅' if gate['passed'] else '❌'} Firestorm {channel} — CI {'passed' if gate['passed'] else 'failed'}",
-             'DEPLOYMENT ALLOWED' if gate['passed'] else 'DEPLOYMENT BLOCKED', '',
+    verified = deployment_rows(gate)
+    if deployed:
+        status = f'UPLOADED {len(verified)} VERIFIED BUILDS'
+        if not gate['passed']:
+            status += f' FROM {len(gate["results"])} BUILD COMBINATIONS'
+    elif verified:
+        status = ('DEPLOYMENT ALLOWED' if gate['passed']
+                  else f'PARTIAL DEPLOYMENT ALLOWED FOR {len(verified)} VERIFIED BUILDS')
+    else:
+        status = 'DEPLOYMENT BLOCKED'
+    retry_label = ' retry' if gate.get('retry') else ''
+    lines = [f"{'✅' if gate['passed'] else '❌'} Firestorm {channel} — CI{retry_label} {'passed' if gate['passed'] else 'failed'}",
+             status, '',
              f"Version: {gate['version']}.{gate['build']} · Commit: {gate['sha'][:12]}",
              'Build combinations: ' + ' · '.join(f'{count} {state}' for state, count in sorted(counts.items())), '']
+    if gate.get('retry_cells'):
+        lines += ['Hosted runner retry requested for ' + ', '.join(cell_key(cell) for cell in gate['retry_cells']), '']
     priority = {'failed': 0, 'unknown': 1, 'missing': 1, 'cancelled': 2, 'passed': 3}
     for row in sorted(gate['results'], key=lambda row: priority.get(row['state'], 1)):
         if failures_only and row['state'] == 'passed':
@@ -474,13 +520,14 @@ def report_text(gate, failures_only=False):
     return '\n'.join(lines)
 
 
-def send_report(gate):
-    hook = os.environ.get(CHANNELS[gate['release_type']][1])
+def send_report(gate, *, deployed=False):
+    variable = 'FS_BUILD_WEBHOOK_URL' if deployed else CHANNELS[gate['release_type']][1]
+    hook = os.environ.get(variable)
     if not hook:
         raise ValueError('CI report webhook is not configured for this channel')
     url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{gate['repository']}/actions/runs/{gate['run_id']}/attempts/{gate['attempt']}"
     # Complete results remain in the GitHub summary. Discord gets a bounded digest.
-    content = report_text(gate, failures_only=not gate['passed'])
+    content = report_text(gate, failures_only=not gate['passed'], deployed=deployed)
     if len(content) > 1800:
         content = content[:1760] + '\n… remaining results in the full report.'
     content += '\n\nFull report and logs: ' + url
@@ -504,21 +551,83 @@ def write_summary(gate):
         stream.write(summary + '\n')
 
 
+def runner_failure(job, matrix_result, recorded):
+    if job.get('conclusion') not in RETRY_CONCLUSIONS:
+        return False
+    steps = job.get('steps') or []
+    if (matrix_result == 'abandoned' and not recorded and 'steps' in job and not steps
+            and job.get('runner_id', -1) in (0, None) and job.get('runner_name', 'missing') in ('', None)):
+        # GitHub abandoned this job while it was waiting for a hosted runner.
+        # Its started_at can be the start of queueing, even with no assigned runner.
+        return True
+    if recorded and not steps:
+        return False
+    if any(step.get('conclusion') in ('failure', 'timed_out') and step['name'] != 'Set up job'
+           for step in steps):
+        return False
+    job_id = job.get('id')
+    if type(job_id) is not int or job_id < 1:
+        return False
+    try:
+        annotations = github(f'check-runs/{job_id}/annotations?per_page=100')
+        for annotation in annotations:
+            if annotation.get('annotation_level') != 'failure':
+                continue
+            message = annotation.get('message', '').strip().lower()
+            if (message.startswith(RUNNER_FAILURE_MESSAGES)
+                    or re.match(r'the hosted runner: github actions [0-9]+ lost communication with the server\b',
+                                message)):
+                return True
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        print(f'::warning::Could not read infrastructure failure annotations for build job {job_id}')
+    return False
+
+
+def retry_cells(gate, jobs):
+    if (gate['release_type'] != 'Nightly' or gate.get('retry')
+            or attempt_number(gate['attempt']) != 1
+            or gate['matrix_result'] not in ('success', 'failure', 'abandoned', 'cancelled')):
+        return []
+    current = {job['name']: job for job in jobs if str(job.get('run_attempt')) == str(gate['attempt'])}
+    return [row['cell'] for row in gate['results']
+            if row['state'] in ('failed', 'cancelled')
+            and runner_failure(current.get('Build / ' + cell_key(row['cell']), {}),
+                               gate['matrix_result'], row['recorded'])]
+
+
 def collect(args):
     plan = read_json('ci-plan.json')
     try:
-        gate = check_run_results(plan, run_jobs(plan['run_id']), os.environ['CI_MATRIX_RESULT'])
+        jobs = run_jobs(plan['run_id'])
+        gate = check_run_results(plan, jobs, os.environ['CI_MATRIX_RESULT'])
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
         gate = dict(plan, passed=False, matrix_result=os.environ['CI_MATRIX_RESULT'], results=[
             {'cell': cell, 'state': 'unknown', 'detail': 'Result collection failed', 'tests': {}, 'url': ''}
             for cell in plan['cells']])
         print(f'::error::CI result collection failed: {error}')
+    else:
+        retry = retry_cells(gate, jobs)
+        if retry:
+            gate['retry_cells'] = retry
+            outputs(retry_matrix={'include': retry})
     write_json('ci-gate.json', gate)
     write_summary(gate)
-    send_report(gate)
-    if not gate['passed']:
+    verified = deployment_rows(gate)
+    if not verified or os.environ.get('CI_DEPLOY', '').lower() != 'true':
+        try:
+            send_report(gate)
+        except (ValueError, OSError) as error:
+            print(f'::warning::CI report could not be sent: {error}')
+    if not verified:
         raise ValueError('CI gate rejected this build; deployment is blocked')
-    outputs(artifact_ids=','.join(str(row['artifact']['id']) for row in gate['results']))
+    outputs(artifact_ids=','.join(str(row['artifact']['id']) for row in verified))
+
+
+def notify(args):
+    gate = read_json(args.gate)
+    if not deployment_rows(gate):
+        raise ValueError('A deployable CI gate is required')
+    send_report(gate, deployed=True)
 
 
 def resolve_source(args):
@@ -536,13 +645,14 @@ def recheck_source(gate, run, jobs):
     if (len(saved_cells) != len(cells)
             or {cell_key(cell) for cell in saved_cells} != {cell_key(cell) for cell in cells}):
         raise ValueError('Source gate has an incomplete build matrix')
-    if gate['matrix_result'] != 'success':
-        raise ValueError('Source build matrix did not succeed')
     event, branch = run.get('event'), run.get('head_branch')
     channel = gate['release_type']
     if (event not in ('push', 'schedule', 'workflow_dispatch') or not branch
             or channel != release_type(event, branch, channel == 'Profiling')):
         raise ValueError('Source gate channel does not match the build event and branch')
+    accepted_results = ('success', 'abandoned', 'failure') if channel == 'Nightly' else ('success',)
+    if gate['matrix_result'] not in accepted_results:
+        raise ValueError('Source build matrix did not succeed')
     required = gate['signing_required']
     if not isinstance(required, bool) or (signing_required(channel) and not required):
         raise ValueError('Source gate has an invalid signing policy')
@@ -550,7 +660,7 @@ def recheck_source(gate, run, jobs):
     plan.update(cells=cells, release_type=channel, signing_required=required)
     checked = check_run_results(plan, jobs, gate['matrix_result'])
     write_summary(checked)
-    if not checked['passed']:
+    if not deployment_rows(checked):
         raise ValueError('Source CI recheck failed; deployment is blocked')
     return checked
 
@@ -560,12 +670,14 @@ def verify_source(args):
     gate = read_json(gate_path)
     run_id = os.environ['SOURCE_RUN_ID']
     run = github(f'actions/runs/{run_id}')
-    recheck = os.environ.get('RECHECK_CI') == 'true'
+    recheck = os.environ.get('RECHECK_CI', '').lower() == 'true'
     if ((not recheck and not gate.get('passed')) or gate['repository'] != os.environ['GITHUB_REPOSITORY']
             or str(run['id']) != run_id or str(gate['run_id']) != run_id or gate['sha'] != run['head_sha']
             or str(gate['attempt']) != str(run['run_attempt'])
             or run['path'].split('@', 1)[0] != '.github/workflows/build_viewer.yml'):
         raise ValueError('Source gate does not match the latest source run attempt')
+    if run.get('conclusion') == 'cancelled':
+        raise ValueError('A cancelled source run cannot be deployed')
     if recheck:
         if run.get('status') != 'completed':
             raise ValueError('Source run must be completed before rechecking CI')
@@ -576,6 +688,7 @@ def verify_source(args):
             raise ValueError('Source attempt has no completed CI gate')
         gate = recheck_source(gate, run, jobs)
         write_json(gate_path, gate)
+        verified = deployment_rows(gate)
     else:
         jobs = list(pages(f"actions/runs/{run_id}/attempts/{gate['attempt']}/jobs", 'jobs'))
         gates = [job for job in jobs if job['name'] == 'CI gate']
@@ -590,23 +703,25 @@ def verify_source(args):
             artifact = artifacts.get(str(row['artifact']['id']), {})
             if artifact.get('expired', True) or artifact.get('name') != row['artifact']['name']:
                 raise ValueError('A verified source artifact is missing or expired')
-    outputs(artifact_ids=','.join(str(row['artifact']['id']) for row in gate['results']),
+        verified = gate['results']
+    outputs(artifact_ids=','.join(str(row['artifact']['id']) for row in verified),
             release_type=gate['release_type'], version=gate['version'], build=gate['build'])
 
 
 def stage(args):
     gate = read_json(args.gate)
-    if not gate.get('passed') or not gate.get('results'):
-        raise ValueError('A passing CI gate is required')
+    verified = deployment_rows(gate)
+    if not verified:
+        raise ValueError('A deployable CI gate is required')
     source = Path('downloaded-artifacts')
     destination = Path('to_deploy')
     destination.mkdir(exist_ok=False)
     # download-artifact extracts a single artifact directly into its root.
-    for row in gate['results']:
+    for row in verified:
         name = row['artifact']['name']
         if Path(name).name != name or not name.endswith('-artifacts.zip'):
             raise ValueError('Invalid viewer artifact name')
-        root = source / name if len(gate['results']) > 1 else source
+        root = source / name if len(verified) > 1 else source
         if not root.is_dir():
             raise ValueError(f'Missing downloaded artifact: {name}')
         if not row.get('deliverables'):
@@ -620,6 +735,10 @@ def stage(args):
                 raise ValueError(f'Required deliverable is missing or changed: {expected["name"]}')
         # download_list accepts artifact directories ending in .zip as well as zip files.
         shutil.move(str(root), str(destination / name))
+    if os.environ.get('GITHUB_ENV'):
+        folder, _ = CHANNELS[gate['release_type']]
+        with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as stream:
+            stream.write(f'FS_RELEASE_FOLDER={folder}\n')
 
 
 def select_hook(args):
@@ -640,14 +759,15 @@ def main():
     sub.add_argument('--mac-only', action='store_true')
     sub = commands.add_parser('test')
     sub.add_argument('--timeout', type=int, default=300)
-    sub = commands.add_parser('stage')
-    sub.add_argument('--gate', default='ci-gate.json')
+    for name in ('stage', 'notify'):
+        sub = commands.add_parser(name)
+        sub.add_argument('--gate', default='ci-gate.json')
     for name in ('build', 'deliverables', 'record', 'collect', 'resolve-source', 'verify-source', 'select-hook'):
         commands.add_parser(name)
     args = parser.parse_args()
     handlers = {'prepare': prepare, 'build': build, 'test': run_tests, 'deliverables': deliverables,
                 'record': record, 'collect': collect, 'resolve-source': resolve_source,
-                'verify-source': verify_source, 'stage': stage, 'select-hook': select_hook}
+                'verify-source': verify_source, 'stage': stage, 'select-hook': select_hook, 'notify': notify}
     try:
         handlers[args.command](args)
     except (ValueError, OSError, KeyError, ET.ParseError, subprocess.CalledProcessError) as error:
