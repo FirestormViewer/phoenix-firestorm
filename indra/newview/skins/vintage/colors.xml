@@ -320,4 +320,7 @@
   <color
     name="HighlightPanelBackground"
     reference="EmphasisColor" />
+  <color
+    name="OutfitListWornItemTextColor"
+    reference="EmphasisColor" />
 </colors>

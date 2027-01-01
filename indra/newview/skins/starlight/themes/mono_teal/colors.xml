@@ -876,6 +876,9 @@
      name="SelectedOutfitTextColor"
      reference="EmphasisColor" />
     <color
+     name="OutfitListWornItemTextColor"
+     reference="EmphasisColor" />
+    <color
      name="SilhouetteChildColor"
      value="0.13 0.42 0.77 1" />
     <color

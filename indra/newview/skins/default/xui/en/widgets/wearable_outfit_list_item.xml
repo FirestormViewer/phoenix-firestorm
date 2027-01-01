@@ -17,7 +17,7 @@
   <worn_style
    font="SansSerifSmall"
    font.style="BOLD"
-   color="EmphasisColor" />
+   color="OutfitListWornItemTextColor" />
 
   <!-- style for inventory list item WORN on avatar, but not linked in COF -->
   <mismatch_style

@@ -866,6 +866,9 @@
      name="SelectedOutfitTextColor"
      reference="EmphasisColor" />
     <color
+     name="OutfitListWornItemTextColor"
+     reference="EmphasisColor" />
+    <color
      name="SilhouetteChildColor"
      reference="SL-MidBlue" />
     <color

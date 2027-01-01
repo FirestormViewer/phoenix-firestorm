@@ -1089,6 +1089,9 @@
      name="SelectedOutfitTextColor"
      reference="EmphasisColor" />
     <color
+     name="OutfitListWornItemTextColor"
+     reference="EmphasisColor" />
+    <color
      name="SearchableControlHighlightFontColor"
      value="0.036 0.349 1 1" />
     <color
