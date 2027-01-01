@@ -344,9 +344,8 @@ class LLOutfitFolderContextMenu : public LLListContextMenu
 public:
     typedef std::function<void(const LLUUID&)> open_folder_callback_t;
 
-    LLOutfitFolderContextMenu(LLOutfitListBase* outfit_list, bool show_open_item = false, open_folder_callback_t open_cb = nullptr)
+    explicit LLOutfitFolderContextMenu(bool show_open_item = false, open_folder_callback_t open_cb = nullptr)
         : LLListContextMenu(),
-          mOutfitList(outfit_list),
           mShowOpenItem(show_open_item),
           mOpenCallback(open_cb)
     {}
@@ -363,7 +362,6 @@ protected:
     void onDeleteFolder(const LLUUID& folder_id);
 
 private:
-    LLOutfitListBase*       mOutfitList;
     bool                    mShowOpenItem;
     open_folder_callback_t  mOpenCallback;
 };

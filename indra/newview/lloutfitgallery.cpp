@@ -219,7 +219,7 @@ bool LLOutfitGallery::postBuild()
     // </FS:JJ>
     mOutfitGalleryMenu = new LLOutfitGalleryContextMenu(this);
     // <FS:JJ> Outfit folders support
-    mFolderMenu = new LLOutfitFolderContextMenu(this, true,
+    mFolderMenu = new LLOutfitFolderContextMenu(true,
         [this](const LLUUID& folder_id) { navigateToFolder(folder_id); });
     updateNavBarLayout();
     // </FS:JJ>

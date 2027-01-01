@@ -404,7 +404,7 @@ LLOutfitsList::LLOutfitsList()
     {
         mSavedSettingShowFolders = show_folders_ctrl->getSignal()->connect(boost::bind(&LLOutfitsList::handleShowFoldersChanged, this));
     }
-    mFolderMenu = new LLOutfitFolderContextMenu(this, false);
+    mFolderMenu = new LLOutfitFolderContextMenu();
     // </FS:JJ>
 }
 
