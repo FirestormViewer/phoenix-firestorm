@@ -2042,7 +2042,21 @@ bool LLAppViewer::doFrame()
                 if (milliseconds_to_sleep > 0)
                 {
                     LL_PROFILE_ZONE_NAMED_CATEGORY_APP("sleep2");
-                    ms_sleep(milliseconds_to_sleep);
+                    // <FS:Beq> [FIRE-37116] Keep native input responsive during the frame cap wait.
+#if LL_LINUX && LL_SDL_WINDOW
+                    auto* sdl_window = gViewerWindow
+                        ? dynamic_cast<LLWindowSDL*>(gViewerWindow->getWindow()) : nullptr;
+                    if (sdl_window)
+                    {
+                        sdl_window->waitForInput(milliseconds_to_sleep,
+                            []() { return gFocusMgr.getAppHasFocus(); });
+                    }
+                    else
+#endif
+                    {
+                        ms_sleep(milliseconds_to_sleep);
+                    }
+                    // </FS:Beq>
                 }
             }
             frameTimer.reset();
