@@ -205,7 +205,7 @@
 							 label=""
 							 name="flags"
 							 tool_tip="Payment info status"
-							 width="15"/>
+							 width="17"/>
 							<radar_list.columns
 							 label=""
 							 name="has_notes"
