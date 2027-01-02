@@ -84,7 +84,7 @@
         <key>name</key>
         <string>util.agni.lindenlab.com</string>
         <key>slurl_base</key>
-        <string>http://maps.secondlife.com/secondlife/</string>
+        <string>https://maps.secondlife.com/secondlife/</string>
         <key>system_grid</key>
         <integer>1</integer>
         <key>web_profile_url</key>
