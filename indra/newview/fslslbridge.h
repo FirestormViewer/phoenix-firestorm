@@ -115,6 +115,7 @@ private:
     LLUUID                  mBridgeContainerFolderID;
     LLUUID                  mBridgeUUID;
     LLUUID                  mReattachBridgeUUID; // used when re-attachming the bridge after creation
+    LLUUID                  mCheckedBridgeUUID; // the server was asked who owned this one before
 
     bool                    mIsFirstCallDone; //initialization conversation
 
@@ -124,6 +125,10 @@ private:
 
 protected:
     LLViewerInventoryItem* findInvObject(const std::string& obj_name, const LLUUID& catID);
+    // In SL, our own bridge is a copy of a Library object, so the Library is its last owner.
+    static bool isOwnBridge(const LLViewerInventoryItem* item, bool if_unknown);
+    LLViewerInventoryItem* findBridgeItem(const LLUUID& catID);
+    LLUUID findOwnBridgeFolder();
     void setupFSCategory(inventory_func_type callback);
     LLUUID findFSCategory();
     LLUUID findFSBridgeContainerCategory();

@@ -5895,14 +5895,258 @@ void FSPanelPreferenceBackup::onClickRestoreSettings()
     LLNotificationsUtil::add("SettingsRestoreNeedsLogout", LLSD(), LLSD(), boost::bind(&FSPanelPreferenceBackup::doRestoreSettings, this, _1, _2));
 }
 
+// Settings that name folders, servers or programs on this computer, or that protect the user.
+// A backup may come from somebody else, so a restore asks before it changes any of these.
+// TODO: It would be more code/bigger diff, but we could also move these to a XML file...
+// Global Settings
+static const std::vector<std::string> sWarnBeforeRestore =
+{
+    "CacheLocation", "CacheLocationTopFolder", "NewCacheLocation", "NewCacheLocationTopFolder", "DiskCacheDirName",
+    "FSSoundCacheLocation", "UserLogFile", "ExternalEditor",
+    "Socks5ProxyEnabled", "Socks5ProxyHost", "Socks5ProxyPort", "Socks5AuthType", "HttpProxyType",
+    "BrowserProxyEnabled", "BrowserProxyAddress", "BrowserProxyPort",
+    "NoVerifySSLCert", "MediaEnableFilter", "RestrainedLove",
+    "FSConfirmPayments", "FSPaymentConfirmationThreshold", "FSPermissionDebitDefaultDeny", "AutoAcceptNewInventory",
+    "GridListDownloadURL", "FSGridBuilderURL", "ForceLoginURL", "CertStore", "DebugAvatarAppearanceServiceURLOverride",
+    "BuyCurrencyPacksURL", "BuyCurrencyAddPaymentURL", "PaymentMethodURL", "PaymentMethodStagingURL",
+    "_NACL_PreProcHDDIncludeLocation", "VivoxLogDirectory"
+};
+
+// Per Account
+static const std::vector<std::string> sWarnBeforeRestoreAccount =
+{
+    "InstantMessageLogPath", "SnapshotBaseDir"
+};
+
+static const std::string GRIDS_FILE = "grids.user.xml";
+static const std::string DIALOGS_FILE = "ignorable_dialogs.xml";
+
+static bool read_settings_file(const std::string& filename, LLSD& settings)
+{
+    llifstream file(filename.c_str());
+    return file.is_open() && LLSDSerialize::fromXML(settings, file) > 0 && settings.isMap() && settings.size() > 0;
+}
+
+static bool saved_as_on(const LLSD& value)
+{
+    if (value.isString())
+    {
+        bool on = false;
+        LLStringUtil::convertToBOOL(value.asString(), on);
+        return on;
+    }
+    return value.asBoolean();
+}
+
+// Sanitize for alert
+static std::string shown_in_alert(const std::string& value)
+{
+    std::string text = utf8str_truncate(value, 120);
+    LLStringUtil::replaceChar(text, '\r', ' ');
+    LLStringUtil::replaceChar(text, '\n', ' ');
+    LLStringUtil::replaceChar(text, '[', '('); // no links in the alert
+    return text;
+}
+
+// Builds the warning string
+static std::string get_restore_warnings(LLControlGroup& group, const std::vector<std::string>& names, const LLSD& backup, bool resets_others)
+{
+    std::string warnings;
+    for (const std::string& name : names)
+    {
+        LLControlVariable* control = group.getControl(name);
+        if (!control || name.ends_with("TopFolder")) // the folder itself is shown
+        {
+            continue;
+        }
+        if (!backup.has(name) && !resets_others)
+        {
+            continue;
+        }
+        LLSD now = control->getSaveValue();
+        LLSD then = backup.has(name) ? backup[name]["Value"] : control->getDefault(); // defaults aren't in a backup
+        if (control->isType(TYPE_BOOLEAN))
+        {
+            now = saved_as_on(now) ? "on" : "off";
+            then = saved_as_on(then) ? "on" : "off";
+        }
+        if (now.asString() != then.asString())
+        {
+            warnings += name + ": \"" + shown_in_alert(now.asString()) + "\" -> \"" + shown_in_alert(then.asString()) + "\"\n";
+        }
+    }
+    return warnings;
+}
+
+// Grid list differences, builds the string
+static std::string get_grid_warnings(const std::string& backup_file)
+{
+    const auto read_grids = [](const std::string& filename)
+    {
+        LLSD grids;
+        llifstream file(filename.c_str(), std::ios::in | std::ios::binary);
+        if (file.is_open())
+        {
+            LLSDSerialize::fromXMLDocument(grids, file);
+        }
+        return grids;
+    };
+    const auto id = [](const LLSD& grid) { return utf8str_tolower(grid[GRID_VALUE].asString()); };
+    const auto login_uris = [](const LLSD& grid)
+    {
+        std::string uris;
+        const LLSD& list = grid[GRID_LOGIN_URI_VALUE];
+        for (LLSD::array_const_iterator it = list.beginArray(); it != list.endArray(); ++it)
+        {
+            uris += (uris.empty() ? "" : " ") + it->asString();
+        }
+        return uris;
+    };
+
+    std::set<std::pair<std::string, std::string>> known;
+    for (const std::string& filename : { gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "grids.xml"),
+                                         gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.remote.xml"),
+                                         gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, GRIDS_FILE) })
+    {
+        const LLSD grids = read_grids(filename);
+        for (LLSD::map_const_iterator it = grids.beginMap(); it != grids.endMap(); ++it)
+        {
+            known.emplace(id(it->second), login_uris(it->second));
+        }
+    }
+
+    constexpr S32 MAX_SHOWN = 5;
+    S32 count = 0;
+    std::string warnings;
+    const LLSD grids = read_grids(backup_file);
+    for (LLSD::map_const_iterator it = grids.beginMap(); it != grids.endMap(); ++it)
+    {
+        const LLSD& grid = it->second;
+        const std::string name = id(grid);
+        const std::string uris = login_uris(grid);
+        // LL grids can't change
+        if (name.empty() || grid.has("USER_DELETED") || grid.has("DEPRECATED") ||
+            LLGridManager::getInstance()->isSystemGrid(name) || known.count({ name, uris }))
+        {
+            continue;
+        }
+        if (++count <= MAX_SHOWN)
+        {
+            LLStringUtil::format_map_t args;
+            args["NAME"] = shown_in_alert(grid[GRID_LABEL_VALUE].asString());
+            args["ADDRESS"] = shown_in_alert(uris.empty() ? name : uris);
+            warnings += LLTrans::getString("RestoreWarningGrid", args) + "\n";
+        }
+    }
+    if (count > MAX_SHOWN)
+    {
+        LLStringUtil::format_map_t args;
+        args["COUNT"] = llformat("%d", count - MAX_SHOWN);
+        warnings += LLTrans::getString("RestoreWarningMoreGrids", args) + "\n";
+    }
+    return warnings;
+}
+
+static std::string get_dialog_warnings(const std::string& backup_file)
+{
+    LLSD backup;
+    if (!read_settings_file(backup_file, backup))
+    {
+        return std::string();
+    }
+
+    constexpr S32 MAX_SHOWN = 5;
+    S32 count = 0;
+    std::string names;
+    for (LLSD::map_const_iterator it = backup.beginMap(); it != backup.endMap(); ++it)
+    {
+        LLControlVariable* control = gWarningSettings.getControl(it->first);
+        if (control && control->isType(TYPE_BOOLEAN) && saved_as_on(control->getSaveValue()) && !saved_as_on(it->second["Value"]))
+        {
+            if (++count <= MAX_SHOWN)
+            {
+                names += (names.empty() ? "" : ", ") + it->first;
+            }
+        }
+    }
+    if (count == 0)
+    {
+        return std::string();
+    }
+
+    LLStringUtil::format_map_t args;
+    args["COUNT"] = llformat("%d", count);
+    args["NAMES"] = names + (count > MAX_SHOWN ? ", ..." : "");
+    return LLTrans::getString("RestoreWarningDialogs", args) + "\n";
+}
+
+static bool is_file_ticked(LLScrollListCtrl* list, const std::string& file)
+{
+    for (LLScrollListItem* item : list->getAllData())
+    {
+        LLScrollListCheck* checkbox = dynamic_cast<LLScrollListCheck*>(item->getColumn(0));
+        if (checkbox && item->getColumn(2)->getValue().asString() == file)
+        {
+            return checkbox->getCheckBox()->getValue().asBoolean();
+        }
+    }
+    return false;
+}
+
+static LLSD get_settings(LLControlGroup& group, const std::vector<std::string>& names)
+{
+    LLSD values = LLSD::emptyMap();
+    for (const std::string& name : names)
+    {
+        if (LLControlVariable* control = group.getControl(name))
+        {
+            values[name] = control->getSaveValue();
+        }
+    }
+    return values;
+}
+
+// Settings that are never written to a backup. Whatever a backup says about them is ignored.
+static LLSD get_unsaved_settings(LLControlGroup& group)
+{
+    struct f : public LLControlGroup::ApplyFunctor
+    {
+        LLSD values = LLSD::emptyMap();
+        virtual void apply(const std::string& name, LLControlVariable* control)
+        {
+            if (control->isPersisted() && !control->isBackupable())
+            {
+                values[name] = control->getSaveValue();
+            }
+        }
+    } func;
+    group.applyToAll(&func);
+    return func.values;
+}
+
+static void put_back_settings(LLControlGroup& group, const LLSD& values)
+{
+    for (LLSD::map_const_iterator it = values.beginMap(); it != values.endMap(); ++it)
+    {
+        if (LLControlVariable* control = group.getControl(it->first))
+        {
+            control->setValue(it->second);
+        }
+    }
+}
+
 void FSPanelPreferenceBackup:: doRestoreSettings(const LLSD& notification, const LLSD& response)
 {
     LL_INFOS("SettingsBackup") << "entered" << LL_ENDL;
     // Check the user's answer about restore and restart
     S32 option = LLNotificationsUtil::getSelectedOption(notification, response);
 
+    // Second time: the user was warned about sensitive settings
+    const bool warned = notification["name"].asString() == "SettingsRestoreWarning";
+    const bool keep_sensitive = warned && option == 0;
+
     // If canceled, do nothing
-    if (option == 1)
+    if (warned ? (option != 0 && option != 1) : option == 1)
     {
         LL_INFOS("SettingsBackup") << "restore canceled" << LL_ENDL;
         return;
@@ -5937,6 +6181,70 @@ void FSPanelPreferenceBackup:: doRestoreSettings(const LLSD& notification, const
         return;
     }
 
+    std::string file_warnings;
+    std::set<std::string> sensitive_files;
+    LLScrollListCtrl* global_files = getChild<LLScrollListCtrl>("restore_global_files_list");
+    if (is_file_ticked(global_files, GRIDS_FILE))
+    {
+        if (const std::string text = get_grid_warnings(gDirUtilp->getExpandedFilename(LL_PATH_NONE, dir_name, GRIDS_FILE)); !text.empty())
+        {
+            file_warnings += text;
+            sensitive_files.insert(GRIDS_FILE);
+        }
+    }
+    if (is_file_ticked(global_files, DIALOGS_FILE))
+    {
+        if (const std::string text = get_dialog_warnings(gDirUtilp->getExpandedFilename(LL_PATH_NONE, dir_name, DIALOGS_FILE)); !text.empty())
+        {
+            file_warnings += text;
+            sensitive_files.insert(DIALOGS_FILE);
+        }
+    }
+
+    std::string warnings = file_warnings;
+    if (gSavedSettings.getBOOL("RestoreGlobalSettings"))
+    {
+        // A wrong folder or a damaged file must not leave the user with everything reset
+        LLSD backup;
+        if (!read_settings_file(gDirUtilp->getExpandedFilename(LL_PATH_NONE, dir_name,
+                    LLAppViewer::instance()->getSettingsFilename("Default", "Global")), backup))
+        {
+            LL_WARNS("SettingsBackup") << "no usable global settings in the backup path" << LL_ENDL;
+            LLNotificationsUtil::add("BackupUnusable");
+            return;
+        }
+        warnings += get_restore_warnings(gSavedSettings, sWarnBeforeRestore, backup, true);
+    }
+
+    if (gSavedSettings.getBOOL("RestorePerAccountSettings") &&
+        !gDirUtilp->getExpandedFilename(LL_PATH_PER_SL_ACCOUNT, LLAppViewer::instance()->getSettingsFilename("Default", "PerAccount")).empty())
+    {
+        // A backup doesn't have to hold this account
+        const std::string backup_file = gDirUtilp->getExpandedFilename(LL_PATH_NONE,
+                    dir_name + gDirUtilp->getDirDelimiter() + gDirUtilp->getBaseFileName(gDirUtilp->getLindenUserDir(), false),
+                    LLAppViewer::instance()->getSettingsFilename("Default", "PerAccount"));
+        if (LLFile::isfile(backup_file))
+        {
+            LLSD backup;
+            llifstream file(backup_file.c_str());
+            if (!file.is_open() || LLSDSerialize::fromXML(backup, file) == LLSDParser::PARSE_FAILURE)
+            {
+                LL_WARNS("SettingsBackup") << "the per account settings in the backup can't be read" << LL_ENDL;
+                LLNotificationsUtil::add("BackupUnusable");
+                return;
+            }
+            warnings += get_restore_warnings(gSavedPerAccountSettings, sWarnBeforeRestoreAccount, backup, false);
+        }
+    }
+
+    if (!warned && !warnings.empty())
+    {
+        LLSD args;
+        args["CHANGES"] = warnings;
+        LLNotificationsUtil::add("SettingsRestoreWarning", args, LLSD(), boost::bind(&FSPanelPreferenceBackup::doRestoreSettings, this, _1, _2));
+        return;
+    }
+
     // Close the window so the restored settings can't be destroyed by the user
     LLFloaterPreference* instance = LLFloaterReg::findTypedInstance<LLFloaterPreference>("preferences");
     if (instance)
@@ -5951,6 +6259,8 @@ void FSPanelPreferenceBackup:: doRestoreSettings(const LLSD& notification, const
         std::string backup_global_name = gDirUtilp->getExpandedFilename(LL_PATH_NONE, dir_name,
                     LLAppViewer::instance()->getSettingsFilename("Default", "Global"));
 
+        const LLSD sensitive = keep_sensitive ? get_settings(gSavedSettings, sWarnBeforeRestore) : LLSD::emptyMap();
+
         // start clean
         LL_INFOS("SettingsBackup") << "clearing global settings" << LL_ENDL;
         // <FS:Trish> FIRE-37174: Keep the first run flags false. Resetting them to true would make the next startup act like a fresh install.
@@ -5963,7 +6273,11 @@ void FSPanelPreferenceBackup:: doRestoreSettings(const LLSD& notification, const
 
         // run restore on global controls
         LL_INFOS("SettingsBackup") << "restoring global settings from backup" << LL_ENDL;
+        const LLSD unsaved = get_unsaved_settings(gSavedSettings);
         gSavedSettings.loadFromFile(backup_global_name);
+        put_back_settings(gSavedSettings, unsaved);
+        put_back_settings(gSavedSettings, sensitive);
+        gSavedSettings.setString("SettingsBackupPath", dir_name);
         LL_INFOS("SettingsBackup") << "saving global settings" << LL_ENDL;
         gSavedSettings.saveToFile(global_name, true);
     }
@@ -5986,6 +6300,11 @@ void FSPanelPreferenceBackup:: doRestoreSettings(const LLSD& notification, const
         {
             // Get the path to restore for this item
             std::string file = item->getColumn(2)->getValue().asString();
+            if (keep_sensitive && sensitive_files.count(file))
+            {
+                LL_INFOS("SettingsBackup") << "keeping the current " << file << LL_ENDL;
+                continue;
+            }
             LL_INFOS("SettingsBackup") << "copying global file " << file << LL_ENDL;
             copy_prefs_file(
                 gDirUtilp->getExpandedFilename(LL_PATH_NONE, dir_name, file),
@@ -6008,7 +6327,11 @@ void FSPanelPreferenceBackup:: doRestoreSettings(const LLSD& notification, const
         {
             // run restore on per-account controls
             LL_INFOS("SettingsBackup") << "restoring per account settings" << LL_ENDL;
+            const LLSD unsaved = get_unsaved_settings(gSavedPerAccountSettings);
+            const LLSD sensitive = keep_sensitive ? get_settings(gSavedPerAccountSettings, sWarnBeforeRestoreAccount) : LLSD::emptyMap();
             gSavedPerAccountSettings.loadFromFile(backup_per_account_name);
+            put_back_settings(gSavedPerAccountSettings, unsaved);
+            put_back_settings(gSavedPerAccountSettings, sensitive);
             LL_INFOS("SettingsBackup") << "saving per account settings" << LL_ENDL;
             gSavedPerAccountSettings.saveToFile(per_account_name, true);
         }

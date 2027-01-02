@@ -242,6 +242,17 @@ void LLGridManager::initGridList(std::string grid_file, AddState state)
 
                 LL_DEBUGS("GridManager") << "reading: " << key_name << LL_ENDL;
 
+                if (const std::string grid = utf8str_tolower(grid_entry->grid[GRID_VALUE].asString());
+                    grid_file == mGridFile && isSystemGrid(grid))
+                {
+                    if (grid_entry->grid.has("USER_DELETED"))
+                    {
+                        mGridList[grid]["USER_DELETED"] = grid_entry->grid["USER_DELETED"];
+                    }
+                    delete grid_entry;
+                    continue;
+                }
+
                 try
                 {
                     addGrid(grid_entry, state);

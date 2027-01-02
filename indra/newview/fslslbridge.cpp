@@ -33,6 +33,7 @@
 
 #include "apr_base64.h" // For getScriptInfo()
 #include "llagent.h"
+#include "llaisapi.h"
 #include "llappearancemgr.h"
 #include "llattachmentsmgr.h"
 #include "llavatarappearance.h"
@@ -204,8 +205,8 @@ bool FSLSLBridge::lslToViewer(std::string_view message, const LLUUID& fromID, co
         std::string bAuth = static_cast<std::string>(message.substr(authStart,authEnd - authStart));
         std::string bVer = static_cast<std::string>(message.substr(verStart,verEnd - verStart));
 
-        // Verify Authorization
-        if (ourBridge != bAuth)
+        // Verify Authorization. Without a bridge folder there is no bridge, and nothing to compare with.
+        if (ourBridge != bAuth || findFSCategory().isNull())
         {
             LL_WARNS("FSLSLBridge") << "BridgeURL message received from ("<< bAuth <<") , but not from our registered bridge ("<< ourBridge <<"). Ignoring." << LL_ENDL;
             // Failing bridge authorization automatically kicks off a bridge rebuild. This correctly handles the
@@ -215,7 +216,7 @@ bool FSLSLBridge::lslToViewer(std::string_view message, const LLUUID& fromID, co
 
             // If something that looks like our current bridge is attached but failed auth, detach and recreate.
             const LLUUID catID = findFSCategory();
-            LLViewerInventoryItem* fsBridge = findInvObject(mCurrentFullName, catID);
+            LLViewerInventoryItem* fsBridge = findBridgeItem(catID);
             if (fsBridge && get_is_item_worn(fsBridge->getUUID()))
             {
                 mAllowDetach = true;
@@ -253,7 +254,7 @@ bool FSLSLBridge::lslToViewer(std::string_view message, const LLUUID& fromID, co
         if (!mpBridge)
         {
             LLUUID catID = findFSCategory();
-            LLViewerInventoryItem* fsBridge = findInvObject(mCurrentFullName, catID);
+            LLViewerInventoryItem* fsBridge = findBridgeItem(catID);
             mpBridge = fsBridge;
         }
 
@@ -789,7 +790,27 @@ void FSLSLBridge::startCreation()
     //if bridge object doesn't exist - create and attach it, update script.
     setupFSCategory([this](const LLUUID& bridge_folder_id)
         {
-            LLViewerInventoryItem* fsBridge = findInvObject(mCurrentFullName, bridge_folder_id);
+            LLViewerInventoryItem* fsBridge = findBridgeItem(bridge_folder_id);
+            if (fsBridge && !isOwnBridge(fsBridge, false))
+            {
+                // Ask the server where it came from before doing anything with it
+                if (mCheckedBridgeUUID != fsBridge->getUUID())
+                {
+                    mCheckedBridgeUUID = fsBridge->getUUID();
+                    AISAPI::FetchItem(mCheckedBridgeUUID, AISAPI::INVENTORY, [](const LLUUID&)
+                        {
+                            if (FSLSLBridge::instanceExists())
+                            {
+                                FSLSLBridge::instance().startCreation();
+                            }
+                        });
+                }
+                else
+                {
+                    LL_WARNS("FSLSLBridge") << "Last owner of the bridge in inventory is unknown, leaving it alone" << LL_ENDL;
+                }
+                return;
+            }
 
             //detach everything else
             LL_INFOS("FSLSLBridge") << "Detaching other bridges..." << LL_ENDL;
@@ -798,6 +819,7 @@ void FSLSLBridge::startCreation()
             if (!fsBridge)
             {
                 LL_INFOS("FSLSLBridge") << "Bridge not found in inventory, creating new one..." << LL_ENDL;
+                mpBridge = nullptr;
                 // Don't create on OpenSim. We need to fallback to another creation process there, unfortunately.
                 // There is no way to ensure a rock object will ever be in a grid's Library.
 #if OPENSIM
@@ -886,6 +908,19 @@ void FSLSLBridge::processAttach(LLViewerObject* object, const LLViewerJointAttac
             FSCommon::report_to_nearby_chat(LLTrans::getString("fsbridge_failure_creation_null"));
             setBridgeCreating(false); //in case we interrupted the creation
         }
+        return;
+    }
+
+    if (!isOwnBridge(fsObject, true))
+    {
+        LL_WARNS("FSLSLBridge") << "Bridge object not recognized as one of ours, detaching..." << LL_ENDL;
+        FSCommon::report_to_nearby_chat(LLTrans::getString("fsbridge_failure_attach_not_ours"));
+        if (mBridgeCreating && mpBridge && mpBridge->getUUID() == fsObject->getUUID())
+        {
+            setBridgeCreating(false);
+        }
+        mAllowDetach = true;
+        LLVOAvatarSelf::detachAttachmentIntoInventory(fsObject->getUUID());
         return;
     }
 
@@ -1493,6 +1528,13 @@ bool FSLSLBridge::isItemAttached(const LLUUID& iID)
 
 void FSLSLBridge::setupFSCategory(inventory_func_type callback)
 {
+    if (const LLUUID own_folder_id = findOwnBridgeFolder(); own_folder_id.notNull())
+    {
+        mBridgeFolderID = own_folder_id;
+        callback(mBridgeFolderID);
+        return;
+    }
+
     if (LLUUID fsCatID = gInventory.findCategoryByName(ROOT_FIRESTORM_FOLDER); !fsCatID.isNull())
     {
         LLInventoryModel::item_array_t* items;
@@ -1540,6 +1582,12 @@ LLUUID FSLSLBridge::findFSCategory()
 {
     if (!mBridgeFolderID.isNull())
     {
+        return mBridgeFolderID;
+    }
+
+    if (const LLUUID own_folder_id = findOwnBridgeFolder(); own_folder_id.notNull())
+    {
+        mBridgeFolderID = own_folder_id;
         return mBridgeFolderID;
     }
 
@@ -1612,6 +1660,78 @@ LLUUID FSLSLBridge::findFSBridgeContainerCategory()
 
     LL_WARNS("FSLSLBridge") << "FSBridge container category not found in library!" << LL_ENDL;
     return LLUUID();
+}
+
+//static
+bool FSLSLBridge::isOwnBridge(const LLViewerInventoryItem* item, bool if_unknown)
+{
+#if OPENSIM
+    // No bridge is created from the Library there.
+    if (LLGridManager::getInstance()->isInOpenSim())
+    {
+        return true;
+    }
+#endif
+    const LLUUID& last_owner_id = item->getPermissions().getLastOwner();
+    const LLUUID& library_id = gInventory.getLibraryOwnerID();
+    return last_owner_id.isNull() || library_id.isNull() ? if_unknown : last_owner_id == library_id;
+}
+
+LLViewerInventoryItem* FSLSLBridge::findBridgeItem(const LLUUID& catID)
+{
+    LLViewerInventoryCategory::cat_array_t cats;
+    LLViewerInventoryItem::item_array_t items;
+    NameCollectFunctor namefunctor(mCurrentFullName);
+    gInventory.collectDescendentsIf(catID, cats, items, false, namefunctor);
+
+    LLViewerInventoryItem* unknown = nullptr;
+    for (const auto& item : items)
+    {
+        if (!item->getIsLinkType() && item->getType() == LLAssetType::AT_OBJECT)
+        {
+            if (isOwnBridge(item, false))
+            {
+                return item;
+            }
+            if (!unknown && isOwnBridge(item, true))
+            {
+                unknown = item;
+            }
+        }
+    }
+    return unknown;
+}
+
+LLUUID FSLSLBridge::findOwnBridgeFolder()
+{
+    LLInventoryModel::item_array_t* items;
+    LLInventoryModel::cat_array_t* roots;
+    gInventory.getDirectDescendentsOf(gInventory.getRootFolderID(), roots, items);
+    if (roots)
+    {
+        for (const auto& root : *roots)
+        {
+            LLInventoryModel::cat_array_t* cats = nullptr;
+            if (root->getName() == ROOT_FIRESTORM_FOLDER)
+            {
+                gInventory.getDirectDescendentsOf(root->getUUID(), cats, items);
+            }
+            if (cats)
+            {
+                for (const auto& cat : *cats)
+                {
+                    if (cat->getName() == FS_BRIDGE_FOLDER)
+                    {
+                        if (const LLViewerInventoryItem* item = findBridgeItem(cat->getUUID()); item && isOwnBridge(item, false))
+                        {
+                            return cat->getUUID();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return LLUUID::null;
 }
 
 LLViewerInventoryItem* FSLSLBridge::findInvObject(const std::string& obj_name, const LLUUID& catID)
@@ -1707,7 +1827,7 @@ void FSLSLBridge::detachOtherBridges()
     LLViewerInventoryCategory::cat_array_t cats;
     LLViewerInventoryItem::item_array_t items;
 
-    LLViewerInventoryItem* fsBridge = findInvObject(mCurrentFullName, catID);
+    LLViewerInventoryItem* fsBridge = findBridgeItem(catID);
 
     //detach everything except current valid bridge - if any
     gInventory.collectDescendents(catID, cats, items, false);

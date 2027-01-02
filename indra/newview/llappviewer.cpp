@@ -5742,8 +5742,20 @@ bool LLAppViewer::initCache()
             LL_INFOS("AppCache") << "Cache location changed, cache needs purging" << LL_ENDL;
             gDirUtilp->setCacheDir(gSavedSettings.getString("CacheLocation"));
             cache_purge_path = gDirUtilp->getExpandedFilename(LL_PATH_CACHE, ""); // <FS:TJ/> Background cache purge the correct path
-            purgeCache(); // purge old cache
-            gDirUtilp->deleteDirAndContents(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, cache_dir_name));
+            // <FS:Trish> 
+            //purgeCache(); // purge old cache
+            //gDirUtilp->deleteDirAndContents(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, cache_dir_name));
+            if (LLFile::isdir(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, "texturecache")) ||
+                LLFile::isdir(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, "objectcache")))
+            {
+                purgeCache(); // purge old cache
+                gDirUtilp->deleteDirAndContents(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, cache_dir_name));
+            }
+            else
+            {
+                LL_WARNS("AppCache") << "The old cache location doesn't look like a cache, not emptying it" << LL_ENDL;
+            }
+            // </FS:Trish>
             gSavedSettings.setString("CacheLocation", new_cache_location);
             gSavedSettings.setString("CacheLocationTopFolder", gDirUtilp->getBaseFileName(new_cache_location));
         }

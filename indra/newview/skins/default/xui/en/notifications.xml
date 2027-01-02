@@ -14089,6 +14089,13 @@ The backup path could not be found.
 
   <notification
    icon="alertmodal.tga"
+   name="BackupUnusable"
+   type="alertmodal">
+The backup folder has no settings that can be read. Nothing was restored.
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
    name="SettingsConfirmBackup"
    type="alertmodal">
 Are you sure you want to save a backup to this directory?
@@ -14111,6 +14118,21 @@ Settings restore requires a viewer restart. Do you want to restore your settings
      name="okcancelbuttons"
      notext="Cancel"
      yestext="Restore and Quit"/>
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
+   name="SettingsRestoreWarning"
+   type="alertmodal">
+This backup would also change sensitive settings, or folders, servers or programs on this computer:
+
+[CHANGES]
+If you made this backup yourself and want these back, use the backup's. If somebody else gave it to you, keep your own. Everything else is restored either way.
+    <usetemplate
+     name="yesnocancelbuttons"
+     yestext="Keep Mine"
+     notext="Use the Backup's"
+     canceltext="Cancel"/>
   </notification>
 
   <notification
