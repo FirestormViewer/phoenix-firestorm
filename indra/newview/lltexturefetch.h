@@ -108,6 +108,11 @@ public:
                             LLPointer<LLImageRaw>& raw, LLPointer<LLImageRaw>& aux,
                             LLCore::HttpStatus& last_http_get_status);
 
+    // <Kitely> Returns true if the request gave up on HTTP, so the texture should be loaded over UDP
+    // Threads:  T*
+    bool hasSwitchedToUDP(const LLUUID& id);
+    // </Kitely>
+
     // Threads:  T*
     bool updateRequestPriority(const LLUUID& id, F32 priority);
 
@@ -388,6 +393,7 @@ private:
     LLCore::HttpRequest *               mHttpRequest;                   // Ttf
     LLCore::HttpOptions::ptr_t          mHttpOptions;                   // Ttf
     LLCore::HttpOptions::ptr_t          mHttpOptionsWithHeaders;        // Ttf
+    LLCore::HttpOptions::ptr_t          mHttpOptionsHostBake;           // Ttf // <Kitely/>
     LLCore::HttpHeaders::ptr_t          mHttpHeaders;                   // Ttf
     LLCore::HttpRequest::policy_t       mHttpPolicyClass;               // T*
     LLCore::HttpHeaders::ptr_t          mHttpMetricsHeaders;            // Ttf

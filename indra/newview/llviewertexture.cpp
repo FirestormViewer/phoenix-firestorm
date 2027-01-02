@@ -2231,6 +2231,14 @@ bool LLViewerFetchedTexture::updateFetch()
             mIsFetching = false;
             mLastFetchState = -1;
             mLastPacketTimer.reset();
+
+            // <Kitely> If a bake switched to UDP then its next request uses UDP too. (The request can
+            // end before the bake arrives, because the avatar went out of view.)
+            if (mFTType == FTT_HOST_BAKE && LLAppViewer::getTextureFetch()->hasSwitchedToUDP(getID()))
+            {
+                mCanUseHTTP = false;
+            }
+            // </Kitely>
         }
         else
         {
