@@ -572,11 +572,22 @@ void LLControlAvatar::updateAnimations()
 
     // Rebuild mSignaledAnimations from the associated volumes.
     std::map<LLUUID, S32> anims;
+    // <FS:SM> Look up without adding an empty entry for every animesh part
+    object_signaled_animation_map_t& signaled_map = LLObjectSignaledAnimationMap::instance().getMap();
+    // </FS:SM>
     for (std::vector<LLVOVolume*>::iterator vol_it = volumes.begin(); vol_it != volumes.end(); ++vol_it)
     {
         LLVOVolume *volp = *vol_it;
         //LL_INFOS("AnimatedObjects") << "updating anim for vol " << volp->getID() << " root " << mRootVolp->getID() << LL_ENDL;
-        signaled_animation_map_t& signaled_animations = LLObjectSignaledAnimationMap::instance().getMap()[volp->getID()];
+        // <FS:SM> Look up without adding an empty entry for every animesh part
+        //signaled_animation_map_t& signaled_animations = LLObjectSignaledAnimationMap::instance().getMap()[volp->getID()];
+        auto signaled_it = signaled_map.find(volp->getID());
+        if (signaled_it == signaled_map.end())
+        {
+            continue;
+        }
+        signaled_animation_map_t& signaled_animations = signaled_it->second;
+        // </FS:SM>
         for (std::map<LLUUID,S32>::iterator anim_it = signaled_animations.begin();
              anim_it != signaled_animations.end();
              ++anim_it)
