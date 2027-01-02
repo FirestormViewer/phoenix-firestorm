@@ -760,7 +760,12 @@ void LLPanelGroup::showNotice(const std::string& subject,
                   const std::string& message,
                   const bool& has_inventory,
                   const std::string& inventory_name,
-                  LLOfferInfo* inventory_offer)
+                  // <FS> Pass the sender id so the Notices tab can open the sender's profile
+                  //LLOfferInfo* inventory_offer)
+                  LLOfferInfo* inventory_offer,
+                  const LLUUID& sender_id,
+                  const LLUUID& notice_id)
+                  // </FS>
 {
     LLPanelGroupNotices* panel_notices = findChild<LLPanelGroupNotices>("group_notices_tab_panel");
     if(!panel_notices)
@@ -772,7 +777,8 @@ void LLPanelGroup::showNotice(const std::string& subject,
         }
         return;
     }
-    panel_notices->showNotice(subject,message,has_inventory,inventory_name,inventory_offer);
+    //panel_notices->showNotice(subject,message,has_inventory,inventory_name,inventory_offer);
+    panel_notices->showNotice(subject, message, has_inventory, inventory_name, inventory_offer, sender_id, notice_id); // </FS> Pass the sender and notice ids
 }
 
 //static
@@ -782,7 +788,12 @@ void LLPanelGroup::showNotice(const std::string& subject,
                        const LLUUID& group_id,
                        const bool& has_inventory,
                        const std::string& inventory_name,
-                       LLOfferInfo* inventory_offer)
+                       // <FS> Pass the sender id so the Notices tab can open the sender's profile
+                       //LLOfferInfo* inventory_offer)
+                       LLOfferInfo* inventory_offer,
+                       const LLUUID& sender_id,
+                       const LLUUID& notice_id)
+                       // </FS>
 {
     // <FS:Ansariel> Standalone group floaters
     //LLPanelGroup* panel = LLFloaterSidePanelContainer::getPanel<LLPanelGroup>("people", "panel_group_info_sidetray");
@@ -809,7 +820,8 @@ void LLPanelGroup::showNotice(const std::string& subject,
 
     if(panel->getID() != group_id)//???? only for current group_id or switch panels? FIXME
         return;
-    panel->showNotice(subject,message,has_inventory,inventory_name,inventory_offer);
+    //panel->showNotice(subject,message,has_inventory,inventory_name,inventory_offer);
+    panel->showNotice(subject, message, has_inventory, inventory_name, inventory_offer, sender_id, notice_id); // </FS> Pass the sender and notice ids
 
 }
 
